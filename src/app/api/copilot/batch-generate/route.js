@@ -1,0 +1,88 @@
+import { NextResponse } from 'next/server';
+import { requireAuth, AuthError } from '@/utils/authMiddleware';
+import { askServerAI } from '@/utils/aiServer';
+import { z } from 'zod';
+import rateLimit from '@/utils/rateLimit';
+
+const BatchAnswerSchema = z.object({
+  mode: z.enum(['question_paper', 'professional_report', 'project_assignment']).default('question_paper'),
+  studentName: z.string(),
+  studentRoll: z.string().optional(),
+  subject: z.string(),
+  questionText: z.string().optional(),
+  topic: z.string().optional(),
+  instructions: z.string().optional(),
+  projectIdea: z.string().optional()
+});
+
+export async function POST(request) {
+  try {
+    const user = requireAuth(request);
+    await rateLimit(user.id);
+
+    const body = await request.json();
+    const parsed = BatchAnswerSchema.safeParse(body);
+
+    if (!parsed.success) {
+      return NextResponse.json({ success: false, error: 'Invalid payload', details: parsed.error }, { status: 400 });
+    }
+
+    const { mode, studentName, studentRoll, subject, questionText, topic, instructions, projectIdea } = parsed.data;
+
+    let prompt = '';
+
+    if (mode === 'question_paper') {
+      prompt = `You are a student (${studentName}, USN: ${studentRoll || 'N/A'}) answering this specific question for ${subject}.
+Question: ${questionText}
+Requirements:
+1. VERY IMPORTANT: Write the answer exactly as a student would write it in their assignment notebook.
+2. Use simple formatting: use <b> for bold, <i> for italics, <br> for new lines, and <p> for short paragraphs (max 4-5 sentences).
+3. Be EXTREMELY comprehensive and highly detailed (target ~450 words) to completely fill a full A4 page.
+4. CRITICAL: You MUST properly close EVERY HTML tag (e.g. <b>term</b>). DO NOT wrap the entire answer in bold/strong tags.
+5. DO NOT use markdown. DO NOT output \`\`\`html. Output ONLY the raw HTML string for the solution itself.`;
+    } 
+    else if (mode === 'professional_report') {
+      prompt = `You are an expert academic writer and industry professional generating a custom, detailed report.
+Topic: ${topic}
+Subject: ${subject}
+Instructions: ${instructions || 'None'}
+Student: ${studentName} (${studentRoll || 'N/A'})
+
+Requirements:
+1. Generate a highly comprehensive ~800-word professional report.
+2. Include exactly 5 structured chapters: <h2>1. Introduction</h2>, <h2>2. Background & Literature</h2>, <h2>3. Methodology & Implementation</h2>, <h2>4. Analysis & Results</h2>, <h2>5. Conclusion & Future Scope</h2>.
+3. Inside each chapter, write highly detailed paragraphs using <p> tags. Use <b> for emphasis.
+4. CRITICAL: You MUST properly close EVERY HTML tag.
+5. DO NOT use markdown. DO NOT output \`\`\`html. Output ONLY the raw HTML string.`;
+    }
+    else if (mode === 'project_assignment') {
+      prompt = `You are a Senior Systems Architect assigning a custom project architecture documentation.
+Project Idea: ${projectIdea}
+Subject: ${subject}
+Student: ${studentName} (${studentRoll || 'N/A'})
+
+Requirements:
+1. Generate a comprehensive ~600-word software/hardware architecture assignment.
+2. Include 5 distinct structural components: <h2>1. System Overview</h2>, <h2>2. Frontend/UI Architecture</h2>, <h2>3. Backend/API Microservices</h2>, <h2>4. Database & Storage Layer</h2>, <h2>5. Deployment & Security Strategy</h2>.
+3. Write highly detailed paragraphs using <p> tags. Use <ul> and <li> for lists of technologies.
+4. CRITICAL: You MUST properly close EVERY HTML tag.
+5. DO NOT use markdown. DO NOT output \`\`\`html. Output ONLY the raw HTML string.`;
+    }
+
+    const currentRaw = await askServerAI(prompt);
+    const cleanedRaw = String(currentRaw).replace(/```html/gi, '').replace(/```/g, '').trim();
+
+    if (cleanedRaw.length <= 50) {
+      throw new Error("Answer generated was too short.");
+    }
+
+    return NextResponse.json({ success: true, data: cleanedRaw });
+
+  } catch (error) {
+    console.error('Batch Answer API Error:', error);
+    if (error instanceof AuthError) {
+      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+    }
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  }
+}
