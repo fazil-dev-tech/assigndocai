@@ -1629,14 +1629,13 @@ YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_
       if (screenFooter) screenFooter.remove();
 
       const payload = {
-        to: emailTo,
-        subject: `Assignment Report: ${form.subject}`,
-        text: `Your AI-generated report for "${form.title}" is attached.`,
+        recipient: emailTo,
+        subject: `Assignment Report: ${form.subject || form.title || 'Document'}`,
+        message: `Your AI-generated report for "${form.title || 'the document'}" is attached.`,
+        attachmentType: 'pdf',
         htmlContent: clone.outerHTML,
-        filename: `Report_${(form.subject || 'Assignment').replace(/\s+/g, '_')}.pdf`,
         dept: form.dept,
         inst: form.inst,
-        reportSubject: form.subject,
         headerLeft: activeHeaderLeft,
         headerRight: activeHeaderRight,
         footerLeft: activeFooterLeft,
