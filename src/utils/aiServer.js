@@ -17,7 +17,7 @@ import crypto from 'crypto';
 const aiCache = new Map();
 
 /**
- * Server-side AI completion using NVIDIA meta/llama-3.1-70b-instruct (User snippet integration)
+ * Server-side AI completion using OpenRouter (meta-llama/llama-3.1-70b-instruct)
  * @param {string} prompt - The prompt to send
  * @param {number} [maxTokens=16384] - Max tokens
  * @param {number} [temperature=1.0] - Temperature
@@ -31,22 +31,23 @@ export async function askServerAI(prompt, maxTokens = 16384, temperature = 1.0) 
     return aiCache.get(promptHash);
   }
 
-  const invokeUrl = "https://integrate.api.nvidia.com/v1/chat/completions";
+  const invokeUrl = "https://openrouter.ai/api/v1/chat/completions";
   const stream = false;
 
   const headers = {
-    "Authorization": `Bearer ${process.env.NVIDIA_API_KEY || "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"}`,
-    "Accept": stream ? "text/event-stream" : "application/json"
+    "Authorization": `Bearer ${process.env.OPENROUTER_API_KEY}`,
+    "HTTP-Referer": "http://localhost:3000",
+    "X-Title": "AssignAI",
+    "Content-Type": "application/json"
   };
 
   const payload = {
-    "model": "meta/llama-3.1-70b-instruct",
+    "model": "meta-llama/llama-3.1-70b-instruct",
     "messages": [{"role":"user", "content": prompt}],
     "max_tokens": maxTokens,
     "temperature": temperature,
     "top_p": 0.95,
     "stream": stream,
-    "chat_template_kwargs": {"enable_thinking":true},
   };
 
   try {
@@ -57,6 +58,7 @@ export async function askServerAI(prompt, maxTokens = 16384, temperature = 1.0) 
     
     if (response.data && response.data.choices && response.data.choices.length > 0) {
         const result = response.data.choices[0].message.content;
+
         
         // Save to cache before returning
         aiCache.set(promptHash, result);

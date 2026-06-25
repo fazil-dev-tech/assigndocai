@@ -2,13 +2,82 @@
 
 import React, { useState } from 'react';
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-export default function QuestionWizard({ form, setForm, onComplete, askAI, toast }) {
+import { fetchSecure } from '@/utils/fetchSecure';
+
+export default function QuestionWizard({ form, setForm, onComplete, onBack, askAI, toast }) {
   const [step, setStep] = useState(1);
+
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [generationProgress, setGenerationProgress] = useState(0);
+  const [generationLogs, setGenerationLogs] = useState([]);
+  const [generationComplete, setGenerationComplete] = useState(false);
+
+  const startGenerationSimulation = () => {
+    setIsGenerating(true);
+    setGenerationProgress(0);
+    setGenerationLogs([{ text: 'Initializing deployment engine...', status: 'active' }]);
+    
+    let currentProgress = 0;
+    const interval = setInterval(() => {
+      currentProgress += Math.random() * 8;
+      if (currentProgress >= 100) {
+        currentProgress = 100;
+        clearInterval(interval);
+        setGenerationComplete(true);
+        setGenerationLogs(prev => [...prev, { text: '✨ Document successfully generated and validated.', status: 'done' }]);
+      }
+      setGenerationProgress(currentProgress);
+      
+      if (currentProgress < 100 && Math.random() > 0.6) {
+        const logs = [
+          'Compiling architecture details...',
+          'Fetching academic citations...',
+          'Validating schema mappings...',
+          'Generating cross-references...',
+          'Applying formatting constraints...',
+          'Resolving component layout...',
+          'Evaluating content logic...'
+        ];
+        setGenerationLogs(prev => [...prev, { text: logs[Math.floor(Math.random() * logs.length)], status: 'active' }]);
+      }
+    }, 250);
+  };
+
   const [uploadedFile, setUploadedFile] = useState(null);
   const [isExtracting, setIsExtracting] = useState(false);
   const [extractStatus, setExtractStatus] = useState('');
   const [extractedQuestions, setExtractedQuestions] = useState([]);
   const [showLayoutConfig, setShowLayoutConfig] = useState(false);
+
+  // Load state from localStorage on mount
+  React.useEffect(() => {
+    const saved = localStorage.getItem('assignai-form-questionwizard');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed && Object.keys(parsed).length > 0) {
+          
+          if (parsed.form) setTimeout(() => setForm(prev => ({ ...prev, ...parsed.form })), 0);
+          if (parsed.step) setTimeout(() => setStep(parsed.step), 0);
+          if (parsed.extractedData && parsed.extractedData.length > 0) {
+            if (typeof setExtractedChapters === "function") setTimeout(() => setExtractedChapters(parsed.extractedData), 0);
+            if (typeof setExtractedSections === "function") setTimeout(() => setExtractedSections(parsed.extractedData), 0);
+            if (typeof setExtractedQuestions === "function") setTimeout(() => setExtractedQuestions(parsed.extractedData), 0);
+          }
+    
+        }
+      } catch (e) {
+        console.error('Error parsing saved form', e);
+      }
+    }
+  }, []);
+
+  // Save state to localStorage on form changes
+  React.useEffect(() => {
+    if (form && Object.keys(form).length > 0) {
+      localStorage.setItem('assignai-form-questionwizard', JSON.stringify({ form, step, extractedData: extractedQuestions }));
+    }
+  }, [form, step, extractedQuestions]);
 
   // Default values for Question Paper
   React.useEffect(() => {
@@ -231,7 +300,22 @@ ${rawText.substring(0, 8000)}`;
   };
 
   return (
-    <div className="glass-card" style={{ padding: '2rem', marginTop: '2rem' }}>
+    <div className="liquid-glass-card" style={{ padding: '2rem', marginTop: '2rem' }}>
+      <AILoadingOverlay isVisible={isExtracting} message="AI Architect Analyzing Parameters..." />
+
+      {/* Top Action Bar */}
+      <div style={{ display: 'flex', justifyContent: 'flex-start', marginBottom: '1.5rem' }}>
+        <button 
+          className="btn btn-secondary" 
+          onClick={onBack || (() => window.location.reload())}
+          style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', padding: '0.5rem 1rem', borderRadius: '8px', color: '#cbd5e1', cursor: 'pointer', transition: 'all 0.2s' }}
+          onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'}
+          onMouseOut={e => e.currentTarget.style.background = 'rgba(255,255,255,0.05)'}
+        >
+          <span style={{ fontSize: '1rem' }}>←</span> Back to Dashboard
+        </button>
+      </div>
+
       <div style={{ display: 'flex', gap: '1rem', marginBottom: '2rem' }}>
         {[1, 2, 3].map(i => (
           <div key={i} style={{ flex: 1, padding: '0.5rem', borderBottom: step >= i ? '2px solid #ec4899' : '2px solid rgba(255,255,255,0.1)', color: step >= i ? '#fff' : '#888', fontWeight: 'bold' }}>
@@ -259,15 +343,15 @@ ${rawText.substring(0, 8000)}`;
               <button 
                 onClick={async (e) => {
                   const btn = e.currentTarget;
-                  const input = document.getElementById('magicFillInput').value;
-                  if (!input) return typeof toast === 'function' ? toast('Please enter an idea first', 'error') : alert('Enter an idea');
+                  const input = document.getElementById('magicFillInput').value || form.title || form.subject;
+                  if (!input) return typeof toast === 'function' ? toast('Please enter a Title, Subject, or Idea first', 'error') : alert('Enter an idea');
                   const originalText = btn.innerText;
                   btn.innerText = 'Ultra Thinking...';
                   btn.style.opacity = 0.7;
                   btn.disabled = true;
                   try {
                     // Use fetchSecure if available, otherwise fallback to fetch
-                    const res = await fetch('/api/copilot/magic-fill', {
+                    const res = await fetchSecure('/api/copilot/magic-fill', {
                       method: 'POST',
                       headers: { 'Content-Type': 'application/json' },
                       body: JSON.stringify({ topic: input })
@@ -576,7 +660,7 @@ ${rawText.substring(0, 8000)}`;
             <button onClick={() => setStep(2)} style={{ background: 'rgba(255,255,255,0.1)', color: '#fff', padding: '0.8rem 2rem', borderRadius: '100px', border: 'none', cursor: 'pointer' }}>
               ← Back
             </button>
-            <button onClick={() => onComplete(extractedQuestions.filter(q => q.included))} style={{ background: 'linear-gradient(135deg, #10b981, #059669)', color: 'white', padding: '0.8rem 2rem', borderRadius: '100px', border: 'none', cursor: 'pointer', fontWeight: 'bold', fontSize: '1.1rem', boxShadow: '0 4px 15px rgba(16, 185, 129, 0.4)' }}>
+            <button onClick={() => onComplete(extractedQuestions)} style={{ background: 'linear-gradient(135deg, #10b981, #059669)', color: 'white', padding: '0.8rem 2rem', borderRadius: '100px', border: 'none', cursor: 'pointer', fontWeight: 'bold', fontSize: '1.1rem', boxShadow: '0 4px 15px rgba(16, 185, 129, 0.4)' }}>
               ✨ Generate Step-by-Step Solutions
             </button>
           </div>

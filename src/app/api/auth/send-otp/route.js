@@ -61,6 +61,12 @@ export async function POST(request) {
 
     // Generate 6-digit OTP using cryptographically secure random
     const code = crypto.randomInt(100000, 999999).toString();
+    
+    // 🔥 VERY IMPORTANT FOR TESTING: Log the OTP to the terminal so the user can see it even if email is delayed/spammed
+    console.log(`\n\n=========================================`);
+    console.log(`🔑 ASSIGNAI OTP FOR [${email}]: ${code}`);
+    console.log(`=========================================\n\n`);
+
     const hashedCode = crypto.createHash('sha256').update(code).digest('hex');
     
     // Calculate expiration (10 minutes from now)
@@ -89,14 +95,14 @@ export async function POST(request) {
       secure: true,
       auth: {
         user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS?.replace(/"/g, '') // remove quotes if any
+        pass: process.env.SMTP_PASS?.replace(/["\s]/g, '') // remove quotes AND spaces
       }
     });
 
     const mailOptions = {
-      from: `"AssignAI Security" <${process.env.EMAIL_USER}>`,
+      from: `"AssignAI" <${process.env.EMAIL_USER}>`,
       to: email,
-      subject: "Your AssignAI Secure Login Code",
+      subject: `Your AssignAI Login Code: ${code}`,
       html: `
         <!DOCTYPE html>
         <html>

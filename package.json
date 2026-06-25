@@ -36,7 +36,8 @@
     "recharts": "^3.8.1",
     "tesseract.js": "^7.0.0",
     "three": "^0.184.0",
-    "zod": "^4.4.3"
+    "zod": "^4.4.3",
+    "zustand": "^5.0.14"
   },
   "devDependencies": {
     "eslint": "^9",

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import AILoadingOverlay from './shared/AILoadingOverlay';
 
 export default function TopicRelatedDocumentFlow({ form, setForm, askAI, onComplete, toast }) {
   const [topic, setTopic] = useState('');
@@ -94,16 +95,7 @@ export default function TopicRelatedDocumentFlow({ form, setForm, askAI, onCompl
         </motion.div>
       )}
 
-      {loading && (
-        <div style={{ textAlign: 'center', padding: '4rem 0' }}>
-          <div style={{ display: 'inline-block', padding: '2rem', background: 'rgba(255,255,255,0.03)', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)' }}>
-            <div className="spinner" style={{ width: '50px', height: '50px', border: '4px solid rgba(139, 92, 246, 0.3)', borderTopColor: '#8b5cf6', borderRadius: '50%', animation: 'spin 1s linear infinite', margin: '0 auto 2rem' }}></div>
-            <h3 style={{ color: '#f8fafc', marginBottom: '1rem' }}>Architecting Solutions...</h3>
-            <p style={{ color: '#94a3b8' }}>Analyzing market trends, structuring databases, and drafting APIs.</p>
-          </div>
-          <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-        </div>
-      )}
+      <AILoadingOverlay isVisible={loading} message="Architecting Solutions..." />
 
       {suggestions.length > 0 && !loading && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>

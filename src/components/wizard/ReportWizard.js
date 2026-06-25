@@ -252,7 +252,9 @@ Format: [{"unit": "Sub-topic name", "text": "Detailed description of the sub-top
                 padding: '1rem', 
                 borderRadius: '16px',
                 background: isActive ? 'rgba(236, 72, 153, 0.1)' : 'transparent',
-                border: isActive ? '1px solid rgba(236, 72, 153, 0.3)' : '1px solid transparent',
+                borderTop: isActive ? '1px solid rgba(236, 72, 153, 0.3)' : '1px solid transparent',
+                borderRight: isActive ? '1px solid rgba(236, 72, 153, 0.3)' : '1px solid transparent',
+                borderLeft: isActive ? '1px solid rgba(236, 72, 153, 0.3)' : '1px solid transparent',
                 borderBottom: isActive || isPast ? '2px solid #ec4899' : '2px solid rgba(255,255,255,0.05)',
                 color: isActive || isPast ? '#fff' : '#94a3b8',
                 display: 'flex',
@@ -454,7 +456,7 @@ Format: [{"unit": "Sub-topic name", "text": "Detailed description of the sub-top
 
               {isExtracting ? (
                 <div style={{ textAlign: 'center', padding: '4rem 1rem', color: '#94a3b8', background: 'rgba(0,0,0,0.2)', borderRadius: '16px', border: '1px dashed rgba(255,255,255,0.1)' }}>
-                  <div className="spinner" style={{ width: '48px', height: '48px', border: '3px solid rgba(59,130,246,0.2)', borderTopColor: '#3b82f6', borderRadius: '50%', animation: 'spin 1s linear infinite', margin: '0 auto 1.5rem' }}></div>
+                  <div className="spinner" style={{ width: '48px', height: '48px', borderTop: '3px solid #3b82f6', borderRight: '3px solid rgba(59,130,246,0.2)', borderBottom: '3px solid rgba(59,130,246,0.2)', borderLeft: '3px solid rgba(59,130,246,0.2)', borderRadius: '50%', animation: 'spin 1s linear infinite', margin: '0 auto 1.5rem' }}></div>
                   <p style={{ fontSize: '1.1rem', color: '#e2e8f0' }}>Analyzing topic structure...</p>
                   <p style={{ fontSize: '0.9rem', marginTop: '0.5rem' }}>Synthesizing optimal academic flow from multi-agent consensus</p>
                 </div>

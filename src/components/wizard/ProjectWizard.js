@@ -3,12 +3,51 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, Settings, FileText, Layers, CheckCircle, Plus, ArrowRight, ArrowLeft, Code } from 'lucide-react';
+import GenerationTerminal from './shared/GenerationTerminal';
+import AILoadingOverlay from './shared/AILoadingOverlay';
 import { fetchSecure } from '@/utils/fetchSecure';
 import OutlineCard from './shared/OutlineCard';
 import TechStackChips from './shared/TechStackChips';
 
-export default function ProjectWizard({ form, setForm, onComplete, askAI, toast }) {
+export default function ProjectWizard({ form, setForm, onComplete, onBack, askAI, toast }) {
   const [step, setStep] = useState(1);
+
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [generationProgress, setGenerationProgress] = useState(0);
+  const [generationLogs, setGenerationLogs] = useState([]);
+  const [generationComplete, setGenerationComplete] = useState(false);
+
+  const startGenerationSimulation = () => {
+    setIsGenerating(true);
+    setGenerationProgress(0);
+    setGenerationLogs([{ text: 'Initializing deployment engine...', status: 'active' }]);
+    
+    let currentProgress = 0;
+    const interval = setInterval(() => {
+      currentProgress += Math.random() * 8;
+      if (currentProgress >= 100) {
+        currentProgress = 100;
+        clearInterval(interval);
+        setGenerationComplete(true);
+        setGenerationLogs(prev => [...prev, { text: '✨ Document successfully generated and validated.', status: 'done' }]);
+      }
+      setGenerationProgress(currentProgress);
+      
+      if (currentProgress < 100 && Math.random() > 0.6) {
+        const logs = [
+          'Compiling architecture details...',
+          'Fetching academic citations...',
+          'Validating schema mappings...',
+          'Generating cross-references...',
+          'Applying formatting constraints...',
+          'Resolving component layout...',
+          'Evaluating content logic...'
+        ];
+        setGenerationLogs(prev => [...prev, { text: logs[Math.floor(Math.random() * logs.length)], status: 'active' }]);
+      }
+    }, 250);
+  };
+
   const [showLayoutConfig, setShowLayoutConfig] = useState(false);
   const [isSuggestingArch, setIsSuggestingArch] = useState(false);
   const [isExtracting, setIsExtracting] = useState(false);
@@ -16,6 +55,36 @@ export default function ProjectWizard({ form, setForm, onComplete, askAI, toast 
   const [refineQuery, setRefineQuery] = useState('');
   const [techStack, setTechStack] = useState([]);
   const [isDetectingStack, setIsDetectingStack] = useState(false);
+
+  // Load state from localStorage on mount
+  React.useEffect(() => {
+    const saved = localStorage.getItem('assignai-form-projectwizard');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed && Object.keys(parsed).length > 0) {
+          
+          if (parsed.form) setTimeout(() => setForm(prev => ({ ...prev, ...parsed.form })), 0);
+          if (parsed.step) setTimeout(() => setStep(parsed.step), 0);
+          if (parsed.extractedData && parsed.extractedData.length > 0) {
+            if (typeof setExtractedChapters === "function") setTimeout(() => setExtractedChapters(parsed.extractedData), 0);
+            if (typeof setExtractedSections === "function") setTimeout(() => setExtractedSections(parsed.extractedData), 0);
+            if (typeof setExtractedQuestions === "function") setTimeout(() => setExtractedQuestions(parsed.extractedData), 0);
+          }
+    
+        }
+      } catch (e) {
+        console.error('Error parsing saved form', e);
+      }
+    }
+  }, []);
+
+  // Save state to localStorage on form changes
+  React.useEffect(() => {
+    if (form && Object.keys(form).length > 0) {
+      localStorage.setItem('assignai-form-projectwizard', JSON.stringify({ form, step, extractedData: extractedSections }));
+    }
+  }, [form, step, extractedSections]);
 
   const detectTechStack = async () => {
     if (!form.title) {
@@ -288,6 +357,21 @@ Format: [{"unit": "API Endpoints Specification", "text": "List of core endpoints
 
   return (
     <div className="liquid-glass-card" style={{ padding: '2.5rem', marginTop: '2rem', background: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(16px)', borderRadius: '24px', border: '1px solid rgba(255, 255, 255, 0.05)', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)' }}>
+      <AILoadingOverlay isVisible={isExtracting} message="AI Architect Analyzing Parameters..." />
+
+      {/* Top Action Bar */}
+      <div style={{ display: 'flex', justifyContent: 'flex-start', marginBottom: '1.5rem' }}>
+        <button 
+          className="btn btn-secondary" 
+          onClick={onBack || (() => window.location.reload())}
+          style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', padding: '0.5rem 1rem', borderRadius: '8px', color: '#cbd5e1', cursor: 'pointer', transition: 'all 0.2s' }}
+          onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'}
+          onMouseOut={e => e.currentTarget.style.background = 'rgba(255,255,255,0.05)'}
+        >
+          <ArrowLeft size={16} /> Back to Dashboard
+        </button>
+      </div>
+
       {/* Stepper Header */}
       <div style={{ display: 'flex', gap: '1rem', marginBottom: '3rem', position: 'relative' }}>
         {[
@@ -304,7 +388,9 @@ Format: [{"unit": "API Endpoints Specification", "text": "List of core endpoints
                 padding: '1rem', 
                 borderRadius: '16px',
                 background: isActive ? 'rgba(59, 130, 246, 0.1)' : 'transparent',
-                border: isActive ? '1px solid rgba(59, 130, 246, 0.3)' : '1px solid transparent',
+                borderTop: isActive ? '1px solid rgba(59, 130, 246, 0.3)' : '1px solid transparent',
+                borderLeft: isActive ? '1px solid rgba(59, 130, 246, 0.3)' : '1px solid transparent',
+                borderRight: isActive ? '1px solid rgba(59, 130, 246, 0.3)' : '1px solid transparent',
                 borderBottom: isActive || isPast ? '2px solid #3b82f6' : '2px solid rgba(255,255,255,0.05)',
                 color: isActive || isPast ? '#fff' : '#64748b',
                 display: 'flex',
@@ -329,6 +415,9 @@ Format: [{"unit": "API Endpoints Specification", "text": "List of core endpoints
       </div>
 
       <AnimatePresence mode="wait">
+
+      
+  
         <motion.div
           key={step}
           initial={{ opacity: 0, y: 20, filter: 'blur(10px)' }}

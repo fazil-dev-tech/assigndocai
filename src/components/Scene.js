@@ -7,34 +7,54 @@ import { EffectComposer, Bloom, Noise, ChromaticAberration } from '@react-three/
 import { BlendFunction } from 'postprocessing';
 import * as THREE from 'three';
 
-function DataParticles({ count = 1500 }) {
+function DataParticles({ count = 3000 }) {
   const points = useRef();
   const { mouse, viewport } = useThree();
 
   const positions = useMemo(() => {
     const p = new Float32Array(count * 3);
+    const arms = 4;
     for (let i = 0; i < count; i++) {
+      // Create a majestic spiral galaxy
+      const radius = Math.random() * 25;
+      const spinAngle = radius * 0.35; // Curve of the spiral arm
+      const branchAngle = (i % arms) * ((Math.PI * 2) / arms);
+      
+      // Gaussian-like scatter: tight in the core, diffuse at edges
+      const scatterBase = Math.max(0.1, 1 - (radius / 25)); // tighter core
+      const randomX = Math.pow(Math.random(), 2) * (Math.random() < 0.5 ? 1 : -1) * 2.5 * scatterBase;
+      const randomY = Math.pow(Math.random(), 2) * (Math.random() < 0.5 ? 1 : -1) * 2.5 * scatterBase;
+      const randomZ = Math.pow(Math.random(), 2) * (Math.random() < 0.5 ? 1 : -1) * 1.5 * scatterBase;
+
       // eslint-disable-next-line react-hooks/purity
-      p[i * 3] = (Math.random() - 0.5) * 30;
+      p[i * 3] = Math.cos(branchAngle + spinAngle) * radius + randomX;
       // eslint-disable-next-line react-hooks/purity
-      p[i * 3 + 1] = (Math.random() - 0.5) * 30;
+      p[i * 3 + 1] = Math.sin(branchAngle + spinAngle) * radius + randomY;
       // eslint-disable-next-line react-hooks/purity
-      p[i * 3 + 2] = (Math.random() - 0.5) * 10;
+      p[i * 3 + 2] = (Math.random() - 0.5) * 1.5 + randomZ;
     }
     return p;
   }, [count]);
 
   useFrame((state, delta) => {
     if (points.current) {
-      points.current.rotation.z -= delta * 0.05;
-      points.current.position.x += (mouse.x * viewport.width * 0.02 - points.current.position.x) * 0.05;
-      points.current.position.y += (mouse.y * viewport.height * 0.02 - points.current.position.y) * 0.05;
+      // Majestic rotation of the galaxy
+      points.current.rotation.z -= delta * 0.08;
+      
+      // Cinematic tilt to view the galaxy disc at an angle, dynamically breathing
+      points.current.rotation.x = 1.1 + Math.sin(state.clock.elapsedTime * 0.15) * 0.15;
+      
+      // Advanced parallax based on mouse
+      const targetX = mouse.x * viewport.width * 0.05;
+      const targetY = mouse.y * viewport.height * 0.05;
+      points.current.position.x += (targetX - points.current.position.x) * 0.03;
+      points.current.position.y += (targetY - points.current.position.y) * 0.03;
     }
   });
 
   return (
-    <Points ref={points} positions={positions} stride={3} frustumCulled={false}>
-      <PointMaterial transparent color="#fbcfe8" size={0.04} sizeAttenuation={true} depthWrite={false} opacity={0.6} />
+    <Points ref={points} positions={positions} stride={3} frustumCulled={false} position={[0, -2, -5]}>
+      <PointMaterial transparent color="#c084fc" size={0.06} sizeAttenuation={true} depthWrite={false} opacity={0.7} />
     </Points>
   );
 }

@@ -1,34 +1,26 @@
 /**
  * ═══════════════════════════════════════════════════════════════
- * AssignAI — NVIDIA NIM Provider: meta/llama-3.1-70b-instruct
+ * AssignAI — OpenRouter Provider: meta-llama/llama-3.1-70b-instruct
  * ═══════════════════════════════════════════════════════════════
  * 
- * Primary AI provider for all text generation.
- * Uses NVIDIA NIM Chat Completions API.
+ * Replaces NVIDIA NIM due to consistent 401 Unauthorized errors.
  */
 
-const NVIDIA_NIM_URL = 'https://integrate.api.nvidia.com/v1/chat/completions';
-const MODEL = 'meta/llama-3.1-70b-instruct';
+const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
+const MODEL = 'meta-llama/llama-3.1-70b-instruct';
 const TIMEOUT_MS = 180000; // 180 second timeout
 
-/**
- * Call meta/llama-3.1-70b-instruct via NVIDIA NIM.
- * @param {string} prompt - User prompt
- * @param {object} options - Generation options
- * @returns {Promise<{success: boolean, text?: string, stream?: ReadableStream}>}
- */
-export async function callGemma4(prompt, options = {}) {
-  const apiKey = process.env.NVIDIA_API_KEY;
+export async function callLlama70B(prompt, options = {}) {
+  const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) {
-    throw new Error('NVIDIA_API_KEY is not configured');
+    throw new Error('OPENROUTER_API_KEY is not configured');
   }
 
   const {
-    maxTokens = 32768,
+    maxTokens = 8192,
     temperature = 0.7,
     topP = 0.95,
     stream = false,
-    enableThinking = true,
   } = options;
 
   const payload = {
@@ -38,30 +30,29 @@ export async function callGemma4(prompt, options = {}) {
     temperature,
     top_p: topP,
     stream,
-    chat_template_kwargs: { enable_thinking: enableThinking },
   };
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
   try {
-    const res = await fetch(NVIDIA_NIM_URL, {
+    const res = await fetch(OPENROUTER_URL, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
-        'Accept': stream ? 'text/event-stream' : 'application/json',
+        'HTTP-Referer': 'https://assigndocai.qzz.io',
+        'X-Title': 'AssignAI'
       },
       body: JSON.stringify(payload),
-      signal: controller.signal,
+      signal: controller.signal
     });
 
     clearTimeout(timeoutId);
 
     if (!res.ok) {
-      const errorText = await res.text().catch(() => 'Unknown error');
-      console.warn(`[Llama3.1-70B] API returned ${res.status}: ${errorText.slice(0, 200)}`);
-      return { success: false };
+      const err = await res.json().catch(() => ({}));
+      throw new Error(`OpenRouter error: ${err.error?.message || res.statusText}`);
     }
 
     if (stream) {
@@ -69,14 +60,12 @@ export async function callGemma4(prompt, options = {}) {
     }
 
     const data = await res.json();
-    const text = data.choices?.[0]?.message?.content || '';
-    
-    return { success: !!text, text: text.trim() };
-  } catch (err) {
+    return {
+      success: true,
+      text: data.choices?.[0]?.message?.content || '',
+    };
+  } catch (error) {
     clearTimeout(timeoutId);
-    if (err.name === 'AbortError') {
-      console.warn('[Llama3.1-70B] Request timed out after', TIMEOUT_MS, 'ms');
-    }
-    throw err;
+    throw error;
   }
 }

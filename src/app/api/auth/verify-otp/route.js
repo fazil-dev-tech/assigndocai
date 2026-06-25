@@ -33,7 +33,7 @@ export async function POST(request) {
     const rawBody = await request.json();
     const parsed = verifyOtpSchema.safeParse(rawBody);
 
-    if (!parsed.success) {
+    if (!parsed.success) { console.log('ZOD ERROR:', parsed.error.issues);
       return NextResponse.json({ error: "Invalid request payload", details: parsed.error.issues }, { status: 400 });
     }
 
@@ -52,7 +52,7 @@ export async function POST(request) {
       .order('created_at', { ascending: false })
       .limit(1);
 
-    if (error || !otps || otps.length === 0) {
+    console.log('SUPABASE QUERY RESULT:', { otps, error }); if (error || !otps || otps.length === 0) {
       return NextResponse.json({ error: "Invalid or expired OTP" }, { status: 400 });
     }
 

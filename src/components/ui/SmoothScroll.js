@@ -14,7 +14,16 @@ export default function SmoothScroll() {
       smoothTouch: false,
       touchMultiplier: 2,
       infinite: false,
+      autoResize: true,
     });
+
+    let resizeObserver;
+    if (typeof window !== 'undefined' && 'ResizeObserver' in window) {
+      resizeObserver = new ResizeObserver(() => {
+        lenis.resize();
+      });
+      resizeObserver.observe(document.body);
+    }
 
     function raf(time) {
       lenis.raf(time);
@@ -24,6 +33,7 @@ export default function SmoothScroll() {
     requestAnimationFrame(raf);
 
     return () => {
+      if (resizeObserver) resizeObserver.disconnect();
       lenis.destroy();
     };
   }, []);

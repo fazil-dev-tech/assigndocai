@@ -944,6 +944,39 @@ Format: [{"unit": "Component Name", "num": 1, "text": "Detailed engineering impl
         });
       }
 
+      if (wizardMode === 'professional_report') {
+        if (form.includeAbstract !== false) {
+          questionsToGenerate.unshift({
+            id: 'abstract',
+            text: "Generate an Executive Summary (Abstract) for the entire report based on the overall subject and chapter titles.",
+            unit: "Executive Summary",
+            num: 0,
+            isAbstract: true
+          });
+        }
+        if (form.includeTOC !== false) {
+          questionsToGenerate.unshift({
+            id: 'toc',
+            text: "Generate a Table of Contents based on the chapter topics.",
+            unit: "Table of Contents",
+            num: -1,
+            isTOC: true
+          });
+        }
+      }
+
+      if (wizardMode === 'project_assignment') {
+        if (form.includeArchitectureDiagram !== false) {
+          questionsToGenerate.unshift({
+            id: 'arch',
+            text: "Generate a high-level System Architecture Overview and Diagram.",
+            unit: "System Architecture",
+            num: 0,
+            isArch: true
+          });
+        }
+      }
+
       const total = questionsToGenerate.length;
 
       if (total === 0) { toast('No questions selected!', 'error'); setGenerating(false); return; }
@@ -991,8 +1024,25 @@ Format: [{"unit": "Component Name", "num": 1, "text": "Detailed engineering impl
 
         // --- PASS 1: Content Agent (Researcher) ---
         let contentPrompt = '';
-        if (wizardMode === 'professional_report') {
-          contentPrompt = `You are a Senior Academic Researcher and strict Academic Report Writer generating a professional, comprehensive chapter on "${q.text}" for a report on "${form.title}".
+          if (wizardMode === 'professional_report') {
+            if (q.isAbstract) {
+              contentPrompt = `You are a Senior Academic Researcher writing an Executive Summary for a professional report titled "${form.title}".
+Subject: ${form.subject}
+Outline: ${JSON.stringify(questionsToGenerate.map(qq => qq.text))}
+${form.customInstructions ? `USER SPECIFIC MAGIC INSTRUCTIONS:\n${form.customInstructions}\n` : ''}
+CRITICAL STRUCTURE RULES:
+Write ONLY a 150-250 word formal abstract summarizing what this report will cover based on the outline provided.
+DO NOT use chapters or markdown headings. Just output the clean paragraph text.
+YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_REPORT]". DO NOT OUTPUT ANYTHING ELSE.`;
+            } else if (q.isTOC) {
+              contentPrompt = `You are a formatting assistant generating a Table of Contents for "${form.title}".
+Outline: ${JSON.stringify(questionsToGenerate.filter(qq => !qq.isTOC && !qq.isAbstract).map(qq => qq.text))}
+CRITICAL STRUCTURE RULES:
+Write ONLY a neat, nested markdown list representing the Table of Contents.
+Do not use headings, just bullet points.
+YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_REPORT]". DO NOT OUTPUT ANYTHING ELSE.`;
+            } else {
+              contentPrompt = `You are a Senior Academic Researcher and strict Academic Report Writer generating a professional, comprehensive chapter on "${q.text}" for a report on "${form.title}".
 Subject: ${form.subject}
 Variation seed: ${seed}
 Factual context: ${context || 'Use your knowledge.'}
@@ -1017,8 +1067,19 @@ CRITICAL FORMATTING RULES:
 - DO NOT generate any image placeholders or markdown images (![alt](url)).
 - STRICT RULE: DO NOT generate ANY ASCII art diagrams or text-based flowchart figures (e.g., using |, +, -). A real image is generated separately by the engine.
 - YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_REPORT]". DO NOT OUTPUT ANYTHING ELSE.`;
-        } else if (wizardMode === 'project_assignment') {
-          contentPrompt = `You are a Lead Software Architect and Technical Writer generating a detailed design and implementation section on "${q.text}" for a project assignment titled "${form.title}".
+            }
+          } else if (wizardMode === 'project_assignment') {
+            if (q.isArch) {
+              contentPrompt = `You are a Lead Software Architect generating a High-Level System Architecture Overview for "${form.title}".
+Subject: ${form.subject}
+Architecture Intent: ${form.unifiedIntent || 'Enterprise scale application'}
+${form.customInstructions ? `USER SPECIFIC MAGIC INSTRUCTIONS:\n${form.customInstructions}\n` : ''}
+CRITICAL STRUCTURE RULES:
+Provide an overarching technical introduction. Describe the core stack choices, the scalability approach, and the deployment philosophy.
+Use standard markdown formatting (## headings, bold, bullet points). Do not write "Step-by-step" sections.
+YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_REPORT]". DO NOT OUTPUT ANYTHING ELSE.`;
+            } else {
+              contentPrompt = `You are a Lead Software Architect and Technical Writer generating a detailed design and implementation section on "${q.text}" for a project assignment titled "${form.title}".
 Subject: ${form.subject}
 Architecture Intent: ${form.unifiedIntent || 'Enterprise scale application'}
 Variation seed: ${seed}
@@ -1050,23 +1111,33 @@ CRITICAL FORMATTING RULES:
 - DO NOT generate any image placeholders or markdown images.
 - STRICT RULE: DO NOT generate ANY ASCII art diagrams or text-based flowchart figures. A real image is generated separately by the engine.
 - YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_REPORT]". DO NOT OUTPUT ANYTHING ELSE.`;
-        } else {
-          // question_paper solver
-          // Auto-scaling logic based on marks
-          if (form.markScaling && q.marks > 0) {
-            minWords = q.marks * 80; // 80 words per mark
-            if (minWords > 1200) minWords = 1200; // Cap
-            if (minWords < 150) minWords = 150; // Floor
-            if (q.marks >= 10) {
-              lengthRule = `This is a ${q.marks}-mark long essay question. Be EXTREMELY detailed, provide deep derivations, extensive explanations, and examples.`;
-            } else if (q.marks <= 2) {
-              lengthRule = `This is a ${q.marks}-mark short question. Be concise, direct, and brief. DO NOT add filler.`;
-            } else {
-              lengthRule = `This is a ${q.marks}-mark standard question. Write a balanced answer matching the marks weightage.`;
             }
-          }
+          } else {
+            // question_paper solver
+            if (q.isFormulaSheet) {
+              contentPrompt = `You are a Subject Matter Expert generating a Formula Sheet for "${form.subject}".
+${form.customInstructions ? `USER SPECIFIC MAGIC INSTRUCTIONS:\n${form.customInstructions}\n` : ''}
+CRITICAL STRUCTURE RULES:
+Generate a clean, organized scientific/mathematical formula sheet summarizing the core concepts.
+Structure it using markdown tables and well-formatted block equations (where possible).
+DO NOT use Step-by-Step explanation format.
+YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_REPORT]". DO NOT OUTPUT ANYTHING ELSE.`;
+            } else {
+              // Auto-scaling logic based on marks
+              if (form.markScaling && q.marks > 0) {
+                minWords = q.marks * 80; // 80 words per mark
+                if (minWords > 1200) minWords = 1200; // Cap
+                if (minWords < 150) minWords = 150; // Floor
+                if (q.marks >= 10) {
+                  lengthRule = `This is a ${q.marks}-mark long essay question. Be EXTREMELY detailed, provide deep derivations, extensive explanations, and examples.`;
+                } else if (q.marks <= 2) {
+                  lengthRule = `This is a ${q.marks}-mark short question. Be concise, direct, and brief. DO NOT add filler.`;
+                } else {
+                  lengthRule = `This is a ${q.marks}-mark standard question. Write a balanced answer matching the marks weightage.`;
+                }
+              }
 
-          contentPrompt = `You are an expert University Examiner and Academic Solver generating an accurate, step-by-step solution for the exam question: "${q.text}".
+              contentPrompt = `You are an expert University Examiner and Academic Solver generating an accurate, step-by-step solution for the exam question: "${q.text}".
 ${q.marks ? `[MARKS WEIGHTAGE: ${q.marks} Marks]` : ''}
 ${q.difficulty ? `[DIFFICULTY INFERENCE: ${q.difficulty}] - Adjust the depth of your derivation to match this difficulty level.` : ''}
 Subject: ${form.subject} (Course Code: ${form.course || 'N/A'})
@@ -1094,7 +1165,8 @@ CRITICAL FORMATTING RULES:
 - DO NOT use HTML tags. Use basic markdown only.
 - STRICT RULE: DO NOT generate ANY ASCII art diagrams or text-based flowchart figures (e.g., using |, +, -). A real image is generated separately by the engine.
 - YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_REPORT]". DO NOT OUTPUT ANYTHING ELSE.`;
-        }
+            }
+          }
 
         let answerText = '';
         let attempts = 0;
@@ -1375,7 +1447,7 @@ YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_
   const exportPdf = async (returnBlob = false) => {
     if (!returnBlob) toast('Generating PDF...', 'info');
     try {
-      const el = document.getElementById('report-preview-content');
+      const el = document.getElementById('export-content');
 
       // Capture the current live-edited header/footer text from screen elements directly
       let activeHeaderLeft = form.headerLeft;
@@ -1463,7 +1535,7 @@ YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_
         }
       });
 
-      const el = document.getElementById('report-preview-content');
+      const el = document.getElementById('export-content');
 
       // Capture the current live-edited header/footer text from screen elements directly
       let activeHeaderLeft = form.headerLeft;
@@ -1528,7 +1600,7 @@ YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_
     setEmailSending(true);
     toast('Generating PDF for email attachment...', 'info');
     try {
-      const el = document.getElementById('report-preview-content');
+      const el = document.getElementById('export-content');
       if (!el) throw new Error("Report content not found");
 
       // Capture the current live-edited header/footer text from screen elements directly
@@ -2214,6 +2286,10 @@ Return ONLY a valid JSON object:
                       onBack={() => setView('dashboard')}
                       onDownloadPdf={() => handleDownload('pdf')}
                       onDownloadDocx={() => handleDownload('docx')}
+                      onSendEmail={sendEmail}
+                      emailTo={emailTo}
+                      setEmailTo={setEmailTo}
+                      emailSending={emailSending}
                     />
                   </motion.div>
                 )}
@@ -2374,57 +2450,79 @@ Return ONLY a valid JSON object:
                               {report.answers.map((a, i) => {
                                 const isNewUnit = i === 0 || a.unit !== report.answers[i - 1].unit;
                                 return (
-                                  <div key={i} className={`question-block ${isNewUnit && i !== 0 ? 'new-unit-break' : ''}`} style={{ position: 'relative' }}>
-
-                                    {isEditing && (
-                                      <button
-                                        className="btn btn-secondary"
-                                        style={{ position: 'absolute', top: '-10px', right: '0px', fontSize: '0.8rem', padding: '4px 8px', zIndex: 10, background: 'var(--bg-card)', borderColor: 'var(--accent)' }}
-                                        onClick={(e) => { e.stopPropagation(); handleRerollSingle(i); }}
-                                      >
-                                        🔄 Reroll AI
-                                      </button>
-                                    )}
-
-                                    {showUnits && isNewUnit && a.unit && (
-                                      <h1 className="unit-heading avoid-break" style={{
-                                        textAlign: 'center',
-                                        fontSize: '18pt',
-                                        marginTop: '0px',
-                                        marginBottom: '10pt',
-                                        textTransform: 'uppercase',
-                                        fontFamily: 'inherit',
-                                        fontWeight: 'bold',
-                                        color: '#000',
-                                        pageBreakAfter: 'avoid'
-                                      }}>
-                                        {a.unit}
-                                      </h1>
-                                    )}
-
-                                    <div style={{ marginBottom: '1.5rem', pageBreakInside: 'avoid', pageBreakAfter: 'avoid' }}>
-                                      <p className="q-heading" style={{ fontFamily: 'inherit', fontSize: '13pt', margin: '0 0 1rem 0', lineHeight: '1.4', pageBreakAfter: 'avoid' }}>
-                                        {showQNums && (
-                                          <em style={{ color: '#2b6cb0', fontWeight: 'bold', marginRight: '6px' }}>Q{a.num || i + 1}:</em>
+                                  <React.Fragment key={i}>
+                                    {/* 1. QUESTION PAPER FORMAT */}
+                                    {wizardMode === 'question_paper' && (
+                                      <div className={`question-block ${isNewUnit && i !== 0 ? 'new-unit-break' : ''}`} style={{ position: 'relative' }}>
+                                        {isEditing && (
+                                          <button
+                                            className="btn btn-secondary"
+                                            style={{ position: 'absolute', top: '-10px', right: '0px', fontSize: '0.8rem', padding: '4px 8px', zIndex: 10, background: 'var(--bg-card)', borderColor: 'var(--accent)' }}
+                                            onClick={(e) => { e.stopPropagation(); handleRerollSingle(i); }}
+                                          >
+                                            🔄 Reroll AI
+                                          </button>
                                         )}
-                                        <strong style={{ color: '#000' }}>{a.text}</strong>
-                                      </p>
-                                    </div>
+                                        {showUnits && isNewUnit && a.unit && (
+                                          <h1 className="unit-heading avoid-break" style={{ textAlign: 'center', fontSize: '18pt', marginTop: '0px', marginBottom: '10pt', textTransform: 'uppercase', fontFamily: 'inherit', fontWeight: 'bold', color: '#000', pageBreakAfter: 'avoid' }}>
+                                            {a.unit}
+                                          </h1>
+                                        )}
+                                        <div style={{ marginBottom: '1.5rem', pageBreakInside: 'avoid', pageBreakAfter: 'avoid' }}>
+                                          <p className="q-heading" style={{ fontFamily: 'inherit', fontSize: '13pt', margin: '0 0 1rem 0', lineHeight: '1.4', pageBreakAfter: 'avoid' }}>
+                                            {showQNums && (
+                                              <em style={{ color: '#2b6cb0', fontWeight: 'bold', marginRight: '6px' }}>Q{a.num || i + 1}:</em>
+                                            )}
+                                            <strong style={{ color: '#000' }}>{a.text}</strong>
+                                          </p>
+                                        </div>
+                                        <div className={`report-content ${isEditing ? 'is-editing' : ''}`} contentEditable={isEditing} suppressContentEditableWarning={true} onBlur={(e) => { if (!isEditing) return; const newHtml = e.currentTarget.innerHTML; const newAnswers = [...report.answers]; newAnswers[i].answerHTML = newHtml; setReport({ ...report, answers: newAnswers }); }} dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(a.answerHTML || 'Error generating answer. Please try again.') }} />
+                                      </div>
+                                    )}
 
-                                    <div
-                                      className={`report-content ${isEditing ? 'is-editing' : ''}`}
-                                      contentEditable={isEditing}
-                                      suppressContentEditableWarning={true}
-                                      onBlur={(e) => {
-                                        if (!isEditing) return;
-                                        const newHtml = e.currentTarget.innerHTML;
-                                        const newAnswers = [...report.answers];
-                                        newAnswers[i].answerHTML = newHtml;
-                                        setReport({ ...report, answers: newAnswers });
-                                      }}
-                                      dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(a.answerHTML || 'Error generating answer. Please try again.') }}
-                                    />
-                                  </div>
+                                    {/* 2. PROFESSIONAL REPORT FORMAT */}
+                                    {wizardMode === 'professional_report' && (
+                                      <div className={`chapter-block ${i !== 0 ? 'new-unit-break' : ''}`} style={{ position: 'relative', pageBreakBefore: i !== 0 ? 'always' : 'auto' }}>
+                                        {isEditing && (
+                                          <button className="btn btn-secondary" style={{ position: 'absolute', top: '-10px', right: '0px', fontSize: '0.8rem', padding: '4px 8px', zIndex: 10, background: 'var(--bg-card)', borderColor: 'var(--accent)' }} onClick={(e) => { e.stopPropagation(); handleRerollSingle(i); }}>
+                                            🔄 Reroll AI
+                                          </button>
+                                        )}
+                                        <div style={{ marginBottom: '2rem', pageBreakInside: 'avoid', pageBreakAfter: 'avoid', textAlign: 'center' }}>
+                                          {!a.isAbstract && !a.isTOC && (
+                                            <div style={{ fontSize: '14pt', color: '#64748b', textTransform: 'uppercase', letterSpacing: '2px', marginBottom: '0.5rem', fontFamily: 'sans-serif' }}>
+                                              Chapter {a.num}
+                                            </div>
+                                          )}
+                                          <h2 className="chapter-heading" style={{ fontFamily: 'Georgia, serif', fontSize: '24pt', margin: '0', color: '#0f172a', fontWeight: 'bold' }}>
+                                            {a.text}
+                                          </h2>
+                                          <div style={{ width: '50px', height: '3px', background: '#ec4899', margin: '1rem auto' }}></div>
+                                        </div>
+                                        <div className={`report-content ${isEditing ? 'is-editing' : ''}`} style={{ fontFamily: 'Georgia, serif', fontSize: '12pt', lineHeight: '1.8' }} contentEditable={isEditing} suppressContentEditableWarning={true} onBlur={(e) => { if (!isEditing) return; const newHtml = e.currentTarget.innerHTML; const newAnswers = [...report.answers]; newAnswers[i].answerHTML = newHtml; setReport({ ...report, answers: newAnswers }); }} dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(a.answerHTML || 'Error generating answer. Please try again.') }} />
+                                      </div>
+                                    )}
+
+                                    {/* 3. PROJECT ASSIGNMENT FORMAT */}
+                                    {wizardMode === 'project_assignment' && (
+                                      <div className={`tech-block ${i !== 0 ? 'new-unit-break' : ''}`} style={{ position: 'relative', marginBottom: '3rem', pageBreakBefore: i !== 0 ? 'always' : 'auto' }}>
+                                        {isEditing && (
+                                          <button className="btn btn-secondary" style={{ position: 'absolute', top: '-10px', right: '0px', fontSize: '0.8rem', padding: '4px 8px', zIndex: 10, background: 'var(--bg-card)', borderColor: 'var(--accent)' }} onClick={(e) => { e.stopPropagation(); handleRerollSingle(i); }}>
+                                            🔄 Reroll AI
+                                          </button>
+                                        )}
+                                        <div style={{ marginBottom: '1.5rem', pageBreakInside: 'avoid', pageBreakAfter: 'avoid', borderBottom: '2px solid #e2e8f0', paddingBottom: '0.5rem' }}>
+                                          <h2 className="tech-heading" style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: '18pt', margin: '0', color: '#0f172a', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
+                                            <span style={{ background: '#10b981', color: '#fff', padding: '0.2rem 0.6rem', borderRadius: '4px', fontSize: '12pt' }}>
+                                              {a.isArch ? 'SYS' : `STEP ${a.num}`}
+                                            </span>
+                                            {a.text}
+                                          </h2>
+                                        </div>
+                                        <div className={`report-content ${isEditing ? 'is-editing' : ''}`} style={{ fontFamily: 'system-ui, sans-serif', fontSize: '11pt', lineHeight: '1.6' }} contentEditable={isEditing} suppressContentEditableWarning={true} onBlur={(e) => { if (!isEditing) return; const newHtml = e.currentTarget.innerHTML; const newAnswers = [...report.answers]; newAnswers[i].answerHTML = newHtml; setReport({ ...report, answers: newAnswers }); }} dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(a.answerHTML || 'Error generating answer. Please try again.') }} />
+                                      </div>
+                                    )}
+                                  </React.Fragment>
                                 );
                               })}
                             </div>
