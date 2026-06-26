@@ -9,34 +9,34 @@
  * @returns {Promise<Response>} - The fetch response
  */
 export async function fetchSecure(url, options = {}, retries = 0) {
-  let token = "";
-  if (typeof window !== "undefined") {
-    try {
-      const userObjStr = localStorage.getItem('assignai_user');
-      if (userObjStr) {
-        const userObj = JSON.parse(userObjStr);
-        if (userObj && userObj.token) {
-          token = userObj.token;
-        }
-      }
-    } catch (e) {
-      console.warn("Could not parse assignai_user from localStorage", e);
-    }
-  }
-
   const headers = new Headers(options.headers || {});
   
-  if (token && !headers.has("Authorization")) {
-    headers.set("Authorization", `Bearer ${token}`);
-  }
-
   if (options.body && !(options.body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
 
+  // Inject token from localStorage as a fallback if the cookie gets dropped
+  try {
+    if (typeof window !== 'undefined') {
+      const storedToken = localStorage.getItem('assignai_token');
+      if (storedToken && !headers.has("Authorization")) {
+        headers.set("Authorization", `Bearer ${storedToken}`);
+      }
+    }
+  } catch (e) {
+    console.error("Error reading token from localStorage:", e);
+  }
+
+  // Ensure cookies are sent with the request
+  const fetchOptions = {
+    ...options,
+    headers,
+    credentials: options.credentials || 'include'
+  };
+
   const attemptFetch = async (attempt) => {
     try {
-      const response = await fetch(url, { ...options, headers });
+      const response = await fetch(url, fetchOptions);
       
       // Strict HTTP check
       if (!response.ok) {
@@ -52,10 +52,17 @@ export async function fetchSecure(url, options = {}, retries = 0) {
             if (errText) errorMsg = errText.substring(0, 100);
           } catch(err2) {}
         }
-        throw new Error(errorMsg);
+        const httpError = new Error(errorMsg);
+        httpError.status = response.status;
+        throw httpError;
       }
       return response;
     } catch (error) {
+      // Do not retry on 4xx client errors (e.g. 401 Unauthorized, 403 Forbidden, 400 Bad Request)
+      if (error.status && error.status >= 400 && error.status < 500) {
+        throw error;
+      }
+      
       if (attempt < retries) {
         console.warn(`[Network] fetchSecure failed on ${url}. Retrying (${attempt + 1}/${retries})...`, error.message);
         // Exponential backoff

@@ -17,22 +17,18 @@ const reportSchema = z.object({
 });
 
 async function getValidUserId(request) {
+  // 1. Try Supabase Auth Cookie (if they logged in via Supabase directly)
   const supabase = await createClient();
   const { data: { session } } = await supabase.auth.getSession();
   
-  if (session?.user?.id) {
-    return session.user.id;
+  if (session?.user?.email) {
+    return session.user.email;
   }
   
-  // Fallback to JWT header parsing
+  // 2. Try Custom JWT Token (if they logged in via OTP API)
   try {
     const { email } = await requireAuth(request);
-    // Best-effort: fetch user by email
-    const { data: user } = await supabase.from('profiles').select('id').eq('email', email).single();
-    if (user?.id) return user.id;
-    
-    // If no profile exists, maybe it's the admin or a legacy mock user. We return a string fallback if needed, but Supabase requires UUID for user_id.
-    // If it fails UUID validation, insert will fail.
+    if (email) return email;
   } catch (e) {
     // ignore
   }

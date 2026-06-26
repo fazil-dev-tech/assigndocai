@@ -188,9 +188,7 @@ export default function LandingPage({ onStart, isLoggedIn }) {
               Architecture
             </Link>
           </div>
-          <button onClick={onStart} className="landing-header-cta">
-            {isLoggedIn ? 'Dashboard →' : 'Generate Report Free →'}
-          </button>
+          {/* Header CTA removed per request */}
           {/* Mobile hamburger */}
           <button
             className={`hamburger-btn ${mobileNavOpen ? 'open' : ''}`}
@@ -218,7 +216,7 @@ export default function LandingPage({ onStart, isLoggedIn }) {
           onClick={() => { closeMobileNav(); onStart(); }}
           style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#c084fc' }}
         >
-          {isLoggedIn ? 'Dashboard →' : 'Generate Report Free →'}
+          {isLoggedIn ? 'Dashboard →' : 'Generate Report →'}
         </button>
       </div>
 
@@ -326,7 +324,7 @@ export default function LandingPage({ onStart, isLoggedIn }) {
               style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: '1rem', justifyContent: 'center' }}
             >
               <MagneticButton primary onClick={onStart} ariaLabel="Start building your report">
-                Generate Report Free →
+                Generate Report →
               </MagneticButton>
               <MagneticButton primary={false} onClick={() => document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' })} ariaLabel="See how it works">
                 See How It Works ↓
@@ -1029,7 +1027,7 @@ export default function LandingPage({ onStart, isLoggedIn }) {
         }}>
           {/* Neural Network Footer Background */}
           <div style={{ position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none', opacity: 0.2 }}>
-            <svg width="100%" height="100%" preserveAspectRatio="none">
+            <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
               <defs>
                 <linearGradient id="footerNet" x1="0%" y1="0%" x2="100%" y2="100%">
                   <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.4" />
@@ -1037,12 +1035,12 @@ export default function LandingPage({ onStart, isLoggedIn }) {
                   <stop offset="100%" stopColor="#ec4899" stopOpacity="0.4" />
                 </linearGradient>
               </defs>
-              <path d="M 10% 100% C 20% 50%, 40% 50%, 50% 0%" fill="none" stroke="url(#footerNet)" strokeWidth="1.5" strokeDasharray="5 5" style={{ animation: 'flowAnimLinear 8s linear infinite reverse' }} />
-              <path d="M 30% 100% C 50% 60%, 70% 60%, 80% 0%" fill="none" stroke="url(#footerNet)" strokeWidth="1" style={{ opacity: 0.5 }} />
-              <path d="M 80% 100% C 70% 50%, 50% 50%, 40% 0%" fill="none" stroke="url(#footerNet)" strokeWidth="1.5" strokeDasharray="4 6" style={{ animation: 'flowAnimLinear 10s linear infinite' }} />
-              <circle cx="50%" cy="0%" r="3" fill="#a855f7" style={{ filter: 'blur(1px)' }} />
-              <circle cx="40%" cy="0%" r="2" fill="#3b82f6" />
-              <circle cx="80%" cy="0%" r="4" fill="#ec4899" style={{ filter: 'blur(2px)' }} />
+              <path d="M 10 100 C 20 50, 40 50, 50 0" fill="none" stroke="url(#footerNet)" strokeWidth="1.5" strokeDasharray="5 5" style={{ animation: 'flowAnimLinear 8s linear infinite reverse' }} />
+              <path d="M 30 100 C 50 60, 70 60, 80 0" fill="none" stroke="url(#footerNet)" strokeWidth="1" style={{ opacity: 0.5 }} />
+              <path d="M 80 100 C 70 50, 50 50, 40 0" fill="none" stroke="url(#footerNet)" strokeWidth="1.5" strokeDasharray="4 6" style={{ animation: 'flowAnimLinear 10s linear infinite' }} />
+              <circle cx="50" cy="0" r="3" fill="#a855f7" style={{ filter: 'blur(1px)' }} />
+              <circle cx="40" cy="0" r="2" fill="#3b82f6" />
+              <circle cx="80" cy="0" r="4" fill="#ec4899" style={{ filter: 'blur(2px)' }} />
             </svg>
           </div>
 

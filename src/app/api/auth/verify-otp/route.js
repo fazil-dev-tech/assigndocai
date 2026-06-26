@@ -80,16 +80,24 @@ export async function POST(request) {
 
     // Return the custom user object
     // We use the email as the user's unique ID for the reports table
+    const token = generateToken(email);
     const user = {
       id: email, // Using email as the primary ID
       email: email,
-      token: generateToken(email),
       user_metadata: {
         full_name: fullName
       }
     };
 
-    return NextResponse.json({ success: true, user });
+    const response = NextResponse.json({ success: true, user, token });
+    response.cookies.set('assignai_token', token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
+      maxAge: 7 * 24 * 60 * 60, // 7 days
+      path: '/'
+    });
+    return response;
   } catch (error) {
     console.error("OTP Verify Error:", error);
     return NextResponse.json({ error: "Server error during verification" }, { status: 500 });

@@ -18,16 +18,14 @@ import ProjectWizard from '../components/wizard/ProjectWizard';
 import QuestionWizard from '../components/wizard/QuestionWizard';
 import GenerationTerminal from '../components/wizard/shared/GenerationTerminal';
 import TemplateGallery from '../components/templates/TemplateGallery';
+import DashboardView from '../components/dashboard/DashboardView';
+import PreviewView from '../components/preview/PreviewView';
 import DocumentEditor from '../components/editor/DocumentEditor';
 import ModeHeader from '../components/landing/ModeHeader';
 import TopicRelatedDocumentFlow from '../components/wizard/TopicRelatedDocumentFlow';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
-console.log('RUNTIME SUPABASE URL:', supabaseUrl);
-console.log('RUNTIME SUPABASE KEY:', supabaseAnonKey ? 'EXISTS' : 'MISSING');
-const sb = createClient(supabaseUrl, supabaseAnonKey);
-
 import { askAI } from '../utils/aiClient';
 import { extractImageBase64 } from '../utils/fileParser';
 
@@ -116,9 +114,20 @@ export default function Home() {
       const data = await res.json();
       if (data.success && data.reports) {
         setSavedReports(data.reports);
+        setStats({
+          reports: data.reports.length,
+          words: data.reports.reduce((sum, r) => sum + (r.word_count || 0), 0),
+          emails: new Set(data.reports.map(r => r.user_id)).size
+        });
       }
     } catch (e) {
-      console.error('API load error', e);
+      if (e.status !== 401) {
+        console.warn("Failed to fetch reports:", e.message);
+      }
+      if (e.status === 401) {
+        toast('Session expired. Please log in again.', 'error');
+        signOut();
+      }
     } finally {
       setIsLoadingData(false);
     }
@@ -220,46 +229,102 @@ export default function Home() {
   /* ── AUTH ── */
 
   useEffect(() => {
-    const checkUser = async () => {
-      const { data: { session } } = await sb.auth.getSession();
-      if (session?.user) {
-        setUser(session.user);
-      }
-      
-      const { data: { subscription } } = sb.auth.onAuthStateChange((_event, currentSession) => {
-        if (currentSession?.user) {
-          setUser(currentSession.user);
-        } else {
-          setUser(null);
-          // Only force auth view if they were trying to access protected areas
-          if (view === 'dashboard' || view.startsWith('wizard')) {
-            setView('auth');
-            toast('Session expired. Please login again.', 'error');
+    const checkUser = () => {
+      try {
+        const storedUserStr = localStorage.getItem('assignai_user');
+        if (storedUserStr) {
+          const storedUser = JSON.parse(storedUserStr);
+          if (storedUser && storedUser.email) {
+            setUser(storedUser);
+            return;
           }
         }
-      });
-      return () => subscription?.unsubscribe();
+      } catch (e) {
+        console.warn('Failed to parse user from local storage');
+      }
+      
+      setUser(null);
+      // Only force auth view if they were trying to access protected areas
+      if (view === 'dashboard' || view.startsWith('wizard')) {
+        setView('auth');
+        toast('Session expired. Please login again.', 'error');
+      }
     };
     checkUser();
   }, [view, toast]);
+
+  // Magic Link Auto-Login
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const mEmail = params.get('email');
+    const mOtp = params.get('otp');
+    const mType = params.get('type') || 'login';
+
+    if (mEmail && mOtp) {
+      setAuthEmail(mEmail);
+      setAuthOtp(mOtp);
+      setLoginType(mType);
+      
+      const verifyMagicLink = async () => {
+        setIsAuthenticating(true);
+        try {
+          const res = await fetch('/api/auth/verify-otp', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+              email: mEmail, 
+              code: mOtp, 
+              name: '', 
+              type: mType
+            })
+          });
+          
+          const result = await res.json();
+          if (!res.ok || !result.success) throw new Error(result.error || 'Invalid Magic Link');
+          
+          if (result.user) {
+            if (result.token) localStorage.setItem('assignai_token', result.token);
+            localStorage.setItem('assignai_user', JSON.stringify(result.user));
+            setUser(result.user);
+            setView('transition');
+            toast('Logged in successfully via Magic Link!', 'success');
+            
+            // Clean up URL
+            window.history.replaceState({}, document.title, window.location.pathname);
+            
+            setTimeout(() => setView('dashboard'), 2500);
+          }
+        } catch (e) {
+          toast(e.message || 'Invalid or expired Magic Link', 'error');
+          setView('auth');
+        } finally {
+          setIsAuthenticating(false);
+        }
+      };
+      
+      verifyMagicLink();
+    }
+  }, []);
 
   const requestOtp = async () => {
     if (!authEmail.includes('@')) { toast('Enter a valid email address', 'error'); return; }
     setIsAuthenticating(true);
     try {
-      const { error } = await sb.auth.signInWithOtp({
-        email: authEmail,
-        options: {
-          data: { full_name: authName }
-        }
+      const res = await fetch('/api/auth/send-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: authEmail, type: loginType })
       });
       
-      if (error) throw error;
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to send OTP');
+      
       setOtpSent(true);
       toast('Magic link sent to your email! You can also enter the OTP.', 'success');
     } catch (e) {
       if (e.message === 'Failed to fetch') {
-        toast('Rate limit exceeded or invalid email. Please check your email format or try again later.', 'error');
+        toast('Rate limit exceeded or network error. Please try again later.', 'error');
       } else {
         toast(e.message || 'Network error', 'error');
       }
@@ -271,16 +336,25 @@ export default function Home() {
     if (authOtp.length !== 6) { toast('OTP must be 6 digits', 'error'); return; }
     setIsAuthenticating(true);
     try {
-      const { data, error } = await sb.auth.verifyOtp({
-        email: authEmail,
-        token: authOtp,
-        type: 'email'
+      const res = await fetch('/api/auth/verify-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          email: authEmail, 
+          code: authOtp, 
+          name: authName, 
+          type: loginType
+        })
       });
       
-      if (error) throw error;
+      const result = await res.json();
+      if (!res.ok || !result.success) throw new Error(result.error || 'Invalid OTP');
       
-      if (data.user) {
-        setUser(data.user);
+      if (result.user) {
+        // Save to localStorage so fetchSecure picks it up
+        if (result.token) localStorage.setItem('assignai_token', result.token);
+        localStorage.setItem('assignai_user', JSON.stringify(result.user));
+        setUser(result.user);
         setView('transition');
         toast('Logged in successfully!', 'success');
         setTimeout(() => setView('dashboard'), 2500);
@@ -292,42 +366,15 @@ export default function Home() {
   };
 
   const signOut = async () => {
-    await sb.auth.signOut();
+    localStorage.removeItem('assignai_user');
+    localStorage.removeItem('assignai_token');
     setUser(null);
     setView('landing');
     toast('Logged out successfully', 'success');
   };
 
   /* ── FETCH REAL STATS + REPORT HISTORY ── */
-  useEffect(() => {
-    if (!user?.id) return;
-
-    const fetchReports = async () => {
-      const { data, error } = await sb
-        .from('reports')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        console.error('Error fetching reports:', error);
-        return;
-      }
-
-      if (data) {
-        setSavedReports(data);
-        setStats({
-          reports: data.length,
-          words: data.reduce((sum, r) => sum + (r.report_data?.word_count || 0), 0),
-          emails: new Set(data.map(r => r.user_id)).size
-        });
-      }
-      setIsLoadingData(false);
-    };
-
-    fetchReports();
-  }, [user, view]);
-
+  // Moved into loadReports() using fetchSecure to bypass strict CSP and auth issues
   /* ── WIZARD STATE ── */
   const [wizStep, setWizStep] = useState(0);
   const INITIAL_FORM = {
@@ -1502,36 +1549,10 @@ YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_
   const exportPdf = async (returnBlob = false) => {
     if (!returnBlob) toast('Generating PDF...', 'info');
     try {
-      const el = document.getElementById('export-content');
-
-      // Capture the current live-edited header/footer text from screen elements directly
-      let activeHeaderLeft = form.headerLeft;
-      let activeHeaderRight = form.headerRight;
-      let activeFooterLeft = form.footerLeft;
-      let activeFooterRight = form.footerRight;
-
-      if (el) {
-        const screenHeaderEl = el.querySelector('.report-header');
-        if (screenHeaderEl) {
-          const spans = screenHeaderEl.querySelectorAll('span');
-          if (spans[0]) activeHeaderLeft = spans[0].innerText;
-          if (spans[1]) activeHeaderRight = spans[1].innerText;
-        }
-        const screenFooterEl = el.querySelector('.report-footer');
-        if (screenFooterEl) {
-          const spans = screenFooterEl.querySelectorAll('span');
-          if (spans[0]) activeFooterLeft = spans[0].innerText;
-          if (spans[1]) activeFooterRight = spans[1].innerText;
-        }
-      }
+      const el = document.getElementById('report-preview-content');
 
       // Clone element and strip the screen-only preview header and footer
       const clone = el.cloneNode(true);
-
-      // Strip the inline preview styles (shadows, borders, margins) so the PDF renders natively
-      clone.removeAttribute('style');
-      clone.classList.remove('a4-container', 'compact-density');
-
       const screenHeader = clone.querySelector('.report-header');
       if (screenHeader) screenHeader.remove();
       const screenFooter = clone.querySelector('.report-footer');
@@ -1542,11 +1563,10 @@ YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_
         subject: form.subject,
         dept: form.dept,
         inst: form.inst,
-        headerLeft: activeHeaderLeft,
-        headerRight: activeHeaderRight,
-        footerLeft: activeFooterLeft,
-        footerRight: activeFooterRight,
-        fontFamily: form.fontFamily,
+        headerLeft: form.headerLeft,
+        headerRight: form.headerRight,
+        footerLeft: form.footerLeft,
+        footerRight: form.footerRight,
         docConfig: docConfig,
         wizardMode: wizardMode
       };
@@ -1574,6 +1594,7 @@ YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_
     } finally {
       const el = document.getElementById('report-preview-content');
       if (el) el.classList.remove('pdf-export-mode');
+      if (!returnBlob) setShowScannerModal(false);
     }
   };
 
@@ -1581,68 +1602,17 @@ YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_
   const exportDocx = async () => {
     toast('Generating Word document...', 'info');
     try {
-      // CAPTURE LIVE EDITS BEFORE EXPORT
-      const currentAnswers = [...(report?.answers || [])];
-      const answerBlocks = document.querySelectorAll('.report-content');
-      answerBlocks.forEach((block, idx) => {
-        if (currentAnswers[idx]) {
-          currentAnswers[idx].answerHTML = block.innerHTML;
-        }
-      });
-
-      const el = document.getElementById('export-content');
-
-      // Capture the current live-edited header/footer text from screen elements directly
-      let activeHeaderLeft = form.headerLeft;
-      let activeHeaderRight = form.headerRight;
-      let activeFooterLeft = form.footerLeft;
-      let activeFooterRight = form.footerRight;
-
-      if (el) {
-        const screenHeaderEl = el.querySelector('.report-header');
-        if (screenHeaderEl) {
-          const spans = screenHeaderEl.querySelectorAll('span');
-          if (spans[0]) activeHeaderLeft = spans[0].innerText;
-          if (spans[1]) activeHeaderRight = spans[1].innerText;
-        }
-        const screenFooterEl = el.querySelector('.report-footer');
-        if (screenFooterEl) {
-          const spans = screenFooterEl.querySelectorAll('span');
-          if (spans[0]) activeFooterLeft = spans[0].innerText;
-          if (spans[1]) activeFooterRight = spans[1].innerText;
-        }
-      }
-
-      const clone = el.cloneNode(true);
-      const screenHeader = clone.querySelector('.report-header');
-      if (screenHeader) screenHeader.remove();
-      const screenFooter = clone.querySelector('.report-footer');
-      if (screenFooter) screenFooter.remove();
-
-      const res = await fetchSecure('/api/export/docx', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          htmlContent: clone.outerHTML,
-          reportData: {
-            ...form,
-            headerLeft: activeHeaderLeft,
-            headerRight: activeHeaderRight,
-            footerLeft: activeFooterLeft,
-            footerRight: activeFooterRight,
-            wizardMode
-          },
-          answers: currentAnswers
-        })
-      });
+      const res = await fetchSecure('/api/export/docx', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reportData: { ...form, wizardMode }, answers: report?.answers || [] }) });
       if (!res.ok) throw new Error('Server error');
       const blob = await res.blob();
       saveAs(blob, `Report_${(form.subject || 'Assignment').replace(/\s+/g, '_')}.docx`);
       toast('Word document downloaded!', 'success');
     } catch (e) { toast('DOCX failed: ' + e.message, 'error'); }
+    finally { setShowScannerModal(false); }
   };
 
   const handleDownload = (type) => {
+    setShowScannerModal(true);
     if (type === 'pdf') exportPdf(false);
     if (type === 'docx') exportDocx();
   };
@@ -1788,7 +1758,9 @@ YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_
         scripts = { "dev": "vite", "build": "vite build", "preview": "vite preview" };
         zip.file('index.html', `<!DOCTYPE html>\n<html>\n<head>\n  <title>${title}</title>\n</head>\n<body>\n  <div id="root"></div>\n  <script type="module" src="/src/main.jsx"></script>\n</body>\n</html>\n`);
         zip.file('src/main.jsx', `import React from 'react';\nimport ReactDOM from 'react-dom/client';\nimport App from './App.jsx';\n\nReactDOM.createRoot(document.getElementById('root')).render(\n  <React.StrictMode>\n    <App />\n  </React.StrictMode>,\n);\n`);
-        zip.file('src/App.jsx', `import React from 'react';\nexport default function App() {\n  return (\n    <div style={{ textAlign: 'center', marginTop: '50px' }}>\n      <h1>Welcome to ${title}</h1>\n      <p>React + Vite project starter</p>\n    </div>\n  );\n}\n`);
+        zip.file('src/App.jsx', `import React from 'react';\import DashboardView from '../components/dashboard/DashboardView';
+nexport default function App() {\import PreviewView from '../components/preview/PreviewView';
+n  return (\n    <div style={{ textAlign: 'center', marginTop: '50px' }}>\n      <h1>Welcome to ${title}</h1>\n      <p>React + Vite project starter</p>\n    </div>\n  );\n}\n`);
       }
 
       if (!stackStr.includes('python') && !stackStr.includes('fastapi')) {
@@ -2042,233 +2014,23 @@ Return ONLY a valid JSON object:
             ══════════════════════════════════════════ */}
                 {view === 'dashboard' && (
                   <motion.div className="page active" key={view} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ duration: 0.5, ease: "easeOut" }} style={{ display: 'flex', flexDirection: 'column' }}>
-                    <div className="liquid-glass-card stagger-enter hero-section">
-                      <div className="hero-content">
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', background: 'rgba(236,72,153,0.1)', padding: '0.35rem 0.85rem', borderRadius: '20px', border: '1px solid rgba(236,72,153,0.3)', marginBottom: '1rem', boxShadow: '0 0 15px rgba(236,72,153,0.2)' }}>
-                          <span style={{ width: '8px', height: '8px', background: '#ec4899', borderRadius: '50%', boxShadow: '0 0 10px #ec4899', animation: 'pulse-glow-ring 2s infinite' }}></span>
-                          <span className="mono" style={{ color: 'var(--accent)', fontSize: '0.75rem', fontWeight: 600, letterSpacing: '1px' }}>WELCOME BACK</span>
-                        </div>
-                        <h1 className="hero-title">
-                          Hello, <span className="text-gradient" style={{ filter: 'drop-shadow(0 0 10px rgba(217,70,239,0.4))' }}>{user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'User'}</span>
-                        </h1>
-                        <p style={{ color: 'var(--text-secondary)', marginBottom: '1.5rem', maxWidth: '400px', fontSize: '1.05rem', lineHeight: 1.6 }}>
-                          Generate professional, AI-powered academic reports with pixel-perfect SIT VTU formatting.
-                        </p>
-                      </div>
-                      <div className="hero-bg-icon">📄</div>
-                    </div>
-
-                    {/* REAL Stats from Supabase */}
-                    <div className="stats-grid" style={{ marginTop: '2rem' }}>
-                      {[
-                        { icon: '📊', label: 'Reports Generated', value: stats.reports, color: '#ec4899' },
-                        { icon: '📝', label: 'Total Words', value: stats.words.toLocaleString(), color: '#10b981' },
-                        { icon: '⚡', label: 'AI Engine', value: 'Neural Core', color: '#f59e0b' },
-                        { icon: '📧', label: 'Emails Sent', value: stats.emails, color: '#8b5cf6' },
-                      ].map((s, i) => (
-                        <div key={i} className="stat-card stagger-enter glass-card" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-                          <div style={{ fontSize: '1.5rem', marginBottom: '0.5rem' }}>{s.icon}</div>
-                          <div className="stat-value" style={{ color: s.color }}>{s.value}</div>
-                          <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>{s.label}</div>
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Quick Actions (The 3 Premium Modes) */}
-                    <div id="create-new-section" style={{ paddingTop: '2rem' }}>
-                      <h3 style={{ marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <span style={{ color: 'var(--accent)' }}>✦</span> Select Generation Module
-                      </h3>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.5rem', marginBottom: '3rem' }}>
-                        <div
-                          className="premium-module-card"
-                          onClick={() => startWizard('professional_report')}
-                          style={{ '--card-glow-color': 'rgba(236, 72, 153, 0.5)' }}
-                        >
-                          <div className="card-glow"></div>
-                          <div className="icon-wrapper">
-                            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ec4899" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                              <polyline points="14 2 14 8 20 8"></polyline>
-                              <line x1="16" y1="13" x2="8" y2="13"></line>
-                              <line x1="16" y1="17" x2="8" y2="17"></line>
-                              <polyline points="10 9 9 9 8 9"></polyline>
-                            </svg>
-                          </div>
-                          <h4>Professional Report</h4>
-                          <p>Generate a complete, highly structured academic or industry report from scratch.</p>
-                          <div className="premium-module-btn-wrapper">
-                            <div className="premium-module-btn">
-                              Create Now <span>→</span>
-                            </div>
-                          </div>
-                        </div>
-
-                        <div
-                          className="premium-module-card"
-                          onClick={() => startWizard('project_assignment')}
-                          style={{ '--card-glow-color': 'rgba(16, 185, 129, 0.5)' }}
-                        >
-                          <div className="card-glow"></div>
-                          <div className="icon-wrapper">
-                            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                              <circle cx="12" cy="12" r="10"></circle>
-                              <circle cx="12" cy="12" r="6"></circle>
-                              <circle cx="12" cy="12" r="2"></circle>
-                              <line x1="22" y1="2" x2="15.5" y2="8.5"></line>
-                            </svg>
-                          </div>
-                          <h4>Project Assignment</h4>
-                          <p>Solve structured project constraints, code architectures, and technical plans.</p>
-                          <div className="premium-module-btn-wrapper">
-                            <div className="premium-module-btn">
-                              Create Now <span>→</span>
-                            </div>
-                          </div>
-                        </div>
-
-                        <div
-                          className="premium-module-card"
-                          onClick={() => startWizard('question_paper')}
-                          style={{ '--card-glow-color': 'rgba(59, 130, 246, 0.5)' }}
-                        >
-                          <div className="card-glow"></div>
-                          <div className="icon-wrapper">
-                            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                              <polyline points="14 2 14 8 20 8"></polyline>
-                              <path d="M9 15l2 2 4-4"></path>
-                            </svg>
-                          </div>
-                          <h4>Question Paper Solver</h4>
-                          <p>Upload an exam PDF to automatically extract and generate accurate solutions.</p>
-                          <div className="premium-module-btn-wrapper">
-                            <div className="premium-module-btn">
-                              Create Now <span>→</span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Admin Actions */}
-                    {user?.email === 'mohamedfazilpasha156@gmail.com' && (
-                      <>
-                        <h3 style={{ marginBottom: '1rem', color: '#f59e0b' }}>Admin Tools</h3>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1rem', marginBottom: '2rem' }}>
-                          <div className="liquid-glass-card stagger-enter" style={{ padding: '1.5rem', cursor: 'pointer', borderColor: '#f59e0b44', transition: 'transform 0.2s' }} onClick={startBatchWizard} onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-4px)'} onMouseLeave={e => e.currentTarget.style.transform = 'translateY(0)'}>
-                            <div style={{ fontSize: '2rem', marginBottom: '0.75rem' }}>📦</div>
-                            <h4 style={{ marginBottom: '0.5rem' }}>Batch Generator</h4>
-                            <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>Upload CSV of students for bulk unique report generation.</p>
-                          </div>
-                          <a href="/admin" className="liquid-glass-card stagger-enter" style={{ padding: '1.5rem', cursor: 'pointer', textDecoration: 'none', color: 'inherit', display: 'block', borderColor: '#f59e0b44', transition: 'transform 0.2s' }} onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-4px)'} onMouseLeave={e => e.currentTarget.style.transform = 'translateY(0)'}>
-                            <div style={{ fontSize: '2rem', marginBottom: '0.75rem' }}>📊</div>
-                            <h4 style={{ marginBottom: '0.5rem' }}>Admin Dashboard</h4>
-                            <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>Analytics, audit logs, and global user management.</p>
-                          </a>
-                        </div>
-                      </>
-                    )}
-
-                    {/* REAL Report History */}
-                    <h3 style={{ marginBottom: '1rem' }}>Recent Reports</h3>
-                    {isLoadingData ? (
-                      <div className="report-grid">
-                        {[1, 2, 3].map(i => (
-                          <div key={i} className="liquid-glass-card stagger-enter report-item" style={{ height: '200px', animation: 'pulse-glow-ring 2s infinite' }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1rem' }}>
-                              <div style={{ height: '22px', width: '30%', background: 'rgba(255,255,255,0.05)', borderRadius: '4px' }} />
-                              <div style={{ height: '22px', width: '25%', background: 'rgba(255,255,255,0.05)', borderRadius: '4px' }} />
-                            </div>
-                            <div style={{ height: '28px', width: '85%', background: 'rgba(255,255,255,0.05)', borderRadius: '4px', marginBottom: '0.75rem' }} />
-                            <div style={{ height: '16px', width: '40%', background: 'rgba(255,255,255,0.05)', borderRadius: '4px', marginBottom: '2rem' }} />
-                            <div style={{ height: '36px', width: '100%', background: 'rgba(255,255,255,0.03)', borderRadius: '8px' }} />
-                          </div>
-                        ))}
-                      </div>
-                    ) : savedReports.length === 0 ? (
-                      <div className="liquid-glass-card stagger-enter" style={{ padding: '4rem 2rem', textAlign: 'center', background: 'linear-gradient(145deg, rgba(30,41,59,0.7) 0%, rgba(15,23,42,0.9) 100%)', border: '1px dashed rgba(139,92,246,0.3)' }}>
-                        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1.5rem' }}>
-                          <div style={{ padding: '1.5rem', background: 'rgba(236,72,153,0.1)', borderRadius: '50%', boxShadow: '0 0 30px rgba(236,72,153,0.2)' }}>
-                            <FileText size={48} color="#ec4899" />
-                          </div>
-                        </div>
-                        <h3 style={{ color: '#f8fafc', marginBottom: '0.5rem', fontSize: '1.5rem' }}>Your Workspace is Empty</h3>
-                        <p style={{ color: '#94a3b8', fontSize: '1rem', maxWidth: '400px', margin: '0 auto 2rem auto', lineHeight: 1.6 }}>
-                          No reports generated yet. Unlock the power of AI to generate your first professional assignment in seconds.
-                        </p>
-                        <button className="btn btn-primary" onClick={() => setView('wizard')} style={{ fontSize: '1.1rem', padding: '0.8rem 2.5rem', background: 'linear-gradient(to right, #ec4899, #8b5cf6)', boxShadow: '0 4px 15px rgba(236,72,153,0.4)', borderRadius: '30px' }}>
-                          + Generate First Report
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="report-grid">
-                        {savedReports.map((r, i) => {
-                          // Safe display fallbacks for legacy or corrupted objects
-                          let totalWords = 0;
-                          if (r.report && r.report.answers) {
-                            totalWords = r.report.answers.reduce((sum, a) => sum + String(a.answerHTML || '').replace(/<[^>]+>/g, '').split(/\s+/).length, 0);
-                          } else if (r.word_count) {
-                            totalWords = r.word_count;
-                          }
-                          const displayDate = r.date || r.created_at || new Date().toISOString();
-                          const displayTitle = r.title || r.assignment_title || 'Untitled Report';
-                          const displaySubject = r.subject || r.course_name || 'General';
-
-                          return (
-                            <div key={r.id || i} className="liquid-glass-card stagger-enter report-item">
-                              <div className="report-meta">
-                                <span className="badge badge-success">Local Save</span>
-                                <span>{new Date(displayDate).toLocaleDateString()}</span>
-                              </div>
-                              <h4 style={{ marginTop: '0.5rem', marginBottom: '0.5rem', fontSize: '1.1rem' }}>{displayTitle}</h4>
-                              <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>{displaySubject}</p>
-                              <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '0.5rem' }}>{totalWords.toLocaleString()} words</div>
-                              <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem' }}>
-                                <button className="btn btn-primary" style={{ flex: 1, padding: '0.5rem', fontSize: '0.85rem' }} onClick={(e) => {
-                                  e.stopPropagation();
-
-                                  // Safe fallback for corrupted IDB objects or legacy Supabase objects
-                                  let dummyForm = { title: r.title || r.assignment_title || 'Untitled', subject: r.subject || 'General', students: [{ name: '', roll: '' }] };
-                                  let savedAnswers = [];
-
-                                  if (r.report && r.report.reportData) {
-                                    dummyForm = r.report.reportData;
-                                    savedAnswers = r.report.answers || [];
-                                  } else if (r.html_content) {
-                                    try {
-                                      savedAnswers = JSON.parse(r.html_content);
-                                    } catch (err) {
-                                      savedAnswers = [{ text: '', answerHTML: r.html_content }];
-                                    }
-                                  }
-
-                                  setForm(dummyForm);
-                                  const loadedMode = dummyForm.wizardMode || savedAnswers[0]?.wizardMode || r.wizard_mode || 'professional_report';
-                                  setWizardMode(loadedMode);
-                                  setShowQNums(loadedMode === 'question_paper');
-                                  setReport({ reportData: dummyForm, answers: savedAnswers });
-                                  setView('editor');
-                                }}>👀 View Report</button>
-                                
-                                <button 
-                                  className="btn btn-secondary" 
-                                  style={{ padding: '0.5rem', fontSize: '0.85rem', background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', border: '1px solid rgba(239, 68, 68, 0.2)' }}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    if(window.confirm('Delete this report forever?')) {
-                                      deleteReport(r.id);
-                                    }
-                                  }}
-                                >🗑️</button>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    {/* Removed Support AssignAI Section */}
+                    <DashboardView
+                      user={user}
+                      stats={stats}
+                      savedReports={savedReports}
+                      isLoadingData={isLoadingData}
+                      deleteReport={deleteReport}
+                      startWizard={startWizard}
+                      setView={setView}
+                      setReport={setReport}
+                      setForm={setForm}
+                      toast={toast}
+                      signOut={async () => {
+                        await fetchSecure('/api/auth/verify-otp', { method: 'POST', body: JSON.stringify({ email: user.email, otp: '000000', action: 'logout' }) });
+                        setUser(null);
+                        setView('auth');
+                      }}
+                    />
                   </motion.div>
                 )}
 
@@ -2380,266 +2142,34 @@ Return ONLY a valid JSON object:
                 )}
 
                 {view === 'preview' && report && (
-                  <motion.div className="page active" key={view} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ duration: 0.5, ease: "easeOut" }} style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', padding: '2rem', boxSizing: 'border-box', overflow: 'visible' }}>
-
-                    <div className="preview-actions-bar" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', marginBottom: '1.5rem', background: 'rgba(255,255,255,0.02)', padding: '1.5rem', borderRadius: 'var(--radius-lg)', border: '1px solid rgba(255,255,255,0.05)' }}>
-                      <div className="preview-btn-group" style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' }}>
-                        <button className="btn btn-secondary" onClick={() => setView('dashboard')}>← Back</button>
-                        <button className="btn btn-primary" onClick={() => handleDownload('pdf')}>📕 Download PDF</button>
-                        <button className="btn btn-primary" onClick={() => handleDownload('docx')} style={{ background: 'linear-gradient(135deg, #2563eb, #1d4ed8)', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
-                          <span style={{ fontSize: '1.2rem' }}>📝</span> Export True DOCX
-                        </button>
-                        <button
-                          className="btn btn-secondary"
-                          onClick={handleAIAnalysis}
-                          style={{ background: 'rgba(124, 58, 237, 0.2)', border: '1px solid rgba(124, 58, 237, 0.4)', color: '#ddd', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
-                        >
-                          🔬 AI Quality Analyzer
-                        </button>
-                        {wizardMode === 'project_assignment' && (
-                          <button
-                            className="btn btn-secondary"
-                            onClick={downloadProjectBoilerplate}
-                            style={{
-                              background: 'linear-gradient(135deg, #10b981, #059669)',
-                              color: '#fff',
-                              border: 'none',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '0.5rem'
-                            }}
-                          >
-                            <span style={{ fontSize: '1.2rem' }}>📦</span> Boilerplate (.zip)
-                          </button>
-                        )}
-                        <button className={`btn ${isEditing ? 'btn-primary' : 'btn-secondary'}`} onClick={() => { setIsEditing(!isEditing); toast(isEditing ? 'Live Edit Mode Disabled' : 'Live Edit Mode Enabled! You can now type directly on the document.', 'info'); }} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
-                          <span style={{ fontSize: '1.2rem' }}>{isEditing ? '🔒' : '✏️'}</span> {isEditing ? 'Lock Editing' : 'Live Edit'}
-                        </button>
-
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginLeft: '0.5rem' }}>
-                          <span style={{ fontSize: '0.85rem', color: '#a0aec0' }}>Font:</span>
-                          <select
-                            className="form-control"
-                            value={form.fontFamily || 'Times New Roman'}
-                            onChange={(e) => {
-                              setForm(prev => ({ ...prev, fontFamily: e.target.value }));
-                              toast(`Font changed to ${e.target.value}`, 'success');
-                            }}
-                            style={{
-                              background: 'rgba(0,0,0,0.5)',
-                              color: '#fff',
-                              borderColor: 'rgba(255,255,255,0.2)',
-                              borderRadius: 'var(--radius-md)',
-                              padding: '0.4rem 0.8rem',
-                              cursor: 'pointer',
-                              fontSize: '0.9rem',
-                              width: 'auto',
-                              minWidth: '150px'
-                            }}
-                          >
-                            <option value="Times New Roman" style={{ background: '#1a1025' }}>Times New Roman</option>
-                            <option value="Arial" style={{ background: '#1a1025' }}>Arial</option>
-                            <option value="Courier New" style={{ background: '#1a1025' }}>Courier New</option>
-                            <option value="Georgia" style={{ background: '#1a1025' }}>Georgia</option>
-                            <option value="Handwritten" style={{ background: '#1a1025' }}>Handwritten (Caveat)</option>
-                            <option value="Architects Daughter" style={{ background: '#1a1025' }}>Architects Daughter</option>
-                          </select>
-                        </div>
-
-                        <AnimatePresence>
-                          {isEditing && (
-                            <motion.div
-                              initial={{ opacity: 0, width: 0, x: -20 }}
-                              animate={{ opacity: 1, width: 'auto', x: 0 }}
-                              exit={{ opacity: 0, width: 0, x: -20 }}
-                              style={{
-                                display: 'flex',
-                                gap: '0.25rem',
-                                background: 'rgba(0,0,0,0.4)',
-                                padding: '0.25rem',
-                                borderRadius: 'var(--radius-md)',
-                                border: '1px solid var(--accent)',
-                                boxShadow: '0 0 15px rgba(236,72,153,0.3)',
-                                marginLeft: '0.5rem'
-                              }}
-                            >
-                              <button className="btn btn-secondary" onClick={() => handleFormatText('bold')} title="Bold" style={{ padding: '0.4rem 0.8rem', border: 'none', background: 'transparent', fontSize: '1.1rem', fontWeight: 'bold' }}>B</button>
-                              <button className="btn btn-secondary" onClick={() => handleFormatText('italic')} title="Italic" style={{ padding: '0.4rem 0.8rem', border: 'none', background: 'transparent', fontSize: '1.1rem', fontStyle: 'italic' }}>I</button>
-                              <button className="btn btn-secondary" onClick={() => handleFormatText('underline')} title="Underline" style={{ padding: '0.4rem 0.8rem', border: 'none', background: 'transparent', fontSize: '1.1rem', textDecoration: 'underline' }}>U</button>
-                              <div style={{ width: '1px', height: '24px', background: 'rgba(255,255,255,0.2)', margin: '0 0.5rem' }}></div>
-                              <button className="btn btn-secondary" onClick={() => handleFormatText('justifyLeft')} title="Align Left" style={{ padding: '0.4rem 0.6rem', border: 'none', background: 'transparent', fontSize: '1rem' }}>⇤</button>
-                              <button className="btn btn-secondary" onClick={() => handleFormatText('justifyCenter')} title="Align Center" style={{ padding: '0.4rem 0.6rem', border: 'none', background: 'transparent', fontSize: '1rem' }}>↔</button>
-                              <button className="btn btn-secondary" onClick={() => handleFormatText('justifyRight')} title="Align Right" style={{ padding: '0.4rem 0.6rem', border: 'none', background: 'transparent', fontSize: '1rem' }}>⇥</button>
-                              <div style={{ width: '1px', height: '24px', background: 'rgba(255,255,255,0.2)', margin: '0 0.5rem' }}></div>
-                              <button className="btn btn-secondary" onClick={() => handleFormatText('removeFormat')} title="Clear Formatting" style={{ padding: '0.4rem 0.6rem', border: 'none', background: 'transparent', color: '#f87171' }}>Tₓ</button>
-                              <button className="btn btn-secondary" onClick={() => {
-                                const next = layoutDensity === 'standard' ? 'compact' : 'standard';
-                                setLayoutDensity(next);
-                                toast(`Layout switched to ${next} density`, 'success');
-                              }} style={{ padding: '0.4rem 0.6rem', border: 'none', background: 'transparent', fontSize: '0.85rem', color: '#60a5fa', marginLeft: '0.25rem' }}>
-                                {layoutDensity === 'standard' ? '↙️ Shrink' : '↗️ Standard'}
-                              </button>
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
-                      </div>
-                      <div className="preview-email-group" style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', width: '100%' }}>
-                        <input type="email" className="form-control" placeholder="email@uni.edu" value={emailTo} onChange={e => setEmailTo(e.target.value)} style={{ maxWidth: '300px', width: '100%' }} />
-                        <button className="btn btn-secondary" onClick={sendEmail} disabled={emailSending} style={{ flexShrink: 0 }}>{emailSending ? '⏳ Sending...' : '✉️ Email PDF'}</button>
-                      </div>
-                    </div>
-
-                    {/* A4 Professional Preview Workspace */}
-                    <div className="report-page-container" style={{
-                      background: 'rgba(0, 0, 0, 0.4)',
-                      backdropFilter: 'blur(10px)',
-                      borderRadius: 'var(--radius-lg)',
-                      border: '1px solid rgba(255,255,255,0.1)',
-                      boxShadow: 'inset 0 10px 30px rgba(0,0,0,0.5)',
-                      width: '100%',
-                      overflow: 'visible',
-                      WebkitOverflowScrolling: 'touch',
-                      flex: 1
-                    }}>
-                      <div style={{ display: 'flex', width: '100%', justifyContent: 'center', padding: '3rem 2rem 5rem 2rem' }}>
-                        <div id="report-preview-content" className={`a4-container ${layoutDensity === 'compact' ? 'compact-density' : ''}`} style={{
-                          margin: 0,
-                          boxShadow: '0 25px 50px -12px rgba(0,0,0,0.8), 0 0 40px rgba(0,0,0,0.3)',
-                          borderRadius: '4px',
-                          border: '1px solid #e2e8f0',
-                          transformOrigin: 'top center',
-                          position: 'relative',
-                          fontFamily: form.fontFamily === 'Handwritten' ? "'Caveat', cursive" : (form.fontFamily === 'Architects Daughter' ? "'Architects Daughter', cursive" : form.fontFamily || '"Times New Roman", Times, serif')
-                        }}>
-
-                          {/* ── CONTINUOUS DOCUMENT ── */}
-                          <div className="report-document" style={{ borderRadius: '4px', overflow: 'hidden' }}>
-
-                            {/* Single HTML header for screen preview (hidden during PDF export) */}
-                            <div className={`report-header ${isEditing ? 'is-editing' : ''}`} style={{ display: 'flex', justifyContent: 'space-between', borderBottom: `1.5px solid ${wizardMode === 'project_assignment' ? '#10b981' : (wizardMode === 'question_paper' ? '#1d4ed8' : '#8b0000')}`, paddingBottom: '5px', marginBottom: '15px' }}>
-                              <span
-                                contentEditable={isEditing}
-                                suppressContentEditableWarning={true}
-                                onBlur={(e) => { if (isEditing) setForm({ ...form, headerLeft: e.currentTarget.innerText }) }}
-                                dangerouslySetInnerHTML={{ __html: form.headerLeft !== undefined ? form.headerLeft : `Academic year - ${form.year || '2025-26'}` }}
-                              />
-                              <span
-                                contentEditable={isEditing}
-                                suppressContentEditableWarning={true}
-                                onBlur={(e) => { if (isEditing) setForm({ ...form, headerRight: e.currentTarget.innerText }) }}
-                                dangerouslySetInnerHTML={{ __html: form.headerRight !== undefined ? form.headerRight : (form.subject?.split(' | Student:')[0] || '') }}
-                              />
-                            </div>
-
-                            <div className="report-body">
-                              {report.answers.map((a, i) => {
-                                const isNewUnit = i === 0 || a.unit !== report.answers[i - 1].unit;
-                                return (
-                                  <React.Fragment key={i}>
-                                    {/* 1. QUESTION PAPER FORMAT */}
-                                    {wizardMode === 'question_paper' && (
-                                      <div className={`question-block ${isNewUnit && i !== 0 ? 'new-unit-break' : ''}`} style={{ position: 'relative' }}>
-                                        {isEditing && (
-                                          <button
-                                            className="btn btn-secondary"
-                                            style={{ position: 'absolute', top: '-10px', right: '0px', fontSize: '0.8rem', padding: '4px 8px', zIndex: 10, background: 'var(--bg-card)', borderColor: 'var(--accent)' }}
-                                            onClick={(e) => { e.stopPropagation(); handleRerollSingle(i); }}
-                                          >
-                                            🔄 Reroll AI
-                                          </button>
-                                        )}
-                                        {showUnits && isNewUnit && a.unit && (
-                                          <h1 className="unit-heading avoid-break" style={{ textAlign: 'center', fontSize: '18pt', marginTop: '0px', marginBottom: '10pt', textTransform: 'uppercase', fontFamily: 'inherit', fontWeight: 'bold', color: '#000', pageBreakAfter: 'avoid' }}>
-                                            {a.unit}
-                                          </h1>
-                                        )}
-                                        <div style={{ marginBottom: '1.5rem', pageBreakInside: 'avoid', pageBreakAfter: 'avoid' }}>
-                                          <p className="q-heading" style={{ fontFamily: 'inherit', fontSize: '13pt', margin: '0 0 1rem 0', lineHeight: '1.4', pageBreakAfter: 'avoid' }}>
-                                            {showQNums && (
-                                              <em style={{ color: '#2b6cb0', fontWeight: 'bold', marginRight: '6px' }}>Q{a.num || i + 1}:</em>
-                                            )}
-                                            <strong style={{ color: '#000' }}>{a.text}</strong>
-                                          </p>
-                                        </div>
-                                        <div className={`report-content ${isEditing ? 'is-editing' : ''}`} contentEditable={isEditing} suppressContentEditableWarning={true} onBlur={(e) => { if (!isEditing) return; const newHtml = e.currentTarget.innerHTML; const newAnswers = [...report.answers]; newAnswers[i].answerHTML = newHtml; setReport({ ...report, answers: newAnswers }); }} dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(a.answerHTML || 'Error generating answer. Please try again.') }} />
-                                      </div>
-                                    )}
-
-                                    {/* 2. PROFESSIONAL REPORT FORMAT */}
-                                    {wizardMode === 'professional_report' && (
-                                      <div className={`chapter-block ${i !== 0 ? 'new-unit-break' : ''}`} style={{ position: 'relative', pageBreakBefore: i !== 0 ? 'always' : 'auto' }}>
-                                        {isEditing && (
-                                          <button className="btn btn-secondary" style={{ position: 'absolute', top: '-10px', right: '0px', fontSize: '0.8rem', padding: '4px 8px', zIndex: 10, background: 'var(--bg-card)', borderColor: 'var(--accent)' }} onClick={(e) => { e.stopPropagation(); handleRerollSingle(i); }}>
-                                            🔄 Reroll AI
-                                          </button>
-                                        )}
-                                        <div style={{ marginBottom: '2rem', pageBreakInside: 'avoid', pageBreakAfter: 'avoid', textAlign: 'center' }}>
-                                          {!a.isAbstract && !a.isTOC && (
-                                            <div style={{ fontSize: '14pt', color: '#64748b', textTransform: 'uppercase', letterSpacing: '2px', marginBottom: '0.5rem', fontFamily: 'sans-serif' }}>
-                                              Chapter {a.num}
-                                            </div>
-                                          )}
-                                          <h2 className="chapter-heading" style={{ fontFamily: 'Georgia, serif', fontSize: '24pt', margin: '0', color: '#0f172a', fontWeight: 'bold' }}>
-                                            {a.text}
-                                          </h2>
-                                          <div style={{ width: '50px', height: '3px', background: '#ec4899', margin: '1rem auto' }}></div>
-                                        </div>
-                                        <div className={`report-content ${isEditing ? 'is-editing' : ''}`} style={{ fontFamily: 'Georgia, serif', fontSize: '12pt', lineHeight: '1.8' }} contentEditable={isEditing} suppressContentEditableWarning={true} onBlur={(e) => { if (!isEditing) return; const newHtml = e.currentTarget.innerHTML; const newAnswers = [...report.answers]; newAnswers[i].answerHTML = newHtml; setReport({ ...report, answers: newAnswers }); }} dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(a.answerHTML || 'Error generating answer. Please try again.') }} />
-                                      </div>
-                                    )}
-
-                                    {/* 3. PROJECT ASSIGNMENT FORMAT */}
-                                    {wizardMode === 'project_assignment' && (
-                                      <div className={`tech-block ${i !== 0 ? 'new-unit-break' : ''}`} style={{ position: 'relative', marginBottom: '3rem', pageBreakBefore: i !== 0 ? 'always' : 'auto' }}>
-                                        {isEditing && (
-                                          <button className="btn btn-secondary" style={{ position: 'absolute', top: '-10px', right: '0px', fontSize: '0.8rem', padding: '4px 8px', zIndex: 10, background: 'var(--bg-card)', borderColor: 'var(--accent)' }} onClick={(e) => { e.stopPropagation(); handleRerollSingle(i); }}>
-                                            🔄 Reroll AI
-                                          </button>
-                                        )}
-                                        <div style={{ marginBottom: '1.5rem', pageBreakInside: 'avoid', pageBreakAfter: 'avoid', borderBottom: '2px solid #e2e8f0', paddingBottom: '0.5rem' }}>
-                                          <h2 className="tech-heading" style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: '18pt', margin: '0', color: '#0f172a', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
-                                            <span style={{ background: '#10b981', color: '#fff', padding: '0.2rem 0.6rem', borderRadius: '4px', fontSize: '12pt' }}>
-                                              {a.isArch ? 'SYS' : `STEP ${a.num}`}
-                                            </span>
-                                            {a.text}
-                                          </h2>
-                                        </div>
-                                        <div className={`report-content ${isEditing ? 'is-editing' : ''}`} style={{ fontFamily: 'system-ui, sans-serif', fontSize: '11pt', lineHeight: '1.6' }} contentEditable={isEditing} suppressContentEditableWarning={true} onBlur={(e) => { if (!isEditing) return; const newHtml = e.currentTarget.innerHTML; const newAnswers = [...report.answers]; newAnswers[i].answerHTML = newHtml; setReport({ ...report, answers: newAnswers }); }} dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(a.answerHTML || 'Error generating answer. Please try again.') }} />
-                                      </div>
-                                    )}
-                                  </React.Fragment>
-                                );
-                              })}
-                            </div>
-
-                            {/* Single HTML footer for screen preview (hidden during PDF export) */}
-                            <div className={`report-footer ${isEditing ? 'is-editing' : ''}`} style={{ display: 'flex', justifyContent: 'space-between', borderTop: `1.5px solid ${wizardMode === 'project_assignment' ? '#10b981' : (wizardMode === 'question_paper' ? '#1d4ed8' : '#8b0000')}`, paddingTop: '5px', marginTop: '25px' }}>
-                              <span
-                                contentEditable={isEditing}
-                                suppressContentEditableWarning={true}
-                                onBlur={(e) => { if (isEditing) setForm({ ...form, footerLeft: e.currentTarget.innerText }) }}
-                                dangerouslySetInnerHTML={{ __html: form.footerLeft !== undefined ? form.footerLeft : `Dept of ${form.dept || ''}, ${form.inst || ''}` }}
-                              />
-                              <span
-                                contentEditable={isEditing}
-                                suppressContentEditableWarning={true}
-                                onBlur={(e) => { if (isEditing) setForm({ ...form, footerRight: e.currentTarget.innerText }) }}
-                                dangerouslySetInnerHTML={{ __html: form.footerRight !== undefined ? form.footerRight : 'Page Preview' }}
-                              />
-                            </div>
-
-                          </div>
-
-                        </div>
-                      </div>
-                    </div>
-                  </motion.div>
-                )}
-
-                {/* ══════════════════════════════════════════
-            BATCH WIZARD
-            ══════════════════════════════════════════ */}
-                {view === 'batch-wizard' && (
+                  <PreviewView
+                    view={view}
+                    report={report}
+                    user={user}
+                    form={form}
+                    setForm={setForm}
+                    setReport={setReport}
+                    layoutDensity={layoutDensity}
+                    setLayoutDensity={setLayoutDensity}
+                    emailTo={emailTo}
+                    setEmailTo={setEmailTo}
+                    emailSending={emailSending}
+                    sendEmail={sendEmail}
+                    isEditing={isEditing}
+                    setIsEditing={setIsEditing}
+                    handleRerollSingle={handleRerollSingle}
+                    showUnits={showUnits}
+                    showQNums={showQNums}
+                    wizardMode={wizardMode}
+                    DOMPurify={DOMPurify}
+                    setView={setView}
+                    handleDownload={handleDownload}
+                    handleAIAnalysis={handleAIAnalysis}
+                    downloadProjectBoilerplate={downloadProjectBoilerplate}
+                    toast={toast}
+                    handleFormatText={handleFormatText}
+                  />
+                )}{view === 'batch-wizard' && (
                   <motion.div className="page active" key={view} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ duration: 0.5, ease: "easeOut" }} style={{ display: 'flex', flexDirection: 'column' }}>
                     <div className="stepper">
                       <div className="stepper-line"><div className="stepper-progress" style={{ width: `${(batchStep / 4) * 100}%` }} /></div>

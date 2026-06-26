@@ -1,7 +1,6 @@
-import { updateSession } from './utils/supabase/middleware';
-
-export async function middleware(request) {
-  return await updateSession(request);
+import { NextResponse } from 'next/server';
+export async function proxy(request) {
+  return NextResponse.next();
 }
 
 export const config = {
@@ -13,6 +12,6 @@ export const config = {
      * - favicon.ico (favicon file)
      * Feel free to modify this pattern to include more paths.
      */
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff|woff2|ttf|otf|eot)$).*)',
   ],
 };

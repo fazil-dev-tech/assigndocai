@@ -28,13 +28,43 @@ export async function requireAuth(request) {
     console.error("Supabase Auth Check Error:", e);
   }
 
-  // 2. Fallback to Legacy JWT Bearer (To prevent sudden logouts of old clients)
-  const authHeader = request.headers.get('authorization');
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    throw new AuthError('Missing or invalid authorization', 401);
+  // 2. Read JWT from HTTP-Only Cookie
+  let token = null;
+
+  try {
+    if (request.cookies && typeof request.cookies.get === 'function') {
+      token = request.cookies.get('assignai_token')?.value;
+      console.log("[AuthMiddleware] Found token via request.cookies:", !!token);
+    } else {
+      const cookiesHeader = request.headers.get('cookie') || '';
+      const cookies = {};
+      cookiesHeader.split(';').forEach(c => {
+        const parts = c.trim().split('=');
+        if (parts.length >= 2) {
+          const name = parts[0];
+          const value = parts.slice(1).join('='); // Re-join in case value contains '='
+          cookies[name] = value;
+        }
+      });
+      token = cookies['assignai_token'];
+      console.log("[AuthMiddleware] Found token via headers fallback:", !!token);
+    }
+  } catch (e) {
+    console.error("[AuthMiddleware] Cookie parse error:", e);
+  }
+  
+  if (!token) {
+    console.log("[AuthMiddleware] No token found in cookies.");
+    // Provide a fallback for legacy Bearer token during transition
+    const authHeader = request.headers.get('authorization');
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      const fallbackToken = authHeader.substring(7);
+      const email = verifyToken(fallbackToken);
+      if (email) return { email };
+    }
+    throw new AuthError('Missing or invalid authorization cookie', 401);
   }
 
-  const token = authHeader.substring(7);
   const email = verifyToken(token);
   
   if (!email) {

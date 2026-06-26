@@ -2,6 +2,7 @@
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  allowedDevOrigins: ['172.20.10.3'],
   serverExternalPackages: ['@sparticuz/chromium', 'puppeteer-core'],
   transpilePackages: ['three', '@react-three/fiber', '@react-three/drei'],
   outputFileTracingIncludes: {
@@ -10,7 +11,7 @@ const nextConfig = {
   async headers() {
     return [
       {
-        source: '/(.*)',
+        source: '/((?!_next).*)',
         headers: [
           {
             key: 'X-Frame-Options',
@@ -26,7 +27,7 @@ const nextConfig = {
           },
           {
             key: 'Content-Security-Policy',
-            value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' blob: data: https:; connect-src 'self' https://api.crossref.org https://api.puter.com https://en.wikipedia.org wss://*; worker-src 'self' blob:; frame-src 'self';",
+            value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' blob: data: https:; connect-src 'self' https://api.crossref.org https://api.puter.com https://en.wikipedia.org https://*.supabase.co wss://* ws://*; worker-src 'self' blob:; frame-src 'self';",
           }
         ],
       },

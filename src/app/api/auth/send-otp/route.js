@@ -99,10 +99,15 @@ export async function POST(request) {
       }
     });
 
+    const host = request.headers.get('host') || 'localhost:3000';
+    const protocol = host.includes('localhost') || host.startsWith('172.') || host.startsWith('192.') ? 'http' : 'https';
+    const baseUrl = `${protocol}://${host}`;
+    const magicLink = `${baseUrl}?email=${encodeURIComponent(email)}&otp=${code}&type=${type}`;
+
     const mailOptions = {
       from: `"AssignAI" <${process.env.EMAIL_USER}>`,
       to: email,
-      subject: `Your AssignAI Login Code: ${code}`,
+      subject: `Your AssignAI Secure Login`,
       html: `
         <!DOCTYPE html>
         <html>
@@ -179,9 +184,16 @@ export async function POST(request) {
                       </p>
 
                       <!-- Animated OTP Box -->
-                      <div class="pulse-container" style="background: linear-gradient(135deg, #0f172a, #1e293b); border: 2px solid #10b981; border-radius: 16px; padding: 30px; text-align: center; margin-bottom: 35px; box-shadow: 0 10px 25px rgba(16, 185, 129, 0.15);">
+                      <div class="pulse-container" style="background: linear-gradient(135deg, #0f172a, #1e293b); border: 2px solid #10b981; border-radius: 16px; padding: 30px; text-align: center; margin-bottom: 20px; box-shadow: 0 10px 25px rgba(16, 185, 129, 0.15);">
                         <span style="display: block; font-size: 14px; color: #10b981; text-transform: uppercase; font-weight: 800; letter-spacing: 2px; margin-bottom: 15px;">Your Access Code</span>
                         <h1 class="otp-text" style="margin: 0; color: #ffffff; font-size: 48px; font-weight: 900; letter-spacing: 12px; font-family: monospace;">${code}</h1>
+                      </div>
+
+                      <div style="text-align: center; margin-bottom: 35px;">
+                        <span style="display: block; margin-bottom: 15px; color: #94a3b8; font-size: 14px; text-transform: uppercase; letter-spacing: 1px;">— OR —</span>
+                        <a href="${magicLink}" style="display: inline-block; background-color: #10b981; color: #ffffff; padding: 16px 32px; font-size: 16px; font-weight: 700; text-decoration: none; border-radius: 8px; box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);">
+                          Sign In with Magic Link &rarr;
+                        </a>
                       </div>
 
                       <p style="margin: 0 0 40px 0; color: #94a3b8; font-size: 15px; line-height: 1.6; text-align: center; padding: 15px; background-color: rgba(239, 68, 68, 0.05); border-radius: 8px; border-left: 4px solid #ef4444;">

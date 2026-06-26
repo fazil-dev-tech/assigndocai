@@ -341,16 +341,16 @@ export default function Scene3D() {
       >
         <fog attach="fog" args={['#020208', 8, 45]} />
         <MouseParallax>
-          {/* Layer 1: Deep galaxy starfield */}
-          <GalaxyStars count={starCount} />
+          {/* Layer 1: Distant background stars */}
+          <GalaxyStars key={`galaxy-${starCount}`} count={starCount} />
           {/* Layer 2: Twinkling close stars */}
-          <TwinklingStars count={twinkleCount} />
+          <TwinklingStars key={`twinkle-${twinkleCount}`} count={twinkleCount} />
           {/* Layer 3: Shooting stars */}
           <ShootingStars />
           {/* Layer 4: Nebula glow clouds */}
           <NebulaOrbs />
-          {/* Layer 5: Neural data wave at the bottom */}
-          <NeuralWave count={waveCount} />
+          {/* Layer 5: Neural wave mesh */}
+          <NeuralWave key={`wave-${waveCount}`} count={waveCount} />
         </MouseParallax>
       </Canvas>
     </div>
