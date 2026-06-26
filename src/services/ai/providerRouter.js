@@ -13,6 +13,27 @@
 
 import { callLlama70B } from './nvidiaGemmaProvider.js'; // Note: Kept filename for stability
 import { callLlama8B } from './nvidiaFallbackProvider.js';
+import { createServerSupabaseClient } from '@/utils/supabaseServer';
+
+const supabase = createServerSupabaseClient();
+
+let cachedConfig = null;
+let lastFetchTime = 0;
+
+async function getSystemConfig() {
+  if (cachedConfig && Date.now() - lastFetchTime < 60000) return cachedConfig;
+  try {
+    const { data } = await supabase.from('system_config').select('value').eq('key', 'ai_hyperparameters').single();
+    if (data?.value) {
+      cachedConfig = data.value;
+      lastFetchTime = Date.now();
+      return cachedConfig;
+    }
+  } catch (e) {
+    console.warn('[ProviderRouter] Failed to fetch config, using defaults');
+  }
+  return { global_temperature: 0.7, smart_routing: true, primary_text_engine: 'meta/llama-3.1-70b-instruct' };
+}
 
 /**
  * Generate text using the provider priority chain.
@@ -34,10 +55,14 @@ export async function generateText(prompt, options = {}) {
     enableThinking = false,
   } = options;
 
-  const genOptions = { maxTokens, temperature, topP, stream, enableThinking };
+  const config = await getSystemConfig();
+  const effectiveTemp = config.global_temperature !== undefined ? config.global_temperature : temperature;
+  const useSmartRouting = config.smart_routing !== undefined ? config.smart_routing : true;
+
+  const genOptions = { maxTokens, temperature: effectiveTemp, topP, stream, enableThinking };
   const startTime = Date.now();
 
-  // 1. Primary: meta/llama-3.1-70b-instruct
+  // 1. Primary
   try {
     const result = await callLlama70B(prompt, genOptions);
     if (result.success && result.text) {
@@ -45,17 +70,21 @@ export async function generateText(prompt, options = {}) {
         success: true,
         text: result.text,
         provider: 'nvidia-nim',
-        model: 'meta/llama-3.1-70b-instruct',
+        model: config.primary_text_engine,
         fallbackUsed: false,
         latencyMs: Date.now() - startTime,
       };
     }
-    console.warn('[ProviderRouter] Llama-3.1-70B returned empty, trying fallback...');
+    if (!useSmartRouting) throw new Error('Primary failed and smart routing disabled');
+    console.warn('[ProviderRouter] Primary returned empty, trying fallback...');
   } catch (err) {
-    console.warn('[ProviderRouter] Llama-3.1-70B failed:', err.message);
+    if (!useSmartRouting) {
+      return { success: false, text: '', provider: 'none', model: 'none', fallbackUsed: false, latencyMs: Date.now() - startTime };
+    }
+    console.warn('[ProviderRouter] Primary failed:', err.message);
   }
 
-  // 2. Fallback: meta/llama-3.1-8b-instruct
+  // 2. Fallback
   try {
     const result = await callLlama8B(prompt, { ...genOptions, maxTokens: Math.min(maxTokens, 4096) });
     if (result.success && result.text) {

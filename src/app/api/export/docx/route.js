@@ -124,6 +124,15 @@ async function htmlToDocxParagraphs(html, fontFamily) {
       } else if (tag === 'img') {
         const src = node.getAttribute('src');
         if (src) {
+          if (src.startsWith('data:image/svg')) {
+            paragraphs.push(new Paragraph({
+              children: [new TextRun({ text: "[Diagram generated in SVG format. Please export as PDF to view this diagram.]", font: font, size: 20, italics: true, color: '888888' })],
+              alignment: AlignmentType.CENTER,
+              spacing: { before: 200, after: 200 }
+            }));
+            continue;
+          }
+
           let imageBuffer = null;
           if (src.startsWith('data:image')) {
             const base64Data = src.replace(/^data:image\/\w+;base64,/, '');
@@ -220,8 +229,12 @@ async function htmlToDocxParagraphs(html, fontFamily) {
         const runs = parseTextRuns(node);
         if (runs.length > 0) paragraphs.push(new Paragraph({ children: runs, spacing: { after: 80 }, alignment: AlignmentType.JUSTIFIED, widowControl: true }));
       } else {
-        const text = node.text?.trim() || '';
-        if (text) paragraphs.push(new Paragraph({ children: [new TextRun({ text, size: 24, font: font, color: '000000' })], spacing: { after: 80 }, alignment: AlignmentType.JUSTIFIED, widowControl: true }));
+        if (node.childNodes && node.childNodes.length > 0) {
+          await processNodes(node.childNodes);
+        } else {
+          const text = node.text?.trim() || '';
+          if (text) paragraphs.push(new Paragraph({ children: [new TextRun({ text, size: 24, font: font, color: '000000' })], spacing: { after: 80 }, alignment: AlignmentType.JUSTIFIED, widowControl: true }));
+        }
       }
     }
   }

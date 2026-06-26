@@ -250,9 +250,10 @@ export const FeatureCard = ({ title, desc, Icon, index, accent }) => {
         willChange: 'opacity',
       }} />
       <NeuralPattern color={accentColor} opacity={0.35} />
-      <div style={{ position: 'relative', zIndex: 1 }}>
+      <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'row', alignItems: 'flex-start', gap: '1.5rem' }}>
         <div className="glow-icon-container" style={{
-          marginBottom: '1.5rem', position: 'relative',
+          flexShrink: 0,
+          position: 'relative',
           width: '56px', height: '56px', display: 'flex', alignItems: 'center', justifyContent: 'center',
           borderRadius: '16px', background: `linear-gradient(135deg, ${accentColor}15, ${accentColor}05)`,
           border: `1px solid ${accentColor}30`,
@@ -260,11 +261,13 @@ export const FeatureCard = ({ title, desc, Icon, index, accent }) => {
         }}>
           <Icon size={26} color={accentColor} strokeWidth={1.8} style={{ filter: `drop-shadow(0 2px 4px ${accentColor}40)` }} />
         </div>
-        <h3 style={{
-          fontSize: '1.25rem', fontWeight: 700, marginBottom: '0.75rem', color: '#fff',
-          letterSpacing: '-0.02em', fontFamily: "'Inter', sans-serif",
-        }}>{title}</h3>
-        <p style={{ color: '#9ca3af', lineHeight: 1.7, fontSize: '0.92rem' }}>{desc}</p>
+        <div>
+          <h3 style={{
+            fontSize: '1.25rem', fontWeight: 700, marginBottom: '0.5rem', color: '#fff',
+            letterSpacing: '-0.02em', fontFamily: "'Inter', sans-serif",
+          }}>{title}</h3>
+          <p style={{ color: '#9ca3af', lineHeight: 1.6, fontSize: '0.92rem' }}>{desc}</p>
+        </div>
       </div>
     </motion.div>
   );

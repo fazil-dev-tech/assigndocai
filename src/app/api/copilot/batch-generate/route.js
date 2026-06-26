@@ -15,10 +15,12 @@ const BatchAnswerSchema = z.object({
   projectIdea: z.string().optional()
 });
 
+const limiter = rateLimit({ interval: 60000, uniqueTokenPerInterval: 500 });
+
 export async function POST(request) {
   try {
     const user = await requireAuth(request);
-    await rateLimit(user.id);
+    await limiter.check(NextResponse, 5, user.id); // Max 5 batch jobs per minute per user
 
     const body = await request.json();
     const parsed = BatchAnswerSchema.safeParse(body);

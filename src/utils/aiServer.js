@@ -9,15 +9,15 @@
  * All API routes should use this instead of calling providers directly.
  */
 
-import axios from 'axios';
 import crypto from 'crypto';
+import { generateText } from '@/services/ai/providerRouter';
 
 // In-memory cache fallback for identical repetitive prompt generation (e.g. batch student runs)
 // Note: For true distributed Enterprise scale, this should migrate to Upstash Redis or Supabase 'ai_cache' table.
 const aiCache = new Map();
 
 /**
- * Server-side AI completion using OpenRouter (meta-llama/llama-3.1-70b-instruct)
+ * Server-side AI completion using the centralized Provider Router
  * @param {string} prompt - The prompt to send
  * @param {number} [maxTokens=16384] - Max tokens
  * @param {number} [temperature=1.0] - Temperature
@@ -31,37 +31,12 @@ export async function askServerAI(prompt, maxTokens = 16384, temperature = 1.0) 
     return aiCache.get(promptHash);
   }
 
-  const invokeUrl = "https://openrouter.ai/api/v1/chat/completions";
-  const stream = false;
-
-  const headers = {
-    "Authorization": `Bearer ${process.env.OPENROUTER_API_KEY}`,
-    "HTTP-Referer": "http://localhost:3000",
-    "X-Title": "AssignAI",
-    "Content-Type": "application/json"
-  };
-
-  const payload = {
-    "model": "meta-llama/llama-3.1-70b-instruct",
-    "messages": [{"role":"user", "content": prompt}],
-    "max_tokens": maxTokens,
-    "temperature": temperature,
-    "top_p": 0.95,
-    "stream": stream,
-  };
-
   try {
-    const response = await axios.post(invokeUrl, payload, {
-      headers: headers,
-      responseType: stream ? 'stream' : 'json'
-    });
+    const result = await generateText(prompt, { maxTokens, temperature });
     
-    if (response.data && response.data.choices && response.data.choices.length > 0) {
-        const result = response.data.choices[0].message.content;
-
-        
+    if (result.success && result.text) {
         // Save to cache before returning
-        aiCache.set(promptHash, result);
+        aiCache.set(promptHash, result.text);
         
         // Prevent memory leak by keeping cache size manageable (Max 100 items)
         if (aiCache.size > 100) {
@@ -69,11 +44,11 @@ export async function askServerAI(prompt, maxTokens = 16384, temperature = 1.0) 
            aiCache.delete(firstKey);
         }
 
-        return result;
+        return result.text;
     }
-    throw new Error('Invalid response from NVIDIA API');
+    throw new Error('Invalid response from AI Router');
   } catch (error) {
-    console.error("NVIDIA API Error:", error.response?.data || error.message);
+    console.error("AI Router Error:", error.message);
     throw new Error("AI generation failed");
   }
 }

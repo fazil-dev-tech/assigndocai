@@ -75,12 +75,12 @@ const ArchitectureDiagram = ({ isMobile }) => {
     { id: 'render', label: 'Rendering', color: '#f97316', x: 20, y: 79, icon: Cpu, align: 'right', mesh: 'prism' }, 
     { id: 'cdn', label: 'Edge CDN', color: '#ef4444', x: 80, y: 92, icon: Globe, align: 'left', mesh: 'global' }, 
   ] : [
-    { id: 'client', label: 'Client Layer', color: '#06b6d4', x: 10, y: 35, icon: Monitor, align: 'bottom', mesh: 'orbital' }, 
-    { id: 'gateway', label: 'API Gateway', color: '#a855f7', x: 26, y: 65, icon: Lock, align: 'top', mesh: 'shield' }, 
-    { id: 'ai', label: 'AI Core', color: '#ec4899', x: 42, y: 25, icon: Brain, align: 'bottom', mesh: 'neural' }, 
-    { id: 'db', label: 'Database', color: '#10b981', x: 58, y: 75, icon: Database, align: 'top', mesh: 'cylinder' }, 
-    { id: 'render', label: 'Rendering', color: '#f97316', x: 74, y: 35, icon: Cpu, align: 'bottom', mesh: 'prism' }, 
-    { id: 'cdn', label: 'Edge CDN', color: '#ef4444', x: 90, y: 65, icon: Globe, align: 'left', mesh: 'global' }, 
+    { id: 'client', label: 'Client Layer', color: '#06b6d4', x: 10, y: 35, icon: Monitor, align: 'top', mesh: 'orbital' }, 
+    { id: 'gateway', label: 'API Gateway', color: '#a855f7', x: 26, y: 65, icon: Lock, align: 'bottom', mesh: 'shield' }, 
+    { id: 'ai', label: 'AI Core', color: '#ec4899', x: 42, y: 25, icon: Brain, align: 'top', mesh: 'neural' }, 
+    { id: 'db', label: 'Database', color: '#10b981', x: 58, y: 75, icon: Database, align: 'bottom', mesh: 'cylinder' }, 
+    { id: 'render', label: 'Rendering', color: '#f97316', x: 74, y: 35, icon: Cpu, align: 'top', mesh: 'prism' }, 
+    { id: 'cdn', label: 'Edge CDN', color: '#ef4444', x: 90, y: 65, icon: Globe, align: 'bottom', mesh: 'global' }, 
   ];
 
   const pathD = nodes.map((n, i) => {
@@ -154,7 +154,7 @@ const ArchitectureDiagram = ({ isMobile }) => {
             strokeWidth={isMobile ? "2" : "3"}
             strokeDasharray={isMobile ? "6 6" : "8 8"}
             vectorEffect="non-scaling-stroke"
-            filter="url(#glow)"
+            filter={isMobile ? "none" : "url(#glow)"}
             style={{ animation: 'diagFlow 2s linear infinite reverse' }}
           />
         </svg>

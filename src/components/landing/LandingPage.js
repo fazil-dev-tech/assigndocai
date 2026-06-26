@@ -648,6 +648,93 @@ export default function LandingPage({ onStart, isLoggedIn }) {
             alignItems: 'stretch', justifyContent: 'center',
             position: 'relative', maxWidth: '1200px', margin: '0 auto'
           }}>
+            {/* SVG Complex Neural Connection (Screenshot Design) */}
+            <div style={{
+              position: 'absolute',
+              top: isMobile ? '10%' : '50px',
+              bottom: isMobile ? '10%' : 'auto',
+              left: isMobile ? '50%' : '16.66%',
+              right: isMobile ? 'auto' : '16.66%',
+              height: isMobile ? 'auto' : '60px',
+              width: isMobile ? '80px' : 'auto',
+              transform: isMobile ? 'translateX(-50%)' : 'none',
+              zIndex: 0,
+              pointerEvents: 'none'
+            }}>
+              <style>{`
+                @keyframes dashFlow {
+                  from { stroke-dashoffset: 24; }
+                  to { stroke-dashoffset: 0; }
+                }
+                .neural-dash {
+                  stroke-dasharray: 6 6;
+                  animation: dashFlow 3s linear infinite;
+                  fill: none;
+                  stroke-width: 0.8;
+                  stroke-linecap: round;
+                }
+                .neural-dash-slow {
+                  stroke-dasharray: 8 8;
+                  animation: dashFlow 5s linear infinite;
+                  fill: none;
+                  stroke-width: 0.5;
+                  stroke-linecap: round;
+                }
+              `}</style>
+              <svg width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 100 100">
+                <defs>
+                  <linearGradient id="neural-grad" x1="0%" y1="0%" x2={isMobile ? "0%" : "100%"} y2={isMobile ? "100%" : "0%"}>
+                    <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.9" />
+                    <stop offset="50%" stopColor="#a855f7" stopOpacity="0.9" />
+                    <stop offset="100%" stopColor="#10b981" stopOpacity="0.9" />
+                  </linearGradient>
+                  <filter id="glow-line">
+                    <feGaussianBlur stdDeviation="1" result="coloredBlur"/>
+                    <feMerge>
+                      <feMergeNode in="coloredBlur"/>
+                      <feMergeNode in="SourceGraphic"/>
+                    </feMerge>
+                  </filter>
+                </defs>
+
+                <g stroke="url(#neural-grad)" filter={isMobile ? "none" : "url(#glow-line)"}>
+                  {isMobile ? (
+                    <>
+                      {/* Mobile (Vertical) Card 1 to Card 2 */}
+                      <path className="neural-dash" d="M 10 0 C 10 25, 90 25, 90 50" />
+                      <path className="neural-dash-slow" d="M 90 0 C 90 25, 10 25, 10 50" />
+                      <path className="neural-dash-slow" d="M 30 0 C 30 25, 70 25, 70 50" />
+                      <path className="neural-dash" d="M 70 0 C 70 25, 30 25, 30 50" />
+                      
+                      {/* Card 2 to Card 3 */}
+                      <path className="neural-dash" d="M 90 50 C 90 75, 10 75, 10 100" />
+                      <path className="neural-dash-slow" d="M 10 50 C 10 75, 90 75, 90 100" />
+                      <path className="neural-dash-slow" d="M 70 50 C 70 75, 30 75, 30 100" />
+                      <path className="neural-dash" d="M 30 50 C 30 75, 70 75, 70 100" />
+                    </>
+                  ) : (
+                    <>
+                      {/* Desktop (Horizontal) Card 1 to Card 2 */}
+                      <path className="neural-dash" d="M 0 10 C 25 10, 25 90, 50 90" />
+                      <path className="neural-dash-slow" d="M 0 90 C 25 90, 25 10, 50 10" />
+                      <path className="neural-dash-slow" d="M 0 30 C 25 30, 25 70, 50 70" />
+                      <path className="neural-dash" d="M 0 70 C 25 70, 25 30, 50 30" />
+                      
+                      {/* Card 2 to Card 3 */}
+                      <path className="neural-dash" d="M 50 90 C 75 90, 75 10, 100 10" />
+                      <path className="neural-dash-slow" d="M 50 10 C 75 10, 75 90, 100 90" />
+                      <path className="neural-dash-slow" d="M 50 70 C 75 70, 75 30, 100 30" />
+                      <path className="neural-dash" d="M 50 30 C 75 30, 75 70, 100 70" />
+                    </>
+                  )}
+                  {/* Glowing Intersections */}
+                  <circle cx={isMobile ? "50" : "25"} cy={isMobile ? "25" : "50"} r="2" fill="#3b82f6" stroke="none" />
+                  <circle cx="50" cy="50" r="3" fill="#a855f7" stroke="none" />
+                  <circle cx={isMobile ? "50" : "75"} cy={isMobile ? "75" : "50"} r="2" fill="#10b981" stroke="none" />
+                </g>
+              </svg>
+            </div>
+
             <PipelineStep {...pipeline[0]} index={0} isLast={false} />
             
             <PipelineStep {...pipeline[1]} index={1} isLast={false} />
@@ -700,15 +787,129 @@ export default function LandingPage({ onStart, isLoggedIn }) {
           <div style={{
             display: isMobile ? 'flex' : 'grid',
             flexDirection: 'column',
-            gridTemplateColumns: isMobile ? '1fr' : (isTablet ? '1fr 1fr' : '1fr 1fr 1fr'),
-            gap: isMobile ? '1.5rem' : '2rem',
+            gridTemplateColumns: isMobile ? '1fr' : '1fr 10rem 1fr',
+            columnGap: '0',
+            rowGap: isMobile ? '1.5rem' : '0',
             position: 'relative',
             zIndex: 1,
             maxWidth: '1200px', margin: '0 auto', alignItems: 'stretch'
           }}>
-            {features.map((feat, i) => (
+
+            {isMobile ? features.map((feat, i) => (
               <FeatureCard key={i} {...feat} index={i} />
-            ))}
+            )) : features.map((feat, i) => {
+              if (i % 2 !== 0) return null; // Process in pairs
+              
+              const featLeft = feat;
+              const featRight = features[i + 1];
+
+              return (
+                <React.Fragment key={`row-${i}`}>
+                  {/* Left Card */}
+                  <FeatureCard {...featLeft} index={i} />
+                  
+                  {/* Horizontal Connection */}
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
+                    <style>{`
+                      @keyframes latticeFlow {
+                        from { stroke-dashoffset: 40; }
+                        to { stroke-dashoffset: 0; }
+                      }
+                      .lattice-path {
+                        animation: latticeFlow 2s linear infinite reverse;
+                      }
+                    `}</style>
+                    <svg width="100%" height="200" viewBox="0 0 100 200" preserveAspectRatio="none" style={{ overflow: 'visible' }}>
+                      <defs>
+                        <linearGradient id={`lattice-grad-h-${i}`} x1="0%" y1="0%" x2="100%" y2="0%">
+                          <stop offset="0%" stopColor="#f43f5e" stopOpacity="0.8" />
+                          <stop offset="100%" stopColor="#10b981" stopOpacity="0.8" />
+                        </linearGradient>
+                      </defs>
+                      <g opacity="0.8" filter="url(#lattice-glow)">
+                        {[-3, -2, -1, 0, 1, 2, 3].map((offset, j) => {
+                          const yStart = 100 + (offset * 14); 
+                          const cp1y = yStart + (offset % 2 === 0 ? 30 : -30);
+                          const cp2y = yStart + (offset % 2 === 0 ? -30 : 30);
+                          const yEnd = 100 + (offset * -14); 
+                          return (
+                            <path
+                              key={j}
+                              className="lattice-path"
+                              d={`M 0 ${yStart} C 30 ${cp1y}, 70 ${cp2y}, 100 ${yEnd}`}
+                              fill="none"
+                              stroke={`url(#lattice-grad-h-${i})`}
+                              strokeWidth="1.5"
+                              strokeDasharray="4 6"
+                            />
+                          );
+                        })}
+                        {[-2, 0, 2].map((offset, j) => {
+                          const y = 100 + (offset * 20);
+                          return (
+                            <path
+                              key={`cross-${j}`}
+                              className="lattice-path"
+                              d={`M 0 ${y} L 100 ${y}`}
+                              fill="none"
+                              stroke={`url(#lattice-grad-h-${i})`}
+                              strokeWidth="1"
+                              strokeDasharray="2 4"
+                              opacity="0.5"
+                            />
+                          );
+                        })}
+                      </g>
+                    </svg>
+                  </div>
+
+                  {/* Right Card */}
+                  {featRight && <FeatureCard {...featRight} index={i + 1} />}
+
+                  {/* Vertical Connections (Row Gap Replacement) */}
+                  {i < features.length - 2 && (
+                    <>
+                      {/* Left Vertical SVG */}
+                      <div style={{ height: '5rem', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                        <svg width="60" height="100%" preserveAspectRatio="none">
+                          <defs>
+                            <linearGradient id={`lattice-grad-vl-${i}`} x1="0%" y1="0%" x2="0%" y2="100%">
+                              <stop offset="0%" stopColor="#f43f5e" stopOpacity="0.6" />
+                              <stop offset="100%" stopColor="#10b981" stopOpacity="0.6" />
+                            </linearGradient>
+                          </defs>
+                          <g filter="url(#lattice-glow)">
+                            <path className="lattice-path" d="M 20 0 Q 30 50, 40 100" fill="none" stroke={`url(#lattice-grad-vl-${i})`} strokeWidth="1.5" strokeDasharray="4 6" />
+                            <path className="lattice-path" d="M 40 0 Q 30 50, 20 100" fill="none" stroke={`url(#lattice-grad-vl-${i})`} strokeWidth="1.5" strokeDasharray="4 6" />
+                            <path className="lattice-path" d="M 30 0 L 30 100" fill="none" stroke={`url(#lattice-grad-vl-${i})`} strokeWidth="1" strokeDasharray="2 4" />
+                          </g>
+                        </svg>
+                      </div>
+
+                      {/* Empty Center Space */}
+                      <div />
+
+                      {/* Right Vertical SVG */}
+                      <div style={{ height: '5rem', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                        <svg width="60" height="100%" preserveAspectRatio="none">
+                          <defs>
+                            <linearGradient id={`lattice-grad-vr-${i}`} x1="0%" y1="0%" x2="0%" y2="100%">
+                              <stop offset="0%" stopColor="#f43f5e" stopOpacity="0.6" />
+                              <stop offset="100%" stopColor="#10b981" stopOpacity="0.6" />
+                            </linearGradient>
+                          </defs>
+                          <g filter="url(#lattice-glow)">
+                            <path className="lattice-path" d="M 20 0 Q 30 50, 40 100" fill="none" stroke={`url(#lattice-grad-vr-${i})`} strokeWidth="1.5" strokeDasharray="4 6" />
+                            <path className="lattice-path" d="M 40 0 Q 30 50, 20 100" fill="none" stroke={`url(#lattice-grad-vr-${i})`} strokeWidth="1.5" strokeDasharray="4 6" />
+                            <path className="lattice-path" d="M 30 0 L 30 100" fill="none" stroke={`url(#lattice-grad-vr-${i})`} strokeWidth="1" strokeDasharray="2 4" />
+                          </g>
+                        </svg>
+                      </div>
+                    </>
+                  )}
+                </React.Fragment>
+              );
+            })}
           </div>
         </Section>
 

@@ -90,6 +90,33 @@ export default function FuturisticAdminPortal() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
+  const [systemConfig, setSystemConfig] = useState({
+    primary_text_engine: 'meta/llama-3.1-70b-instruct',
+    vision_analysis_model: 'nv-microsoft-kosmos-2',
+    global_temperature: 0.3,
+    smart_routing: true,
+    global_rate_limit: 500
+  });
+
+  const updateSystemConfig = async (newConfig) => {
+    try {
+      const updated = { ...systemConfig, ...newConfig };
+      setSystemConfig(updated);
+      const res = await fetch('/api/admin/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ config: updated })
+      });
+      if (res.ok) {
+        const id = Date.now() + Math.random().toString(36).substring(2, 9);
+        setToasts(t => [...t, { id, msg: 'System Config Updated', type: 'success' }]);
+        setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 4000);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
   // Features State
   const [ping, setPing] = useState('...');
   const [selectedUser, setSelectedUser] = useState(null);
@@ -179,6 +206,13 @@ export default function FuturisticAdminPortal() {
       if (data.users) {
         setDbUsers(data.users);
       }
+
+      // Fetch System Config
+      const configRes = await fetch('/api/admin/config');
+      if (configRes.ok) {
+        const configData = await configRes.json();
+        if (configData.config) setSystemConfig(prev => ({ ...prev, ...configData.config }));
+      }
     } catch (err) {
       toast(err.message, 'error');
     }
@@ -206,7 +240,7 @@ export default function FuturisticAdminPortal() {
 
       // REALTIME DB SUBSCRIPTIONS
       const channel = sb.channel('admin-realtime')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => {
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'users' }, () => {
           fetchAdminData();
         })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'reports' }, () => {
@@ -508,23 +542,70 @@ export default function FuturisticAdminPortal() {
           color: #e11d48 !important;
         }
 
+        /* ADMIN RESPONSIVENESS */
+        .admin-sidebar { width: 280px; }
+        
         @media (max-width: 1024px) {
           .admin-bento-grid .bento-widget { grid-column: span 6 !important; }
           .admin-users-layout { flex-direction: column !important; }
-          .admin-users-list { width: 100% !important; height: 400px !important; flex: none !important; }
+          .admin-users-list { width: 100% !important; max-height: 400px; overflow-y: auto; flex: none !important; }
           .metrics-grid { grid-template-columns: repeat(2, 1fr) !important; }
         }
 
         @media (max-width: 768px) {
-          .admin-layout { flex-direction: column !important; }
-          .admin-sidebar { width: 100% !important; padding: 1rem !important; height: auto !important; flex-direction: row !important; align-items: center !important; overflow-x: auto !important; border-right: none !important; border-bottom: 1px solid rgba(255,255,255,0.05) !important; }
-          .admin-sidebar .sidebar-logo { margin-bottom: 0 !important; margin-right: 2rem !important; }
-          .admin-sidebar .nav-links { display: flex !important; flex-direction: row !important; }
-          .admin-sidebar .nav-links button { margin-bottom: 0 !important; margin-right: 0.5rem !important; padding: 0.5rem 1rem !important; white-space: nowrap !important; }
+          .admin-layout { flex-direction: column !important; overflow-x: hidden !important; overflow-y: auto !important; }
+          .admin-sidebar { 
+            width: 100% !important; 
+            padding: 1rem !important; 
+            height: auto !important; 
+            flex-direction: column !important; 
+            gap: 1rem;
+            border-right: none !important; 
+            border-bottom: 1px solid rgba(226,232,240,1) !important; 
+          }
+          .admin-sidebar .sidebar-logo { 
+            margin-bottom: 0 !important; 
+            margin-right: 0 !important;
+            padding: 0 0.5rem !important;
+            display: flex !important;
+            justify-content: space-between !important;
+            align-items: center !important;
+            width: 100%;
+          }
+          .admin-sidebar .nav-links { 
+            display: grid !important; 
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem; 
+            padding: 0 !important; 
+            width: 100%;
+          }
+          .admin-sidebar .nav-links button { 
+            width: 100% !important; 
+            margin-bottom: 0 !important; 
+            margin-right: 0 !important; 
+            padding: 0.6rem !important; 
+            justify-content: center !important;
+            font-size: 0.8rem !important;
+            white-space: nowrap !important; 
+          }
           .admin-sidebar .sidebar-bottom, .admin-sidebar .spotlight-btn, .admin-sidebar .workspace-title { display: none !important; }
+          .admin-sidebar .sidebar-bottom { padding: 0 !important; border-top: none !important; display: flex !important; justify-content: flex-end !important; }
+          .admin-sidebar .sidebar-bottom button { width: auto !important; padding: 0.5rem 1rem !important; font-size: 0.85rem !important; }
+          
+          .admin-bento-grid { display: flex !important; flex-direction: column !important; }
           .admin-bento-grid .bento-widget { grid-column: span 12 !important; }
           .admin-main-padding { padding: 1rem !important; }
-          .admin-topbar { padding: 0 1rem !important; }
+          
+          .admin-topbar { padding: 1rem !important; height: auto !important; flex-direction: column !important; align-items: flex-start !important; gap: 1rem; }
+          .admin-topbar > div { width: 100% !important; justify-content: space-between !important; }
+          
+          .report-overlay-content { width: 95% !important; max-height: 95vh !important; padding: 1.5rem !important; }
+          .report-overlay-header { flex-direction: column !important; align-items: flex-start !important; gap: 10px !important; }
+          .report-overlay-actions { width: 100% !important; display: flex !important; gap: 0.5rem !important; }
+          .report-overlay-actions button { flex: 1 !important; min-width: calc(50% - 0.5rem) !important; padding: 12px 10px !important; justify-content: center !important; font-size: 0.85rem !important; }
+          
+          .report-page-container { padding: 0.5rem !important; }
+          .a4-container { padding: 1rem !important; width: 100% !important; min-width: auto !important; border-radius: 8px !important; }
         }
 
         @media (max-width: 600px) {
@@ -629,10 +710,10 @@ export default function FuturisticAdminPortal() {
 
       {/* ─── ULTIMATE MAC-STYLE DASHBOARD ─── */}
       {isAdminLoggedIn && (
-        <motion.div className="admin-layout" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1 }} style={{ display: 'flex', flex: 1, overflow: 'hidden', zIndex: 10 }}>
+        <motion.div className="admin-layout" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1 }} style={{ display: 'flex', flexDirection: 'row', flex: 1, overflow: 'hidden', zIndex: 10, position: 'relative' }}>
           
           {/* SIDEBAR */}
-          <div className="admin-sidebar glass-panel" style={{ display: 'flex', flexDirection: 'column', paddingTop: '2.5rem', zIndex: 20 }}>
+          <div className="admin-sidebar glass-panel" style={{ display: 'flex', flexDirection: 'column', paddingTop: '2.5rem', zIndex: 20, flexShrink: 0, height: '100%' }}>
             <div className="sidebar-logo" style={{ padding: '0 1.5rem', margin: '1rem 0 2.5rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                 <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: 'linear-gradient(135deg, #e11d48, #be123c)', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 8px 20px rgba(225, 29, 72, 0.3), inset 0 2px 4px rgba(255,255,255,0.3)' }}>
@@ -684,10 +765,10 @@ export default function FuturisticAdminPortal() {
           </div>
 
           {/* MAIN CONTENT AREA */}
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', position: 'relative' }}>
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', position: 'relative', overflowX: 'hidden', overflowY: 'hidden', minWidth: 0 }}>
             
             {/* Topbar */}
-            <div className="admin-topbar glass-panel" style={{ height: '72px', borderBottom: '1px solid rgba(255,255,255,0.8)', borderLeft: 'none', borderRight: 'none', borderTop: 'none', display: 'flex', alignItems: 'center', padding: '0 2.5rem', justifyContent: 'space-between', zIndex: 10, borderRadius: '0' }}>
+            <div className="admin-topbar glass-panel" style={{ height: '72px', flexShrink: 0, borderBottom: '1px solid rgba(255,255,255,0.8)', borderLeft: 'none', borderRight: 'none', borderTop: 'none', display: 'flex', alignItems: 'center', padding: '0 2.5rem', justifyContent: 'space-between', zIndex: 10, borderRadius: '0' }}>
               <h2 style={{ fontSize: '1.3rem', fontWeight: 800, color: '#0f172a', margin: 0, letterSpacing: '-0.5px' }}>
                 {activeTab === 'dashboard' ? 'System Overview' : activeTab === 'users' ? 'Identity Management' : activeTab === 'health' ? 'Observability' : 'System Configuration'}
               </h2>
@@ -722,7 +803,7 @@ export default function FuturisticAdminPortal() {
             </div>
 
             {/* Scrollable Content */}
-            <div className="admin-main-padding" style={{ flex: 1, overflowY: 'auto', padding: '2.5rem' }}>
+            <div className="admin-main-padding" style={{ padding: '2.5rem', flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
               
               {/* DASHBOARD TAB */}
               {activeTab === 'dashboard' && (
@@ -1264,11 +1345,11 @@ export default function FuturisticAdminPortal() {
                             <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>Primary Text Inference Engine</div>
                             <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '2px' }}>Default engine for massive document drafting and complex outlines.</div>
                           </div>
-                          <select style={{ background: '#ffffff', color: '#0f172a', border: '1px solid rgba(226,232,240,1)', padding: '8px 12px', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 600, width: '300px' }}>
-                            <option>meta/llama-3.1-70b-instruct (NVIDIA NIM)</option>
-                            <option>gemini-1.5-flash (Google Gemini)</option>
-                            <option>gpt-4o (OpenAI Enterprise)</option>
-                            <option>claude-3-opus (Anthropic)</option>
+                          <select value={systemConfig.primary_text_engine} onChange={e => updateSystemConfig({ primary_text_engine: e.target.value })} style={{ background: '#ffffff', color: '#0f172a', border: '1px solid rgba(226,232,240,1)', padding: '8px 12px', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 600, width: '100%', maxWidth: '300px', flex: '1 1 auto' }}>
+                            <option value="meta/llama-3.1-70b-instruct">meta/llama-3.1-70b-instruct (NVIDIA NIM)</option>
+                            <option value="gemini-1.5-flash">gemini-1.5-flash (Google Gemini)</option>
+                            <option value="gpt-4o">gpt-4o (OpenAI Enterprise)</option>
+                            <option value="claude-3-opus">claude-3-opus (Anthropic)</option>
                           </select>
                         </div>
                         
@@ -1277,9 +1358,9 @@ export default function FuturisticAdminPortal() {
                             <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>Vision Analysis Model (OCR)</div>
                             <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '2px' }}>Used for strict handwritten assignments and diagrams.</div>
                           </div>
-                          <select style={{ background: '#ffffff', color: '#0f172a', border: '1px solid rgba(226,232,240,1)', padding: '8px 12px', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 600, width: '300px' }}>
-                            <option>nv-microsoft-kosmos-2 (NVIDIA Vision)</option>
-                            <option>gpt-4o-mini (OpenAI Vision)</option>
+                          <select value={systemConfig.vision_analysis_model} onChange={e => updateSystemConfig({ vision_analysis_model: e.target.value })} style={{ background: '#ffffff', color: '#0f172a', border: '1px solid rgba(226,232,240,1)', padding: '8px 12px', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 600, width: '100%', maxWidth: '300px', flex: '1 1 auto' }}>
+                            <option value="nv-microsoft-kosmos-2">nv-microsoft-kosmos-2 (NVIDIA Vision)</option>
+                            <option value="gpt-4o-mini">gpt-4o-mini (OpenAI Vision)</option>
                           </select>
                         </div>
 
@@ -1289,8 +1370,8 @@ export default function FuturisticAdminPortal() {
                             <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '2px' }}>Higher values increase creativity, lower values increase academic strictness.</div>
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                            <input type="range" min="0" max="1" step="0.1" defaultValue="0.3" style={{ width: '150px' }} />
-                            <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a', width: '30px' }}>0.3</span>
+                            <input type="range" min="0" max="1" step="0.1" value={systemConfig.global_temperature ?? 0.3} onChange={e => updateSystemConfig({ global_temperature: parseFloat(e.target.value) })} style={{ width: '150px' }} />
+                            <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a', width: '30px' }}>{systemConfig.global_temperature ?? 0.3}</span>
                           </div>
                         </div>
 
@@ -1312,12 +1393,12 @@ export default function FuturisticAdminPortal() {
                       <h3 style={{ margin: '0 0 1.5rem', fontSize: '1.1rem', color: '#0f172a', fontWeight: 700 }}>🛡️ Enterprise Security & Rate Limits</h3>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                         
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(226,232,240,0.6)', paddingTop: '1rem' }}>
                           <div>
                             <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>Global API Rate Limit (Requests/Min)</div>
                             <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '2px' }}>Throttle limits per IP to prevent DDoS attacks.</div>
                           </div>
-                          <input type="number" defaultValue={500} style={{ background: '#ffffff', color: '#0f172a', border: '1px solid rgba(226,232,240,1)', padding: '8px 12px', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 600, width: '100px', textAlign: 'center' }} />
+                          <input type="number" value={systemConfig.global_rate_limit ?? 500} onChange={e => updateSystemConfig({ global_rate_limit: parseInt(e.target.value) || 500 })} style={{ background: '#ffffff', color: '#0f172a', border: '1px solid rgba(226,232,240,1)', padding: '8px 12px', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 600, width: '100%', maxWidth: '100px', flex: '1 1 auto', textAlign: 'center' }} />
                         </div>
 
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(226,232,240,0.6)', paddingTop: '1rem' }}>
@@ -1443,7 +1524,16 @@ export default function FuturisticAdminPortal() {
                         htmlContent: clone.outerHTML,
                         subject: viewingReport.course_name || viewingReport.assignment_title || 'General',
                         dept: 'SIT',
-                        inst: 'SIT'
+                        inst: 'SIT',
+                        lineSpacing: '1.5',
+                        fontFamily: 'Times New Roman',
+                        docConfig: {
+                          marginTop: 35,
+                          marginBottom: 35,
+                          marginLeft: 15,
+                          marginRight: 15,
+                          fontSize: 12
+                        }
                       };
                       
                       const res = await fetch('/api/export/pdf', {
@@ -1483,7 +1573,9 @@ export default function FuturisticAdminPortal() {
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
                           reportData: { subject: viewingReport.course_name || viewingReport.assignment_title || 'General' },
-                          answers: answers
+                          answers: answers,
+                          lineSpacing: '1.5',
+                          margins: 'normal'
                         })
                       });
                       
@@ -1556,76 +1648,7 @@ export default function FuturisticAdminPortal() {
         )}
       </AnimatePresence>
       
-      <style dangerouslySetInnerHTML={{__html: `
-        /* ADMIN RESPONSIVENESS */
-        .admin-sidebar { width: 280px; }
-        
-        @media screen and (max-width: 1024px) {
-          .admin-users-layout { flex-direction: column !important; }
-          .admin-users-list { width: 100% !important; max-height: 400px; overflow-y: auto; }
-        }
-        
-        @media screen and (max-width: 768px) {
-          .admin-layout { flex-direction: column !important; overflow-y: auto !important; }
-          
-          /* Sidebar Mobile Layout */
-          .admin-sidebar { 
-            width: 100% !important; 
-            padding: 1rem !important; 
-            border-right: none !important; 
-            border-bottom: 1px solid rgba(226,232,240,1); 
-            display: flex !important; 
-            flex-direction: column !important; 
-            gap: 1rem;
-          }
-          .admin-sidebar .sidebar-logo { 
-            margin: 0 !important; 
-            padding: 0 0.5rem !important;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-          }
-          
-          /* Responsive Grid Tabs for Mobile (No hidden scrolling) */
-          .admin-sidebar .nav-links { 
-            display: grid !important; 
-            grid-template-columns: 1fr 1fr;
-            gap: 0.5rem; 
-            padding: 0 !important; 
-            width: 100%;
-          }
-          .admin-sidebar .nav-links > button { 
-            width: 100% !important; 
-            margin-bottom: 0 !important; 
-            padding: 0.6rem !important;
-            justify-content: center;
-            font-size: 0.8rem !important;
-            white-space: nowrap;
-          }
-          .admin-sidebar .workspace-title { display: none !important; }
-          .admin-sidebar .spotlight-btn { display: none !important; }
-          
-          /* Logout button adjusted for mobile */
-          .sidebar-bottom { padding: 0 !important; border-top: none !important; display: flex; justify-content: flex-end; }
-          .sidebar-bottom button { width: auto !important; padding: 0.5rem 1rem !important; font-size: 0.85rem !important; }
-          
-          /* Topbar Adjustments */
-          .admin-topbar { padding: 1rem !important; height: auto !important; flex-direction: column !important; align-items: flex-start !important; gap: 1rem; }
-          .admin-topbar > div { width: 100%; justify-content: space-between; }
-          
-          /* Bento Grid & Modal Adjustments */
-          .admin-bento-grid { display: flex !important; flex-direction: column !important; }
-          .bento-widget { grid-column: span 12 !important; }
-          
-          .report-overlay-content { width: 95% !important; max-height: 95vh !important; padding: 1.5rem !important; }
-          .report-overlay-header { flex-direction: column; align-items: flex-start; gap: 10px; }
-          .report-overlay-actions { width: 100%; display: flex; gap: 0.5rem; }
-          .report-overlay-actions button { flex: 1; min-width: calc(50% - 0.5rem); padding: 12px 10px !important; justify-content: center; font-size: 0.85rem !important; }
-          
-          .report-page-container { padding: 0.5rem !important; }
-          .a4-container { padding: 1rem !important; width: 100% !important; min-width: auto !important; border-radius: 8px !important; }
-        }
-      `}} />
+
 
       {/* SPOTLIGHT SEARCH OVERLAY MODAL */}
       <AnimatePresence>
