@@ -1,19 +1,37 @@
 import { NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/utils/supabaseServer';
-import { createClient } from '@/utils/supabase/server';
+import { verifyToken } from '@/utils/token';
 
-async function verifyAdmin() {
-  const supabase = await createClient();
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session || !session.user || !session.user.email) return false;
-  
-  const adminEmail = process.env.ADMIN_EMAIL || 'mohamedfazilpasha156@gmail.com';
-  return session.user.email.toLowerCase() === adminEmail.toLowerCase();
+async function verifyAdmin(request) {
+  try {
+    const authHeader = request.headers.get('authorization');
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      console.log('verifyAdmin failed: Missing or invalid auth header', authHeader);
+      return false;
+    }
+    
+    const token = authHeader.split(' ')[1];
+    const email = verifyToken(token);
+    if (!email) {
+      console.log('verifyAdmin failed: verifyToken returned null for token', token);
+      return false;
+    }
+
+    const adminEmail = process.env.ADMIN_EMAIL || 'mohamedfazilpasha156@gmail.com';
+    const isValid = email.toLowerCase() === adminEmail.toLowerCase();
+    if (!isValid) {
+      console.log('verifyAdmin failed: email mismatch', email, adminEmail);
+    }
+    return isValid;
+  } catch (error) {
+    console.error('verifyAdmin exception:', error);
+    return false;
+  }
 }
 
 export async function GET(request) {
   try {
-    const isAdmin = await verifyAdmin();
+    const isAdmin = await verifyAdmin(request);
     if (!isAdmin) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -22,7 +40,7 @@ export async function GET(request) {
 
     const [resReports, resUsers] = await Promise.all([
       supabase.from('reports').select('*').order('created_at', { ascending: false }),
-      supabase.from('profiles').select('*')
+      supabase.from('users').select('*')
     ]);
 
     if (resReports.error) throw resReports.error;
@@ -40,7 +58,7 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
-    const isAdmin = await verifyAdmin();
+    const isAdmin = await verifyAdmin(request);
     if (!isAdmin) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -50,17 +68,17 @@ export async function POST(request) {
 
     if (action === 'suspend') {
       // 1. Get user by email to find ID
-      const { data: profile } = await supabase.from('profiles').select('id, is_suspended').eq('email', email).single();
-      if (!profile) return NextResponse.json({ error: 'User not found in profiles' }, { status: 404 });
+      const { data: profile } = await supabase.from('users').select('id, is_suspended').eq('email', email).single();
+      if (!profile) return NextResponse.json({ error: 'User not found in users table' }, { status: 404 });
       
       // 2. Suspend via Admin Auth API
       const banDuration = isSuspended ? '876000h' : 'none';
       const { error: authError } = await supabase.auth.admin.updateUserById(profile.id, { ban_duration: banDuration });
       if (authError) console.error('Auth ban warning:', authError); // Continue even if this fails, to update profile
 
-      // 3. Update profiles table
+      // 3. Update users table
       const { error } = await supabase
-        .from('profiles')
+        .from('users')
         .update({ is_suspended: isSuspended })
         .eq('email', email);
       

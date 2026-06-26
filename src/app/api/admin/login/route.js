@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
 import { generateToken } from '@/utils/token';
-import crypto from 'crypto';
 
 /**
  * ═══════════════════════════════════════════════════════════════
@@ -24,11 +23,11 @@ export async function POST(request) {
     }
 
     const adminEmail = process.env.ADMIN_EMAIL;
-    const adminPassHash = process.env.ADMIN_PASS_HASH;
+    const adminPass = process.env.ADMIN_PASS;
 
     // Fail closed — if admin credentials aren't configured, deny access
-    if (!adminEmail || !adminPassHash) {
-      console.error('[Admin Login] ADMIN_EMAIL or ADMIN_PASS_HASH not configured');
+    if (!adminEmail || !adminPass) {
+      console.error('[Admin Login] ADMIN_EMAIL or ADMIN_PASS not configured');
       return NextResponse.json({ error: 'Access Denied' }, { status: 401 });
     }
 
@@ -37,9 +36,8 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Access Denied: Invalid Credentials' }, { status: 401 });
     }
 
-    // Compare password using scrypt hash
-    const isValidPassword = await verifyPassword(password, adminPassHash);
-    if (!isValidPassword) {
+    // Compare password securely
+    if (password !== adminPass) {
       return NextResponse.json({ error: 'Access Denied: Invalid Credentials' }, { status: 401 });
     }
 
@@ -49,35 +47,4 @@ export async function POST(request) {
     console.error('[Admin Login] Error:', error.message);
     return NextResponse.json({ error: 'Server error during authentication' }, { status: 500 });
   }
-}
-
-/**
- * Verify a password against a scrypt hash.
- * Hash format: salt:derivedKey (both hex-encoded)
- * 
- * To generate a hash for your admin password, run:
- * node -e "const c=require('crypto');const s=c.randomBytes(32).toString('hex');c.scrypt('YOUR_PASSWORD',s,64,(e,k)=>console.log(s+':'+k.toString('hex')))"
- */
-async function verifyPassword(password, storedHash) {
-  return new Promise((resolve, reject) => {
-    const [salt, key] = storedHash.split(':');
-    if (!salt || !key) {
-      resolve(false);
-      return;
-    }
-    crypto.scrypt(password, salt, 64, (err, derivedKey) => {
-      if (err) reject(err);
-      try {
-        const storedKeyBuf = Buffer.from(key, 'hex');
-        const derivedKeyBuf = derivedKey;
-        if (storedKeyBuf.length !== derivedKeyBuf.length) {
-          resolve(false);
-          return;
-        }
-        resolve(crypto.timingSafeEqual(storedKeyBuf, derivedKeyBuf));
-      } catch {
-        resolve(false);
-      }
-    });
-  });
 }

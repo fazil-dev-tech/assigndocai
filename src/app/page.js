@@ -19,7 +19,7 @@ import QuestionWizard from '../components/wizard/QuestionWizard';
 import GenerationTerminal from '../components/wizard/shared/GenerationTerminal';
 import TemplateGallery from '../components/templates/TemplateGallery';
 import DashboardView from '../components/dashboard/DashboardView';
-import PreviewView from '../components/preview/PreviewView';
+
 import DocumentEditor from '../components/editor/DocumentEditor';
 import ModeHeader from '../components/landing/ModeHeader';
 import TopicRelatedDocumentFlow from '../components/wizard/TopicRelatedDocumentFlow';
@@ -149,7 +149,7 @@ export default function Home() {
         body: JSON.stringify({
           title: form.title || 'Untitled Document',
           subject: form.subject || 'General',
-          htmlContent: JSON.stringify(repData.answers || []),
+          htmlContent: JSON.stringify((repData.answers || []).map((a, idx) => idx === 0 ? { ...a, wizardMode } : a)),
           wordCount: repData.answers?.reduce((sum, a) => sum + String(a.answerHTML || '').replace(/<[^>]+>/g, '').split(/\s+/).length, 0) || 0
         })
       });
@@ -197,6 +197,7 @@ export default function Home() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisResult, setAnalysisResult] = useState(null);
   const [isOptimizing, setIsOptimizing] = useState(false);
+  const [showScannerModal, setShowScannerModal] = useState(false);
 
   useEffect(() => {
     setIsMounted(true);
@@ -660,8 +661,23 @@ For example, for "operating systems memory paging", title might be "Memory Pagin
                 diagramHtml = `<div style="text-align:center;margin:1rem 0"><img src="${imgSrc}" alt="Diagram" style="max-width:400px;width:100%;border:1px solid #ccc;border-radius:4px"/><p style="font-style:italic;font-size:10pt;color:#666">Fig: Illustration for ${q.text.substring(0, 40)}</p></div>`;
               }
             }
+            let finalHtml = rawHTML + diagramHtml;
+            try {
+              appendLog(`  🔍 Verifying & structuring layout...`);
+              const vRes = await fetchSecure('/api/copilot/verify', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ draftHtml: finalHtml, topic: q.text, subject: form.subject })
+              });
+              if (vRes.ok) {
+                const vData = await vRes.json();
+                if (vData.verifiedHtml) finalHtml = vData.verifiedHtml;
+              }
+            } catch (err) {
+              console.warn("AI Verification failed, continuing with draft", err);
+            }
 
-            answers.push({ ...q, num: j + 1, answerHTML: rawHTML + diagramHtml, wizardMode: 'question_paper' });
+            answers.push({ ...q, num: j + 1, answerHTML: finalHtml, wizardMode: 'question_paper' });
           }
         } else {
           // mode is professional_report or project_assignment
@@ -1489,7 +1505,23 @@ YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_
           }
         }
 
-        answers.push({ unit: q.unit, num: seqNum, text: q.text, answerHTML: answerText + diagramHtml, wizardMode: wizardMode });
+        let finalHtml = answerText + diagramHtml;
+        try {
+          setGenLogs(l => [...l, { text: `🔍 Verifying and formatting layout for ${qStr}...`, status: 'active' }]);
+          const vRes = await fetchSecure('/api/copilot/verify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ draftHtml: finalHtml, topic: q.text, subject: form.subject })
+          });
+          if (vRes.ok) {
+            const vData = await vRes.json();
+            if (vData.verifiedHtml) finalHtml = vData.verifiedHtml;
+          }
+        } catch (err) {
+          console.warn("AI Verification failed, continuing with draft", err);
+        }
+
+        answers.push({ unit: q.unit, num: seqNum, text: q.text, answerHTML: finalHtml, wizardMode: wizardMode });
         setGenProgress(10 + Math.round(((i + 1) / total) * 80));
         setGenLogs(l => { const c = [...l]; const idx = c.findLastIndex(x => x.text.startsWith(`✨ ${qStr}`)); if (idx >= 0) c[idx] = { text: `✅ ${qStr} complete (${answerText.length} chars)`, status: 'done' }; return c; });
       }
@@ -1513,7 +1545,7 @@ YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_
             userId: finalUserId,
             title: form.title,
             subject: finalSubject,
-            htmlContent: JSON.stringify(answers),
+            htmlContent: JSON.stringify(answers.map((a, idx) => idx === 0 ? { ...a, wizardMode } : a)),
             wordCount: wordCount
           })
         });
@@ -1549,7 +1581,7 @@ YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_
   const exportPdf = async (returnBlob = false) => {
     if (!returnBlob) toast('Generating PDF...', 'info');
     try {
-      const el = document.getElementById('report-preview-content');
+      const el = document.getElementById('export-content');
 
       // Clone element and strip the screen-only preview header and footer
       const clone = el.cloneNode(true);
@@ -1557,6 +1589,10 @@ YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_
       if (screenHeader) screenHeader.remove();
       const screenFooter = clone.querySelector('.report-footer');
       if (screenFooter) screenFooter.remove();
+
+      // Read live editor settings from the DOM for WYSIWYG fidelity
+      const liveLineSpacing = el?.style?.lineHeight || '1.5';
+      const liveFontFamily = el?.style?.fontFamily || form.fontFamily || 'Times New Roman';
 
       const payload = {
         htmlContent: clone.outerHTML,
@@ -1568,7 +1604,9 @@ YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_
         footerLeft: form.footerLeft,
         footerRight: form.footerRight,
         docConfig: docConfig,
-        wizardMode: wizardMode
+        wizardMode: wizardMode,
+        lineSpacing: liveLineSpacing,
+        fontFamily: liveFontFamily
       };
 
       const res = await fetchSecure('/api/export/pdf', {
@@ -1592,17 +1630,28 @@ YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_
       toast('PDF generation failed: ' + e.message, 'error');
       if (returnBlob) throw e;
     } finally {
-      const el = document.getElementById('report-preview-content');
+      const el = document.getElementById('export-content');
       if (el) el.classList.remove('pdf-export-mode');
-      if (!returnBlob) setShowScannerModal(false);
+      setShowScannerModal(false);
     }
   };
 
   /* ── EXPORT: DOCX ── */
-  const exportDocx = async () => {
+  const exportDocx = async (liveAnswers = null) => {
     toast('Generating Word document...', 'info');
     try {
-      const res = await fetchSecure('/api/export/docx', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reportData: { ...form, wizardMode }, answers: report?.answers || [] }) });
+      // Read live editor settings from the DOM for WYSIWYG fidelity
+      const el = document.getElementById('export-content');
+      const liveLineSpacing = el?.style?.lineHeight || '1.5';
+      const livePadding = el?.style?.padding || '25.4mm';
+      // Infer margins key from padding
+      let marginsKey = 'normal';
+      if (livePadding.includes('12.7')) marginsKey = 'narrow';
+      else if (livePadding.includes('50.8')) marginsKey = 'wide';
+
+      const answersToExport = liveAnswers || report?.answers || [];
+
+      const res = await fetchSecure('/api/export/docx', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reportData: { ...form, wizardMode }, answers: answersToExport, lineSpacing: liveLineSpacing, margins: marginsKey }) });
       if (!res.ok) throw new Error('Server error');
       const blob = await res.blob();
       saveAs(blob, `Report_${(form.subject || 'Assignment').replace(/\s+/g, '_')}.docx`);
@@ -1758,9 +1807,7 @@ YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_
         scripts = { "dev": "vite", "build": "vite build", "preview": "vite preview" };
         zip.file('index.html', `<!DOCTYPE html>\n<html>\n<head>\n  <title>${title}</title>\n</head>\n<body>\n  <div id="root"></div>\n  <script type="module" src="/src/main.jsx"></script>\n</body>\n</html>\n`);
         zip.file('src/main.jsx', `import React from 'react';\nimport ReactDOM from 'react-dom/client';\nimport App from './App.jsx';\n\nReactDOM.createRoot(document.getElementById('root')).render(\n  <React.StrictMode>\n    <App />\n  </React.StrictMode>,\n);\n`);
-        zip.file('src/App.jsx', `import React from 'react';\import DashboardView from '../components/dashboard/DashboardView';
-nexport default function App() {\import PreviewView from '../components/preview/PreviewView';
-n  return (\n    <div style={{ textAlign: 'center', marginTop: '50px' }}>\n      <h1>Welcome to ${title}</h1>\n      <p>React + Vite project starter</p>\n    </div>\n  );\n}\n`);
+        zip.file('src/App.jsx', `import React from 'react';\nexport default function App() {\n  return (\n    <div style={{ textAlign: 'center', marginTop: '50px' }}>\n      <h1>Welcome to ${title}</h1>\n      <p>React + Vite project starter</p>\n    </div>\n  );\n}\n`);
       }
 
       if (!stackStr.includes('python') && !stackStr.includes('fastapi')) {
@@ -1913,7 +1960,7 @@ Return ONLY a valid JSON object:
   useEffect(() => {
     const handler = (e) => {
       if (e.key === 'Escape') {
-        if (view === 'preview') setView('dashboard');
+        if (view === 'editor') setView('dashboard');
         else if (view === 'wizard' && wizStep > 0) setWizStep(s => s - 1);
         else if (view === 'wizard') setView('dashboard');
       }
@@ -2024,6 +2071,7 @@ Return ONLY a valid JSON object:
                       setView={setView}
                       setReport={setReport}
                       setForm={setForm}
+                      setWizardMode={setWizardMode}
                       toast={toast}
                       signOut={async () => {
                         await fetchSecure('/api/auth/verify-otp', { method: 'POST', body: JSON.stringify({ email: user.email, otp: '000000', action: 'logout' }) });
@@ -2133,43 +2181,19 @@ Return ONLY a valid JSON object:
                       onBack={() => setView('dashboard')}
                       onDownloadPdf={() => handleDownload('pdf')}
                       onDownloadDocx={() => handleDownload('docx')}
+                      onPrintPreview={() => exportPdf(true)}
                       onSendEmail={sendEmail}
                       emailTo={emailTo}
                       setEmailTo={setEmailTo}
                       emailSending={emailSending}
+                      onAnalyzeQuality={handleAIAnalysis}
+                      onOptimize={handleAIAutoOptimize}
+                      isOptimizing={isOptimizing}
                     />
                   </motion.div>
                 )}
 
-                {view === 'preview' && report && (
-                  <PreviewView
-                    view={view}
-                    report={report}
-                    user={user}
-                    form={form}
-                    setForm={setForm}
-                    setReport={setReport}
-                    layoutDensity={layoutDensity}
-                    setLayoutDensity={setLayoutDensity}
-                    emailTo={emailTo}
-                    setEmailTo={setEmailTo}
-                    emailSending={emailSending}
-                    sendEmail={sendEmail}
-                    isEditing={isEditing}
-                    setIsEditing={setIsEditing}
-                    handleRerollSingle={handleRerollSingle}
-                    showUnits={showUnits}
-                    showQNums={showQNums}
-                    wizardMode={wizardMode}
-                    DOMPurify={DOMPurify}
-                    setView={setView}
-                    handleDownload={handleDownload}
-                    handleAIAnalysis={handleAIAnalysis}
-                    downloadProjectBoilerplate={downloadProjectBoilerplate}
-                    toast={toast}
-                    handleFormatText={handleFormatText}
-                  />
-                )}{view === 'batch-wizard' && (
+                {view === 'batch-wizard' && (
                   <motion.div className="page active" key={view} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ duration: 0.5, ease: "easeOut" }} style={{ display: 'flex', flexDirection: 'column' }}>
                     <div className="stepper">
                       <div className="stepper-line"><div className="stepper-progress" style={{ width: `${(batchStep / 4) * 100}%` }} /></div>
@@ -2523,6 +2547,17 @@ Return ONLY a valid JSON object:
                   </div>
 
                   <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
+                    <style>{`
+                      @keyframes bg-gradient-x {
+                        0%, 100% { background-position: 0% 50%; }
+                        50% { background-position: 100% 50%; }
+                      }
+                      @keyframes pulse-glow-btn {
+                        0% { box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.7); }
+                        70% { box-shadow: 0 0 0 10px rgba(139, 92, 246, 0); }
+                        100% { box-shadow: 0 0 0 0 rgba(139, 92, 246, 0); }
+                      }
+                    `}</style>
                     <button
                       onClick={() => setShowAnalyzer(false)}
                       style={{ background: 'rgba(255,255,255,0.05)', color: '#fff', border: '1px solid rgba(255,255,255,0.1)', padding: '0.6rem 1.5rem', borderRadius: '100px', cursor: 'pointer' }}
@@ -2532,7 +2567,21 @@ Return ONLY a valid JSON object:
                     <button
                       onClick={handleAIAutoOptimize}
                       disabled={isOptimizing}
-                      style={{ background: 'linear-gradient(135deg, #8b5cf6, #ec4899)', color: '#fff', border: 'none', padding: '0.6rem 1.8rem', borderRadius: '100px', cursor: 'pointer', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '0.5rem' }}
+                      style={{ 
+                        background: 'linear-gradient(270deg, #8b5cf6, #ec4899, #8b5cf6, #3b82f6)', 
+                        backgroundSize: '300% 300%',
+                        color: '#fff', 
+                        border: 'none', 
+                        padding: '0.6rem 1.8rem', 
+                        borderRadius: '100px', 
+                        cursor: isOptimizing ? 'not-allowed' : 'pointer', 
+                        fontWeight: 'bold', 
+                        display: 'flex', 
+                        alignItems: 'center', 
+                        gap: '0.5rem',
+                        animation: isOptimizing ? 'bg-gradient-x 2s ease infinite, pulse-glow-btn 2s infinite' : 'none',
+                        transition: 'all 0.3s ease'
+                      }}
                     >
                       {isOptimizing ? (
                         <>

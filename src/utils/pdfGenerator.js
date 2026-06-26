@@ -2,7 +2,7 @@ import puppeteer from 'puppeteer-core';
 import chromium from '@sparticuz/chromium';
 
 export async function generatePdfBuffer(parsedData) {
-  let { htmlContent, subject, dept, inst, headerLeft, headerRight, footerLeft, footerRight, fontFamily, docConfig, wizardMode } = parsedData;
+  let { htmlContent, subject, dept, inst, headerLeft, headerRight, footerLeft, footerRight, fontFamily, docConfig, wizardMode, lineSpacing } = parsedData;
 
   // Server-side safety cleanup: strip any AI envelope tags or confidence headers
   if (htmlContent) {
@@ -67,22 +67,34 @@ export async function generatePdfBuffer(parsedData) {
       <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
       <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;700&family=Architects+Daughter&family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
       <style>
-        @page { margin: 0; }
+        @page { 
+          size: A4; 
+          margin: ${mt}mm ${mr}mm ${mb}mm ${ml}mm; 
+        }
         body { 
           margin: 0; 
-          padding: ${mt}mm ${mr}mm ${mb}mm ${ml}mm;
+          padding: 0;
           font-family: ${fontStack};
-          line-height: 1.25;
-          margin-top: 0;
-          margin-bottom: 6px;
+          line-height: ${lineSpacing || '1.25'};
           font-size: ${fs}pt;
+        }
+        #export-content {
+          padding: 0 !important;
+          margin: 0 !important;
+          box-shadow: none !important;
+          background: transparent !important;
         }
         
         ul, ol { margin-bottom: 6px; padding-left: 20px; }
         
         img, svg, canvas { max-width: 65%; height: auto; display: block; margin: 15px auto; border-radius: 4px; }
-        pre { font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 9.5pt; background-color: #f8fafc; padding: 12px; border: 1px solid #e2e8f0; border-left: 4px solid ${accentColor}; max-width: 100%; overflow: auto; margin: 10px auto; }
+        pre { font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 9.5pt; background-color: #f8fafc; padding: 12px; border: 1px solid #e2e8f0; border-left: 4px solid ${accentColor}; max-width: 100%; overflow: auto; margin: 10px auto; word-wrap: break-word; white-space: pre-wrap; }
         
+        /* Table Styling */
+        table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+        th, td { border: 1px solid #cbd5e1; padding: 8px 12px; text-align: left; }
+        th { background-color: #f1f5f9; font-weight: bold; color: #0f172a; }
+
         strong, b { font-weight: bold; }
 
         /* Strict Pagination Rules */
@@ -93,14 +105,30 @@ export async function generatePdfBuffer(parsedData) {
           break-inside: avoid;
         }
 
+        /* Paragraphs immediately after headings should not break away */
+        h1 + p, h2 + p, h3 + p, h4 + p, h5 + p, h6 + p {
+          page-break-before: avoid;
+          break-before: avoid;
+        }
+
         p, li {
-          orphans: 3;
-          widows: 3;
+          orphans: 4;
+          widows: 4;
         }
 
         table, tr, img, figure, pre, .diagram-block, .answer-block, .figure-with-caption, .avoid-break {
           page-break-inside: avoid;
           break-inside: avoid;
+        }
+
+        /* Table header repetition on multi-page tables */
+        thead { display: table-header-group; }
+        tfoot { display: table-footer-group; }
+
+        /* Figures stay with their captions */
+        figure {
+          break-inside: avoid;
+          page-break-inside: avoid;
         }
 
         /* Table Formatting */
@@ -143,10 +171,7 @@ export async function generatePdfBuffer(parsedData) {
           padding: 0;
         }
 
-        @page {
-          size: A4;
-          margin: ${mt}mm ${mr}mm ${mb}mm ${ml}mm;
-        }
+
       </style>
     </head>
     <body>
@@ -164,10 +189,10 @@ export async function generatePdfBuffer(parsedData) {
       console.warn("Puppeteer networkidle2 timed out, proceeding with PDF generation anyway...");
     }
 
-    const hLeft = headerLeft || 'Academic year - 2025-26';
-    const hRight = headerRight || subject;
-    const fLeft = footerLeft || `Dept of ${dept || 'Computer Science'}, ${inst || 'University'}`;
-    const fRight = footerRight || `Page <span class="pageNumber"></span>`;
+    const hLeft = (headerLeft || 'Academic year - 2025-26').replace(/\[page\]/gi, '<span class="pageNumber"></span>');
+    const hRight = (headerRight || subject || '').replace(/\[page\]/gi, '<span class="pageNumber"></span>');
+    const fLeft = (footerLeft || `Dept of ${dept || 'Computer Science'}, ${inst || 'University'}`).replace(/\[page\]/gi, '<span class="pageNumber"></span>');
+    const fRight = (footerRight || `Page <span class="pageNumber"></span>`).replace(/\[page\]/gi, '<span class="pageNumber"></span>');
 
     const headerTemplate = `
       <div style="width: 100%; font-size: 11pt; font-family: ${fontStack}; padding: 8mm ${mr}mm 5px ${ml}mm; display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1.5px solid ${accentColor}; box-sizing: border-box;">

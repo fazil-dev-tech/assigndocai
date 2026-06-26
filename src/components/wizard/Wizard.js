@@ -102,11 +102,28 @@ REQUIREMENTS:
           }
         }
 
+        let finalHtml = response + imageHtml;
+
+        // VERIFICATION STEP: AI Monitored Separately
+        try {
+          const verifyRes = await fetchSecure('/api/copilot/verify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ draftHtml: finalHtml, topic: q.text, subject: formData.subject })
+          }, 1);
+          const verifyData = await verifyRes.json();
+          if (verifyData.verifiedHtml) {
+            finalHtml = verifyData.verifiedHtml;
+          }
+        } catch (e) {
+          console.error("AI Verification failed in wizard, falling back to draft:", e);
+        }
+
         generatedAnswers.push({
           unit: q.unit,
           num: q.num,
           text: q.text,
-          answerHTML: response + imageHtml
+          answerHTML: finalHtml
         });
       }
 

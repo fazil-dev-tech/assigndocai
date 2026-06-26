@@ -95,7 +95,7 @@ export async function POST(request) {
       secure: true,
       auth: {
         user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS?.replace(/["\s]/g, '') // remove quotes AND spaces
+        pass: process.env.SMTP_PASS?.replace(/["']/g, '') // remove quotes, allow spaces which are valid in app passwords
       }
     });
 

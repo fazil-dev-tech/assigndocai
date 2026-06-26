@@ -1,19 +1,26 @@
 import { NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/utils/supabaseServer';
-import { createClient } from '@/utils/supabase/server';
+import { verifyToken } from '@/utils/token';
 
-async function verifyAdmin() {
-  const supabase = await createClient();
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session || !session.user || !session.user.email) return false;
-  
-  const adminEmail = process.env.ADMIN_EMAIL || 'mohamedfazilpasha156@gmail.com';
-  return session.user.email.toLowerCase() === adminEmail.toLowerCase();
+async function verifyAdmin(request) {
+  try {
+    const authHeader = request.headers.get('authorization');
+    if (!authHeader || !authHeader.startsWith('Bearer ')) return false;
+    
+    const token = authHeader.split(' ')[1];
+    const email = verifyToken(token);
+    if (!email) return false;
+
+    const adminEmail = process.env.ADMIN_EMAIL || 'mohamedfazilpasha156@gmail.com';
+    return email.toLowerCase() === adminEmail.toLowerCase();
+  } catch {
+    return false;
+  }
 }
 
 export async function DELETE(request) {
   try {
-    const isAdmin = await verifyAdmin();
+    const isAdmin = await verifyAdmin(request);
     if (!isAdmin) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -41,7 +48,7 @@ export async function DELETE(request) {
 
 export async function PATCH(request) {
   try {
-    const isAdmin = await verifyAdmin();
+    const isAdmin = await verifyAdmin(request);
     if (!isAdmin) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }

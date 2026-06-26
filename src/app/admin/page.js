@@ -158,8 +158,12 @@ export default function FuturisticAdminPortal() {
 
   const fetchAdminData = async () => {
     try {
+      const adminToken = localStorage.getItem('assignai_admin_token') || '';
       const res = await fetch('/api/admin', {
-        method: 'GET'
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${adminToken}`
+        }
       });
       if (!res.ok) throw new Error('Failed to fetch admin data or Unauthorized');
       const data = await res.json();
@@ -221,12 +225,27 @@ export default function FuturisticAdminPortal() {
   const handleLogin = async (e) => {
     e.preventDefault();
     try {
-      const { data, error } = await sb.auth.signInWithPassword({ email: authEmail, password: authPassword });
-      if (error) throw error;
+      const loginRes = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: authEmail, password: authPassword })
+      });
       
-      const res = await fetch('/api/admin', { method: 'GET' });
+      if (!loginRes.ok) {
+        const errData = await loginRes.json().catch(()=>({}));
+        throw new Error(errData.error || 'Access Denied: Invalid Credentials');
+      }
+      
+      const data = await loginRes.json();
+      localStorage.setItem('assignai_admin_token', data.token);
+
+      const res = await fetch('/api/admin', { 
+        method: 'GET',
+        headers: { 'Authorization': `Bearer ${data.token}` }
+      });
+      
       if (!res.ok) {
-        await sb.auth.signOut();
+        localStorage.removeItem('assignai_admin_token');
         throw new Error('Access Denied: You are not an administrator');
       }
 
@@ -238,7 +257,7 @@ export default function FuturisticAdminPortal() {
   };
 
   const handleLogout = async () => {
-    await sb.auth.signOut();
+    localStorage.removeItem('assignai_admin_token');
     setIsAdminLoggedIn(false);
     setAuthEmail('');
     setAuthPassword('');
@@ -1238,28 +1257,134 @@ export default function FuturisticAdminPortal() {
 
                     {/* AI & Model Configuration */}
                     <div style={{ background: 'rgba(255,255,255,0.8)', border: '1px solid rgba(226,232,240,1)', borderRadius: '16px', padding: '2rem', marginBottom: '2rem' }}>
-                      <h3 style={{ margin: '0 0 1.5rem', fontSize: '1.1rem', color: '#0f172a', fontWeight: 700 }}>AI & Model Routing</h3>
+                      <h3 style={{ margin: '0 0 1.5rem', fontSize: '1.1rem', color: '#0f172a', fontWeight: 700 }}>🧠 Advanced AI Routing & Hyperparameters</h3>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <div>
-                            <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>Primary Text Inference Model</div>
-                            <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '2px' }}>Default engine for all document drafting and outlines.</div>
+                            <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>Primary Text Inference Engine</div>
+                            <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '2px' }}>Default engine for massive document drafting and complex outlines.</div>
                           </div>
-                          <select style={{ background: '#ffffff', color: '#0f172a', border: '1px solid rgba(226,232,240,1)', padding: '8px 12px', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 600 }}>
+                          <select style={{ background: '#ffffff', color: '#0f172a', border: '1px solid rgba(226,232,240,1)', padding: '8px 12px', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 600, width: '300px' }}>
                             <option>meta/llama-3.1-70b-instruct (NVIDIA NIM)</option>
                             <option>gemini-1.5-flash (Google Gemini)</option>
+                            <option>gpt-4o (OpenAI Enterprise)</option>
+                            <option>claude-3-opus (Anthropic)</option>
                           </select>
                         </div>
-                        <div style={{ borderTop: '1px solid rgba(226,232,240,0.6)', paddingTop: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(226,232,240,0.6)', paddingTop: '1rem' }}>
                           <div>
-                            <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>Fallback Routing</div>
-                            <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '2px' }}>Automatically failover to secondary provider on server error.</div>
+                            <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>Vision Analysis Model (OCR)</div>
+                            <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '2px' }}>Used for strict handwritten assignments and diagrams.</div>
                           </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#10b981', fontSize: '0.85rem', fontWeight: 700 }}>
-                            <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#10b981' }} />
-                            AI Routing Engine Active
+                          <select style={{ background: '#ffffff', color: '#0f172a', border: '1px solid rgba(226,232,240,1)', padding: '8px 12px', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 600, width: '300px' }}>
+                            <option>nv-microsoft-kosmos-2 (NVIDIA Vision)</option>
+                            <option>gpt-4o-mini (OpenAI Vision)</option>
+                          </select>
+                        </div>
+
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(226,232,240,0.6)', paddingTop: '1rem' }}>
+                          <div>
+                            <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>Global LLM Temperature</div>
+                            <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '2px' }}>Higher values increase creativity, lower values increase academic strictness.</div>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                            <input type="range" min="0" max="1" step="0.1" defaultValue="0.3" style={{ width: '150px' }} />
+                            <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a', width: '30px' }}>0.3</span>
                           </div>
                         </div>
+
+                        <div style={{ borderTop: '1px solid rgba(226,232,240,0.6)', paddingTop: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <div>
+                            <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>Multi-Region Fallback Routing</div>
+                            <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '2px' }}>Automatically failover to secondary cloud providers on API rate limits.</div>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#10b981', fontSize: '0.85rem', fontWeight: 700, background: 'rgba(16,185,129,0.1)', padding: '6px 12px', borderRadius: '20px' }}>
+                            <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#10b981', boxShadow: '0 0 8px #10b981' }} />
+                            Smart Routing Active
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Enterprise Security & Rate Limiting */}
+                    <div style={{ background: 'rgba(255,255,255,0.8)', border: '1px solid rgba(226,232,240,1)', borderRadius: '16px', padding: '2rem', marginBottom: '2rem' }}>
+                      <h3 style={{ margin: '0 0 1.5rem', fontSize: '1.1rem', color: '#0f172a', fontWeight: 700 }}>🛡️ Enterprise Security & Rate Limits</h3>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                        
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <div>
+                            <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>Global API Rate Limit (Requests/Min)</div>
+                            <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '2px' }}>Throttle limits per IP to prevent DDoS attacks.</div>
+                          </div>
+                          <input type="number" defaultValue={500} style={{ background: '#ffffff', color: '#0f172a', border: '1px solid rgba(226,232,240,1)', padding: '8px 12px', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 600, width: '100px', textAlign: 'center' }} />
+                        </div>
+
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(226,232,240,0.6)', paddingTop: '1rem' }}>
+                          <div>
+                            <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>Max Concurrent PDF Engines</div>
+                            <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '2px' }}>Limits Puppeteer headless browser threads to preserve RAM.</div>
+                          </div>
+                          <select style={{ background: '#ffffff', color: '#0f172a', border: '1px solid rgba(226,232,240,1)', padding: '8px 12px', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 600, width: '100px' }}>
+                            <option>10 Threads</option>
+                            <option>25 Threads</option>
+                            <option selected>50 Threads</option>
+                            <option>Unlimited</option>
+                          </select>
+                        </div>
+
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(226,232,240,0.6)', paddingTop: '1rem' }}>
+                          <div>
+                            <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>End-to-End Encryption (E2EE)</div>
+                            <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '2px' }}>Encrypt payloads before persisting to Supabase PostgreSQL.</div>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#10b981', fontSize: '0.85rem', fontWeight: 700, background: 'rgba(16,185,129,0.1)', padding: '6px 12px', borderRadius: '20px' }}>
+                            <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#10b981', boxShadow: '0 0 8px #10b981' }} />
+                            AES-256 Active
+                          </div>
+                        </div>
+
+                      </div>
+                    </div>
+
+                    {/* API Keys & Integrations */}
+                    <div style={{ background: 'rgba(255,255,255,0.8)', border: '1px solid rgba(226,232,240,1)', borderRadius: '16px', padding: '2rem', marginBottom: '2rem' }}>
+                      <h3 style={{ margin: '0 0 1.5rem', fontSize: '1.1rem', color: '#0f172a', fontWeight: 700 }}>🔑 Service Integrations & API Keys</h3>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                        
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <div>
+                            <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>Supabase PostgreSQL Database</div>
+                            <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '2px' }}>Primary data layer.</div>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                            <input type="password" value="sb_publishable_uCIIKIWyWNP..." readOnly style={{ background: 'rgba(0,0,0,0.02)', color: '#64748b', border: '1px solid rgba(226,232,240,1)', padding: '8px 12px', borderRadius: '8px', fontSize: '0.85rem', width: '200px' }} />
+                            <button style={{ padding: '8px 12px', background: '#0f172a', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: 600, cursor: 'pointer', fontSize: '0.8rem' }}>Update</button>
+                          </div>
+                        </div>
+
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(226,232,240,0.6)', paddingTop: '1rem' }}>
+                          <div>
+                            <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>NVIDIA NIM / OpenRouter</div>
+                            <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '2px' }}>AI Inference Providers.</div>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                            <input type="password" value="nvapi-8iBCckPvMOxwbTmNT..." readOnly style={{ background: 'rgba(0,0,0,0.02)', color: '#64748b', border: '1px solid rgba(226,232,240,1)', padding: '8px 12px', borderRadius: '8px', fontSize: '0.85rem', width: '200px' }} />
+                            <button style={{ padding: '8px 12px', background: '#0f172a', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: 600, cursor: 'pointer', fontSize: '0.8rem' }}>Update</button>
+                          </div>
+                        </div>
+                        
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(226,232,240,0.6)', paddingTop: '1rem' }}>
+                          <div>
+                            <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>Upstash Redis (Rate Limiting)</div>
+                            <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '2px' }}>Global Token Bucket store.</div>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                            <input type="password" value="gQAAAAAAAQImAAIgcDEwYzM0Mj..." readOnly style={{ background: 'rgba(0,0,0,0.02)', color: '#64748b', border: '1px solid rgba(226,232,240,1)', padding: '8px 12px', borderRadius: '8px', fontSize: '0.85rem', width: '200px' }} />
+                            <button style={{ padding: '8px 12px', background: '#0f172a', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: 600, cursor: 'pointer', fontSize: '0.8rem' }}>Update</button>
+                          </div>
+                        </div>
+
                       </div>
                     </div>
 

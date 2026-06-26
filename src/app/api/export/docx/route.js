@@ -23,7 +23,9 @@ const docxSchema = z.object({
     footerRight: z.string().optional(),
     fontFamily: z.string().optional()
   }).passthrough().catch({}),
-  answers: z.array(z.any()).optional().default([])
+  answers: z.array(z.any()).optional().default([]),
+  lineSpacing: z.string().optional(),
+  margins: z.string().optional()
 });
 
 /* ── Convert HTML string to an array of docx Paragraph objects ── */
@@ -66,6 +68,9 @@ async function htmlToDocxParagraphs(html, fontFamily) {
     if (tag === 'strong' || tag === 'b') format.bold = true;
     if (tag === 'em' || tag === 'i') format.italics = true;
     if (tag === 'u') format.underline = {};
+    if (tag === 's' || tag === 'del' || tag === 'strike') format.strike = true;
+    if (tag === 'sup') format.superScript = true;
+    if (tag === 'sub') format.subScript = true;
 
     if (tag === 'br') {
       runs.push(new TextRun({ break: 1 }));
@@ -204,6 +209,11 @@ async function htmlToDocxParagraphs(html, fontFamily) {
           spacing: { before: 100, after: 100 },
           indent: { left: 360 }
         }));
+      } else if (tag === 'figcaption') {
+        const text = node.text?.trim() || '';
+        if (text) paragraphs.push(new Paragraph({ children: [new TextRun({ text, size: 20, font: font, color: '666666', italics: true })], alignment: AlignmentType.CENTER, spacing: { after: 120 }, widowControl: true }));
+      } else if (tag === 'figure') {
+        await processNodes(node.childNodes);
       } else if (tag === 'div' || tag === 'section' || tag === 'article' || tag === 'span' || tag === 'center') {
         await processNodes(node.childNodes);
       } else if (tag === 'strong' || tag === 'b' || tag === 'em' || tag === 'i') {
@@ -237,8 +247,15 @@ export async function POST(request) {
       return NextResponse.json({ error: "Invalid request payload", details: parsed.error.issues }, { status: 400 });
     }
 
-    const { reportData, answers } = parsed.data;
+    const { reportData, answers, lineSpacing: reqLineSpacing, margins: reqMargins } = parsed.data;
     const wizardMode = reportData.wizardMode || 'professional_report';
+
+    // Compute DOCX margins from the incoming margins string
+    const marginMap = { narrow: 720, normal: 1440, wide: 2880 };
+    const docxMargin = marginMap[reqMargins] || 1440;
+
+    // Compute DOCX line spacing from the incoming lineSpacing (e.g. '1.5' → 360)
+    const docxLineSpacing = Math.round(parseFloat(reqLineSpacing || '1') * 240);
     const accentColorHex = wizardMode === 'project_assignment' 
         ? '10b981' 
         : (wizardMode === 'question_paper' ? '1d4ed8' : '8B0000');
@@ -262,6 +279,9 @@ export async function POST(request) {
         default: {
           document: {
             run: { font: font },
+            paragraph: {
+              spacing: { line: docxLineSpacing, before: 0, after: 120 },
+            }
           },
         },
         paragraphStyles: [
@@ -306,7 +326,7 @@ export async function POST(request) {
       sections: [
         {
           properties: {
-            page: { margin: { top: 1440, right: 1440, bottom: 1440, left: 1440 } },
+            page: { margin: { top: docxMargin, right: docxMargin, bottom: docxMargin, left: docxMargin } },
           },
           headers: {
             default: new Header({

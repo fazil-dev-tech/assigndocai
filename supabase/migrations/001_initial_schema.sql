@@ -1,93 +1,64 @@
 -- Initial Schema for AssignAI Enterprise
--- Handles Users, Usage Tracking, and Report Storage
+-- Handles Users, OTPs, and Report Storage matching the custom JWT Auth flow.
 
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
 -- ==========================================
--- 1. PROFILES TABLE
+-- 1. USERS TABLE
 -- ==========================================
-CREATE TABLE IF NOT EXISTS public.profiles (
-    id UUID REFERENCES auth.users ON DELETE CASCADE PRIMARY KEY,
+CREATE TABLE IF NOT EXISTS public.users (
+    id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
     email TEXT UNIQUE NOT NULL,
-    full_name TEXT,
+    name TEXT,
     plan_type TEXT DEFAULT 'FREE' CHECK (plan_type IN ('FREE', 'PRO', 'ENTERPRISE')),
     created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
 );
 
 -- ==========================================
--- 2. USAGE LEDGER TABLE
+-- 2. OTPS TABLE
 -- ==========================================
-CREATE TABLE IF NOT EXISTS public.usage_ledger (
+CREATE TABLE IF NOT EXISTS public.otps (
     id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
-    user_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
-    report_id UUID, -- Can be null if failed
-    engine_used TEXT NOT NULL,
-    word_count INTEGER DEFAULT 0,
-    metadata JSONB DEFAULT '{}'::jsonb,
+    email TEXT NOT NULL,
+    code TEXT NOT NULL,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
 );
 
--- Index for fast queries on usage limits
-CREATE INDEX IF NOT EXISTS idx_usage_ledger_user_date ON public.usage_ledger(user_id, created_at);
+-- Index for fast OTP lookup by email
+CREATE INDEX IF NOT EXISTS idx_otps_email ON public.otps(email);
 
 -- ==========================================
 -- 3. SAVED REPORTS TABLE
 -- ==========================================
 CREATE TABLE IF NOT EXISTS public.reports (
     id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
-    user_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
-    title TEXT NOT NULL,
+    user_id TEXT NOT NULL, -- This is the user's email string in the current API
+    assignment_title TEXT NOT NULL,
     subject TEXT,
-    wizard_mode TEXT NOT NULL,
     html_content TEXT,
-    report_data JSONB NOT NULL,
+    word_count INTEGER DEFAULT 0,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
 );
+
+-- Index for fast report lookups by user email
+CREATE INDEX IF NOT EXISTS idx_reports_user_id ON public.reports(user_id);
 
 -- ==========================================
 -- 4. ROW LEVEL SECURITY (RLS)
 -- ==========================================
 
 -- Enable RLS
-ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.usage_ledger ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.otps ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.reports ENABLE ROW LEVEL SECURITY;
 
--- Profiles: Users can read and update their own profile
-CREATE POLICY "Users can view own profile" 
-    ON public.profiles FOR SELECT 
-    USING (auth.uid() = id);
+-- Note: In the current custom JWT architecture, API routes interact with Supabase using the 
+-- Service Role Key (bypassing RLS) because the browser client (fetchSecure) handles the JWT verification. 
+-- However, we provide secure default policies to prevent unauthorized anonymous access if the Anon key is exposed.
 
-CREATE POLICY "Users can update own profile" 
-    ON public.profiles FOR UPDATE 
-    USING (auth.uid() = id);
-
--- Usage Ledger: Users can view their own usage, only server can insert
-CREATE POLICY "Users can view own usage" 
-    ON public.usage_ledger FOR SELECT 
-    USING (auth.uid() = user_id);
-
--- Reports: Users have full CRUD on their own reports
-CREATE POLICY "Users can manage own reports" 
-    ON public.reports FOR ALL 
-    USING (auth.uid() = user_id);
-
--- ==========================================
--- 5. TRIGGERS
--- ==========================================
-
--- Auto-create profile on signup
-CREATE OR REPLACE FUNCTION public.handle_new_user() 
-RETURNS TRIGGER AS $$
-BEGIN
-  INSERT INTO public.profiles (id, email, full_name)
-  VALUES (new.id, new.email, new.raw_user_meta_data->>'full_name');
-  RETURN new;
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
-
-CREATE OR REPLACE TRIGGER on_auth_user_created
-  AFTER INSERT ON auth.users
-  FOR EACH ROW EXECUTE PROCEDURE public.handle_new_user();
+CREATE POLICY "Deny all public access to users" ON public.users FOR ALL USING (false);
+CREATE POLICY "Deny all public access to otps" ON public.otps FOR ALL USING (false);
+CREATE POLICY "Deny all public access to reports" ON public.reports FOR ALL USING (false);

@@ -11,6 +11,7 @@ export default function DashboardView({
   setView, 
   setReport, 
   setForm, 
+  setWizardMode,
   signOut,
   startWizard
 }) {
@@ -163,7 +164,11 @@ export default function DashboardView({
                 }
                 setReport({ answers: parsedHTML });
                 setForm({ title: rep.title, subject: rep.subject, headerLeft: `Ref: ${String(rep.id).substring(0, 8)}`, headerRight: rep.title });
-                setView('preview');
+                
+                const loadedMode = parsedHTML[0]?.wizardMode || 'professional_report';
+                if (setWizardMode) setWizardMode(loadedMode);
+                
+                setView('editor');
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
