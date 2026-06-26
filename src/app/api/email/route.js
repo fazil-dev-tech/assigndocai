@@ -38,7 +38,7 @@ const emailSchema = z.object({
 
 export async function POST(request) {
   try {
-    const user = requireAuth(request);
+    const user = await requireAuth(request);
     
     try {
       const ip = request.headers.get('x-forwarded-for') || 'anonymous';

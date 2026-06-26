@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireAuth, AuthError } from '@/utils/authMiddleware';
-import { askServerAI } from '@/utils/aiServer';
+import { generateTextStream, generateText } from '@/services/ai/providerRouter';
 import { z } from 'zod';
 import rateLimit from '@/utils/rateLimit';
 
@@ -17,7 +17,7 @@ const BatchAnswerSchema = z.object({
 
 export async function POST(request) {
   try {
-    const user = requireAuth(request);
+    const user = await requireAuth(request);
     await rateLimit(user.id);
 
     const body = await request.json();
@@ -69,8 +69,21 @@ Requirements:
 5. DO NOT use markdown. DO NOT output \`\`\`html. Output ONLY the raw HTML string.`;
     }
 
-    const currentRaw = await askServerAI(prompt);
-    const cleanedRaw = String(currentRaw).replace(/```html/gi, '').replace(/```/g, '').trim();
+    const streamResp = await generateTextStream(prompt, { maxTokens: 4000, temperature: 0.7 });
+
+    if (streamResp.stream) {
+      return new Response(streamResp.stream, {
+        headers: {
+          'Content-Type': 'text/event-stream',
+          'Cache-Control': 'no-cache',
+          'Connection': 'keep-alive'
+        }
+      });
+    }
+
+    // Fallback if streaming failed
+    const nonStreamResp = await generateText(prompt, { maxTokens: 4000 });
+    const cleanedRaw = String(nonStreamResp.text || '').replace(/```html/gi, '').replace(/```/g, '').trim();
 
     if (cleanedRaw.length <= 50) {
       throw new Error("Answer generated was too short.");

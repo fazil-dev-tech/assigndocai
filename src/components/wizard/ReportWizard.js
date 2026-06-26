@@ -287,7 +287,7 @@ Format: [{"unit": "Sub-topic name", "text": "Detailed description of the sub-top
           transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
         >
           {step === 1 && (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '2rem' }}>
               {/* ULTRA THINK MAGIC FILL */}
               <motion.div 
                 whileHover={{ scale: 1.01 }}
@@ -300,7 +300,7 @@ Format: [{"unit": "Sub-topic name", "text": "Detailed description of the sub-top
                 </label>
                 <p style={{ fontSize: '0.9rem', color: '#94a3b8', marginBottom: '1rem', marginTop: '0.4rem', maxWidth: '80%' }}>Enter a rough idea, and our elite AI will instantly expand it into a fully professional academic profile.</p>
                 
-                <div style={{ display: 'flex', gap: '1rem' }}>
+                <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
                   <input 
                     className="form-control" 
                     placeholder="e.g., The Impact of Quantum Computing on Modern Cryptography..." 

@@ -3,7 +3,7 @@
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence, useMotionValue, useTransform, useSpring } from 'framer-motion';
-import { createClient } from '@supabase/supabase-js';
+import { createClient } from '@/utils/supabase/client';
 import dynamic from 'next/dynamic';
 import { 
   AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer,
@@ -20,7 +20,7 @@ import { saveAs } from 'file-saver';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
-const sb = supabaseUrl ? createClient(supabaseUrl, supabaseAnonKey) : null;
+const sb = createClient(supabaseUrl, supabaseAnonKey);
 
 // ─── 3D TILT CARD COMPONENT ───
 const AdminScene3D = dynamic(() => import('@/components/admin/AdminScene3D'), { ssr: false });
@@ -107,6 +107,11 @@ export default function FuturisticAdminPortal() {
   // View Arrangement State
   const [reportViewArrangement, setReportViewArrangement] = useState('list'); // 'list' or 'grid'
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [confirmModal, setConfirmModal] = useState({ isOpen: false, title: '', message: '', action: null });
+
+  const requestConfirm = (title, message, action) => {
+    setConfirmModal({ isOpen: true, title, message, action });
+  };
 
   // Removed mock sysHealth. Replaced with real analytics below.
 
@@ -117,17 +122,19 @@ export default function FuturisticAdminPortal() {
   };
 
   useEffect(() => {
-    const storedAdmin = localStorage.getItem('assignai_admin_logged_in');
-    const lastActive = localStorage.getItem('assignai_admin_last_active');
-    if (storedAdmin === 'true' && lastActive) {
-      if (Date.now() - parseInt(lastActive) > 30 * 60 * 1000) {
-        setTimeout(() => toast('Session expired due to inactivity', 'error'), 0);
-        localStorage.removeItem('assignai_admin_logged_in');
-      } else {
-        setTimeout(() => setIsAdminLoggedIn(true), 0);
+    const initAdmin = async () => {
+      try {
+        const { data: { session } } = await sb.auth.getSession();
+        if (session) {
+          setIsAdminLoggedIn(true);
+        }
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setIsLoading(false);
       }
-    }
-    setTimeout(() => setIsLoading(false), 0);
+    };
+    initAdmin();
 
     const handleInteraction = () => localStorage.setItem('assignai_admin_last_active', Date.now().toString());
     window.addEventListener('mousemove', handleInteraction);
@@ -150,13 +157,11 @@ export default function FuturisticAdminPortal() {
   }, []);
 
   const fetchAdminData = async () => {
-    const adminToken = localStorage.getItem('assignai_admin_token') || '';
     try {
       const res = await fetch('/api/admin', {
-        method: 'GET',
-        headers: { 'Authorization': `Bearer ${adminToken}` }
+        method: 'GET'
       });
-      if (!res.ok) throw new Error('Failed to fetch admin data');
+      if (!res.ok) throw new Error('Failed to fetch admin data or Unauthorized');
       const data = await res.json();
       if (data.reports) {
         setSavedReports(data.reports);
@@ -194,7 +199,21 @@ export default function FuturisticAdminPortal() {
       const interval = setInterval(() => {
         measurePing();
       }, 5000);
-      return () => clearInterval(interval);
+
+      // REALTIME DB SUBSCRIPTIONS
+      const channel = sb.channel('admin-realtime')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => {
+          fetchAdminData();
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'reports' }, () => {
+          fetchAdminData();
+        })
+        .subscribe();
+
+      return () => {
+        clearInterval(interval);
+        sb.removeChannel(channel);
+      };
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAdminLoggedIn]);
@@ -202,19 +221,15 @@ export default function FuturisticAdminPortal() {
   const handleLogin = async (e) => {
     e.preventDefault();
     try {
-      const res = await fetch('/api/admin/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: authEmail, password: authPassword })
-      });
+      const { data, error } = await sb.auth.signInWithPassword({ email: authEmail, password: authPassword });
+      if (error) throw error;
+      
+      const res = await fetch('/api/admin', { method: 'GET' });
       if (!res.ok) {
-        const errData = await res.json();
-        throw new Error(errData.error || 'Invalid Credentials');
+        await sb.auth.signOut();
+        throw new Error('Access Denied: You are not an administrator');
       }
-      const data = await res.json();
-      localStorage.setItem('assignai_admin_logged_in', 'true');
-      localStorage.setItem('assignai_admin_token', data.token);
-      localStorage.setItem('assignai_admin_last_active', Date.now().toString());
+
       setIsAdminLoggedIn(true);
       toast('Admin Authenticated Securely', 'success');
     } catch (err) {
@@ -222,21 +237,20 @@ export default function FuturisticAdminPortal() {
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await sb.auth.signOut();
     setIsAdminLoggedIn(false);
-    localStorage.removeItem('assignai_admin_logged_in');
-    localStorage.removeItem('assignai_admin_token');
-    localStorage.removeItem('assignai_admin_last_active');
     setAuthEmail('');
     setAuthPassword('');
     toast('Session Terminated Securely', 'success');
   };
 
   const impersonateUser = (user) => {
-    if (!confirm(`Launch frontend application impersonating ${user.email}?`)) return;
-    localStorage.setItem('assignai_user', JSON.stringify({ email: user.email, name: user.name, id: user.email }));
-    localStorage.setItem('assignai_user_login_time', Date.now().toString());
-    window.location.href = '/';
+    requestConfirm('Impersonate User', `Launch frontend application impersonating ${user.email}?`, () => {
+      localStorage.setItem('assignai_user', JSON.stringify({ email: user.email, name: user.name, id: user.email }));
+      localStorage.setItem('assignai_user_login_time', Date.now().toString());
+      window.location.href = '/';
+    });
   };
 
   const suspendUser = async (email, currentStatus) => {
@@ -262,8 +276,7 @@ export default function FuturisticAdminPortal() {
     }
   };
 
-  const deleteUser = async (email) => {
-    if (!confirm(`Are you absolutely sure you want to permanently delete user ${email}? This cannot be undone.`)) return;
+  const executeDeleteUser = async (email) => {
     const adminToken = localStorage.getItem('assignai_admin_token') || '';
     try {
       const res = await fetch('/api/admin', {
@@ -283,8 +296,11 @@ export default function FuturisticAdminPortal() {
     }
   };
 
-  const deleteReport = async (id) => {
-    if (!confirm(`Delete this report from the database?`)) return;
+  const deleteUser = (email) => {
+    requestConfirm('Delete User', `Are you absolutely sure you want to permanently delete user ${email}? This cannot be undone.`, () => executeDeleteUser(email));
+  };
+
+  const executeDeleteReport = async (id) => {
     const adminToken = localStorage.getItem('assignai_admin_token') || '';
     try {
       const res = await fetch('/api/admin', {
@@ -302,6 +318,10 @@ export default function FuturisticAdminPortal() {
     } catch (err) {
       toast(err.message, 'error');
     }
+  };
+
+  const deleteReport = (id) => {
+    requestConfirm('Delete Report', `Delete this report from the database?`, () => executeDeleteReport(id));
   };
 
 
@@ -352,7 +372,7 @@ export default function FuturisticAdminPortal() {
   const usersData = (() => {
     const userMap = {};
     dbUsers.forEach(u => {
-      userMap[u.email] = { name: u.name, email: u.email, reports: 0, totalWords: 0, lastActive: u.created_at, is_suspended: u.is_suspended, createdAt: u.created_at };
+      userMap[u.email] = { name: u.full_name || u.name || 'Unknown', email: u.email, reports: 0, totalWords: 0, lastActive: u.updated_at || u.created_at, is_suspended: u.is_suspended || false, createdAt: u.created_at };
     });
     savedReports.forEach(r => {
       const email = r.user_id;
@@ -800,8 +820,8 @@ export default function FuturisticAdminPortal() {
                     </div>
                     
                     {reportViewArrangement === 'list' ? (
-                      <div className="glass-panel" style={{ borderRadius: '20px', overflow: 'hidden' }}>
-                        <table style={{ width: '100%', textAlign: 'left', borderCollapse: 'collapse' }}>
+                      <div className="table-container glass-panel" style={{ borderRadius: '20px', overflowX: 'auto', overflowY: 'hidden' }}>
+                        <table style={{ width: '100%', minWidth: '700px', textAlign: 'left', borderCollapse: 'collapse' }}>
                           <thead style={{ background: 'rgba(255,255,255,0.4)', borderBottom: '1px solid rgba(226,232,240,1)' }}>
                             <tr>
                               <th style={{ padding: '1.2rem 1.5rem', fontSize: '0.75rem', color: '#64748b', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '1px' }}>Identity</th>
@@ -1656,6 +1676,48 @@ export default function FuturisticAdminPortal() {
                     </div>
                   );
                 })()}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* CONFIRM MODAL */}
+      <AnimatePresence>
+        {confirmModal.isOpen && (
+          <motion.div 
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            style={{ position: 'fixed', inset: 0, zIndex: 99999, background: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          >
+            <motion.div 
+              initial={{ scale: 0.95, opacity: 0, y: 10 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ scale: 0.95, opacity: 0, y: 10 }}
+              style={{ background: '#ffffff', borderRadius: '24px', padding: '2.5rem', width: '90%', maxWidth: '400px', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', border: '1px solid rgba(226,232,240,1)' }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1.5rem' }}>
+                <div style={{ width: '64px', height: '64px', borderRadius: '50%', background: 'rgba(225,29,72,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <AlertCircle size={32} color="#e11d48" />
+                </div>
+              </div>
+              <h3 style={{ margin: '0 0 1rem', fontSize: '1.5rem', fontWeight: 800, color: '#0f172a', textAlign: 'center' }}>{confirmModal.title}</h3>
+              <p style={{ margin: '0 0 2rem', fontSize: '1rem', color: '#475569', textAlign: 'center', lineHeight: 1.6 }}>{confirmModal.message}</p>
+              <div style={{ display: 'flex', gap: '1rem' }}>
+                <button 
+                  onClick={() => setConfirmModal({ isOpen: false, title: '', message: '', action: null })}
+                  style={{ flex: 1, padding: '12px', background: '#f1f5f9', border: 'none', borderRadius: '12px', color: '#475569', fontWeight: 700, cursor: 'pointer', transition: 'background 0.2s' }}
+                  onMouseOver={e=>e.currentTarget.style.background='#e2e8f0'} onMouseOut={e=>e.currentTarget.style.background='#f1f5f9'}
+                >
+                  Cancel
+                </button>
+                <button 
+                  onClick={() => {
+                    if (confirmModal.action) confirmModal.action();
+                    setConfirmModal({ isOpen: false, title: '', message: '', action: null });
+                  }}
+                  style={{ flex: 1, padding: '12px', background: '#e11d48', border: 'none', borderRadius: '12px', color: '#ffffff', fontWeight: 700, cursor: 'pointer', transition: 'background 0.2s', boxShadow: '0 4px 12px rgba(225,29,72,0.3)' }}
+                  onMouseOver={e=>e.currentTarget.style.background='#be123c'} onMouseOut={e=>e.currentTarget.style.background='#e11d48'}
+                >
+                  Confirm
+                </button>
               </div>
             </motion.div>
           </motion.div>

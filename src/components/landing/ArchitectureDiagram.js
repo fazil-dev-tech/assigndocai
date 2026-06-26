@@ -1,7 +1,8 @@
+"use client";
+
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Monitor, Cpu, Database, Brain, FileText, Globe, Shield } from 'lucide-react';
-
+import { Monitor, Cpu, Database, Brain, FileText, Globe, Lock } from 'lucide-react';
 
 const meshGeometries = {
   orbital: [ // Client Layer - Classic atom
@@ -68,14 +69,14 @@ const getHudDotStyle = (align) => {
 const ArchitectureDiagram = ({ isMobile }) => {
   const nodes = isMobile ? [
     { id: 'client', label: 'Client Layer', color: '#06b6d4', x: 20, y: 15, icon: Monitor, align: 'right', mesh: 'orbital' }, 
-    { id: 'gateway', label: 'API Gateway', color: '#a855f7', x: 80, y: 28, icon: Shield, align: 'left', mesh: 'shield' }, 
+    { id: 'gateway', label: 'API Gateway', color: '#a855f7', x: 80, y: 28, icon: Lock, align: 'left', mesh: 'shield' }, 
     { id: 'ai', label: 'AI Core', color: '#ec4899', x: 20, y: 45, icon: Brain, align: 'right', mesh: 'neural' }, 
     { id: 'db', label: 'Database', color: '#10b981', x: 80, y: 62, icon: Database, align: 'left', mesh: 'cylinder' }, 
     { id: 'render', label: 'Rendering', color: '#f97316', x: 20, y: 79, icon: Cpu, align: 'right', mesh: 'prism' }, 
     { id: 'cdn', label: 'Edge CDN', color: '#ef4444', x: 80, y: 92, icon: Globe, align: 'left', mesh: 'global' }, 
   ] : [
     { id: 'client', label: 'Client Layer', color: '#06b6d4', x: 10, y: 35, icon: Monitor, align: 'bottom', mesh: 'orbital' }, 
-    { id: 'gateway', label: 'API Gateway', color: '#a855f7', x: 26, y: 65, icon: Shield, align: 'top', mesh: 'shield' }, 
+    { id: 'gateway', label: 'API Gateway', color: '#a855f7', x: 26, y: 65, icon: Lock, align: 'top', mesh: 'shield' }, 
     { id: 'ai', label: 'AI Core', color: '#ec4899', x: 42, y: 25, icon: Brain, align: 'bottom', mesh: 'neural' }, 
     { id: 'db', label: 'Database', color: '#10b981', x: 58, y: 75, icon: Database, align: 'top', mesh: 'cylinder' }, 
     { id: 'render', label: 'Rendering', color: '#f97316', x: 74, y: 35, icon: Cpu, align: 'bottom', mesh: 'prism' }, 
@@ -310,10 +311,5 @@ const ArchitectureDiagram = ({ isMobile }) => {
     </div>
   );
 };
-
-// ═══════════════════════════════════════════════════════════
-//  🔮 MAIN LANDING PAGE
-// ═══════════════════════════════════════════════════════════
-
 
 export default ArchitectureDiagram;

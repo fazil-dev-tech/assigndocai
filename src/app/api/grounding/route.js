@@ -6,7 +6,7 @@ const limiter = rateLimit({ interval: 60000 });
 
 export async function POST(request) {
   try {
-    const user = requireAuth(request);
+    const user = await requireAuth(request);
     const ip = request.headers.get('x-forwarded-for') || '127.0.0.1';
     try { await limiter.check(NextResponse, 30, ip); } catch { return NextResponse.json({ error: 'Rate limit exceeded.' }, { status: 429 }); }
 

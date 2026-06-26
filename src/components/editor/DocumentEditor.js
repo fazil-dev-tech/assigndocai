@@ -94,7 +94,12 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
 
       {/* ─── LEFT PANEL: GLASSMORPHIC ACTIONS ─── */}
       <div className={`editor-sidebar ${showSidebar ? 'open' : ''}`}>
-        <button className="btn btn-secondary" onClick={onBack} style={{ marginBottom: '2rem', alignSelf: 'flex-start', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff' }}>← Back to Dashboard</button>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
+          <button className="btn btn-secondary" onClick={onBack} style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff' }}>← Back to Dashboard</button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#10b981', fontSize: '0.75rem', background: 'rgba(16,185,129,0.1)', padding: '4px 8px', borderRadius: '4px', border: '1px solid rgba(16,185,129,0.2)' }}>
+            <span style={{ width: '6px', height: '6px', background: '#10b981', borderRadius: '50%', boxShadow: '0 0 5px #10b981' }} /> Auto-Saved
+          </div>
+        </div>
         
         <h3 style={{ fontSize: '0.85rem', color: '#94a3b8', fontWeight: '800', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '1rem' }}>Export</h3>
         <button className="btn btn-primary" onClick={onDownloadPdf} style={{ marginBottom: '0.75rem', width: '100%', justifyContent: 'center', background: 'linear-gradient(135deg, #ef4444, #b91c1c)' }}>📕 Export as PDF</button>

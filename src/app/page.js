@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import dynamic from 'next/dynamic';
 import { fetchSecure } from '@/utils/fetchSecure';
-import { createClient } from '@supabase/supabase-js';
-import { Mail, Loader2, Download, Archive, Edit3, X, Check, Search, Filter, Cpu, Database, Eye } from 'lucide-react';
+import { createClient } from '@/utils/supabase/client';
+import { Mail, Loader2, Download, Archive, Edit3, X, Check, Search, Filter, Cpu, Database, Eye, FileText } from 'lucide-react';
 import JSZip from 'jszip';
 import { saveAs } from 'file-saver';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -23,7 +24,9 @@ import TopicRelatedDocumentFlow from '../components/wizard/TopicRelatedDocumentF
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
-const sb = supabaseUrl ? createClient(supabaseUrl, supabaseAnonKey) : null;
+console.log('RUNTIME SUPABASE URL:', supabaseUrl);
+console.log('RUNTIME SUPABASE KEY:', supabaseAnonKey ? 'EXISTS' : 'MISSING');
+const sb = createClient(supabaseUrl, supabaseAnonKey);
 
 import { askAI } from '../utils/aiClient';
 import { extractImageBase64 } from '../utils/fileParser';
@@ -102,36 +105,69 @@ export default function Home() {
   const [theme, setTheme] = useState('dark');
   const [toasts, setToasts] = useState([]);
   const [savedReports, setSavedReports] = useState([]);
+  const [isLoadingData, setIsLoadingData] = useState(true);
   const [stats, setStats] = useState({ reports: 0, words: 0, emails: 0 });
 
+  const loadReports = async () => {
+    setIsLoadingData(true);
+    try {
+      const res = await fetchSecure('/api/reports');
+      if (!res.ok) throw new Error('Failed to load reports');
+      const data = await res.json();
+      if (data.success && data.reports) {
+        setSavedReports(data.reports);
+      }
+    } catch (e) {
+      console.error('API load error', e);
+    } finally {
+      setIsLoadingData(false);
+    }
+  };
+
   useEffect(() => {
-    get('assignai-history').then(val => {
-      if (val && Array.isArray(val)) setSavedReports(val);
-    }).catch(e => console.error('IDB load error', e));
-  }, []);
+    if (user) {
+      loadReports();
+    } else {
+      setIsLoadingData(false);
+    }
+  }, [view, user]);
 
   const saveReportToDB = async (repData) => {
     try {
-      const current = await get('assignai-history') || [];
-      const newEntry = {
-        id: Date.now(),
-        title: form.title || 'Untitled Document',
-        subject: form.subject || 'General',
-        date: new Date().toISOString(),
-        report: repData
-      };
-      const updated = [newEntry, ...current].slice(0, 50); // Keep last 50
-      await set('assignai-history', updated);
-      setSavedReports(updated);
-      toast('Document auto-saved to local history', 'success');
+      const res = await fetchSecure('/api/reports', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: form.title || 'Untitled Document',
+          subject: form.subject || 'General',
+          htmlContent: JSON.stringify(repData.answers || []),
+          wordCount: repData.answers?.reduce((sum, a) => sum + String(a.answerHTML || '').replace(/<[^>]+>/g, '').split(/\s+/).length, 0) || 0
+        })
+      });
+      if (!res.ok) throw new Error('API save failed');
+      toast('Document auto-saved to cloud', 'success');
+      loadReports();
     } catch (e) {
-      console.error('Failed to save to IDB', e);
+      console.error('Failed to save to Cloud', e);
+      toast('Failed to auto-save document', 'error');
+    }
+  };
+
+  const deleteReport = async (id) => {
+    try {
+      const res = await fetchSecure(`/api/reports?id=${id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('API delete failed');
+      toast('Report deleted successfully', 'success');
+      loadReports();
+    } catch (e) {
+      console.error('Failed to delete', e);
+      toast('Failed to delete report', 'error');
     }
   };
 
   // Dynamic import for the 3D Transition Scene
   const TransitionScene = useMemo(() => {
-    return require('next/dynamic').default(() => import('../components/landing/Scene3D'), { ssr: false });
+    return dynamic(() => import('../components/landing/Scene3D'), { ssr: false });
   }, []);
 
   const [authEmail, setAuthEmail] = useState('');
@@ -184,65 +220,49 @@ export default function Home() {
   /* ── AUTH ── */
 
   useEffect(() => {
-    const savedUser = localStorage.getItem('assignai_user');
-    const loginTime = localStorage.getItem('assignai_user_login_time');
-
-    if (savedUser && loginTime) {
-      const isExpired = Date.now() - parseInt(loginTime, 10) > 60 * 60 * 1000; // 1 hour
-      if (isExpired) {
-        localStorage.removeItem('assignai_user');
-        localStorage.removeItem('assignai_user_login_time');
-        setUser(null);
-        setView('auth');
-        toast('Session expired. Please login again.', 'error');
-      } else {
-        setUser(JSON.parse(savedUser));
+    const checkUser = async () => {
+      const { data: { session } } = await sb.auth.getSession();
+      if (session?.user) {
+        setUser(session.user);
       }
-    } else if (savedUser) {
-      // Legacy user without login time
-      setUser(JSON.parse(savedUser));
-      localStorage.setItem('assignai_user_login_time', Date.now().toString());
-    }
-  }, [toast]);
-
-  // Periodic check for session expiration
-  useEffect(() => {
-    let interval;
-    if (user) {
-      interval = setInterval(() => {
-        const loginTime = localStorage.getItem('assignai_user_login_time');
-        if (loginTime) {
-          const isExpired = Date.now() - parseInt(loginTime, 10) > 60 * 60 * 1000;
-          if (isExpired) {
-            localStorage.removeItem('assignai_user');
-            localStorage.removeItem('assignai_user_login_time');
-            setUser(null);
+      
+      const { data: { subscription } } = sb.auth.onAuthStateChange((_event, currentSession) => {
+        if (currentSession?.user) {
+          setUser(currentSession.user);
+        } else {
+          setUser(null);
+          // Only force auth view if they were trying to access protected areas
+          if (view === 'dashboard' || view.startsWith('wizard')) {
             setView('auth');
             toast('Session expired. Please login again.', 'error');
           }
         }
-      }, 60000); // Check every minute
-    }
-    return () => clearInterval(interval);
-  }, [user, toast]);
+      });
+      return () => subscription?.unsubscribe();
+    };
+    checkUser();
+  }, [view, toast]);
 
   const requestOtp = async () => {
     if (!authEmail.includes('@')) { toast('Enter a valid email address', 'error'); return; }
     setIsAuthenticating(true);
     try {
-      const res = await fetchSecure('/api/auth/send-otp', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: authEmail, type: loginType })
+      const { error } = await sb.auth.signInWithOtp({
+        email: authEmail,
+        options: {
+          data: { full_name: authName }
+        }
       });
-      const data = await res.json();
-      if (res.ok) {
-        setOtpSent(true);
-        toast('OTP sent to your email!', 'success');
-      } else {
-        toast(data.error || 'Failed to send OTP', 'error');
-      }
+      
+      if (error) throw error;
+      setOtpSent(true);
+      toast('Magic link sent to your email! You can also enter the OTP.', 'success');
     } catch (e) {
-      toast('Network error', 'error');
+      if (e.message === 'Failed to fetch') {
+        toast('Rate limit exceeded or invalid email. Please check your email format or try again later.', 'error');
+      } else {
+        toast(e.message || 'Network error', 'error');
+      }
     }
     setIsAuthenticating(false);
   };
@@ -251,63 +271,61 @@ export default function Home() {
     if (authOtp.length !== 6) { toast('OTP must be 6 digits', 'error'); return; }
     setIsAuthenticating(true);
     try {
-      const res = await fetchSecure('/api/auth/verify-otp', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: authEmail, code: authOtp, type: loginType, name: authName })
+      const { data, error } = await sb.auth.verifyOtp({
+        email: authEmail,
+        token: authOtp,
+        type: 'email'
       });
-      const data = await res.json();
-      if (res.ok) {
+      
+      if (error) throw error;
+      
+      if (data.user) {
         setUser(data.user);
-        localStorage.setItem('assignai_user', JSON.stringify(data.user));
-        localStorage.setItem('assignai_user_login_time', Date.now().toString());
-
-        // Transition Animation
         setView('transition');
         toast('Logged in successfully!', 'success');
         setTimeout(() => setView('dashboard'), 2500);
-
-      } else {
-        toast(data.error || 'Invalid OTP', 'error');
       }
     } catch (e) {
-      toast('Network error', 'error');
+      toast(e.message || 'Invalid OTP', 'error');
     }
     setIsAuthenticating(false);
   };
 
-
-
-  const signOut = () => {
-    localStorage.removeItem('assignai_user');
-    localStorage.removeItem('assignai_user_login_time');
+  const signOut = async () => {
+    await sb.auth.signOut();
     setUser(null);
     setView('landing');
-    setOtpSent(false);
-    setAuthEmail('');
-    setAuthOtp('');
-    toast('Signed out.', 'success');
+    toast('Logged out successfully', 'success');
   };
 
   /* ── FETCH REAL STATS + REPORT HISTORY ── */
   useEffect(() => {
     if (!user?.id) return;
 
-    // Fetch reports from API
-    fetch(`/api/reports?email=${encodeURIComponent(user.email || user.id)}`, {
-      headers: { 'Authorization': `Bearer ${user.token || ''}` }
-    })
-      .then(res => res.json())
-      .then(data => {
-        if (Array.isArray(data)) {
-          setSavedReports(data);
-          setStats({
-            reports: data.length,
-            words: data.reduce((sum, r) => sum + (r.word_count || 0), 0),
-            emails: new Set(data.map(r => r.user_id)).size
-          });
-        }
-      })
-      .catch(console.error);
+    const fetchReports = async () => {
+      const { data, error } = await sb
+        .from('reports')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('Error fetching reports:', error);
+        return;
+      }
+
+      if (data) {
+        setSavedReports(data);
+        setStats({
+          reports: data.length,
+          words: data.reduce((sum, r) => sum + (r.report_data?.word_count || 0), 0),
+          emails: new Set(data.map(r => r.user_id)).size
+        });
+      }
+      setIsLoadingData(false);
+    };
+
+    fetchReports();
   }, [user, view]);
 
   /* ── WIZARD STATE ── */
@@ -498,17 +516,24 @@ For example, for "operating systems memory paging", title might be "Memory Pagin
 
     setIsBatchGenerating(true);
     setBatchStep(4);
-    setBatchLogs(["🚀 Starting Batch Generation..."]);
+    setBatchLogs(["🚀 Starting High-Concurrency Batch Generation..."]);
 
     const zip = new JSZip();
     let completed = 0;
+    
+    // Concurrency Limit (Process 3 students simultaneously to avoid 1-hour waits)
+    const CONCURRENCY = 3;
+    const appendLog = (msg) => setBatchLogs(l => [...l.slice(-15), msg]);
 
-    for (let i = 0; i < activeStudents.length; i++) {
-      const student = activeStudents[i];
-      setBatchLogs(l => [...l, `[${i + 1}/${activeStudents.length}] Generating for ${student.name}...`]);
+    for (let i = 0; i < activeStudents.length; i += CONCURRENCY) {
+      const chunk = activeStudents.slice(i, i + CONCURRENCY);
+      appendLog(`[Batch] Processing chunk ${Math.floor(i/CONCURRENCY)+1}/${Math.ceil(activeStudents.length/CONCURRENCY)}...`);
+      
+      await Promise.all(chunk.map(async (student) => {
+        appendLog(`⏳ Generating for ${student.name}...`);
 
-      try {
-        const answers = [];
+        try {
+          const answers = [];
 
         if (batchMode === 'question_paper') {
           for (let j = 0; j < extractedQuestions.length; j++) {
@@ -541,7 +566,7 @@ For example, for "operating systems memory paging", title might be "Memory Pagin
               } catch (e) {
                 attempts++;
                 if (attempts < 3) {
-                  setBatchLogs(l => [...l, `  ⚠️ Q${j + 1} failed. Retrying (${attempts}/3)...`]);
+                  appendLog(`  ⚠️ Q${j + 1} failed. Retrying (${attempts}/3)...`);
                   await new Promise(r => setTimeout(r, 2000));
                 }
               }
@@ -613,17 +638,45 @@ For example, for "operating systems memory paging", title might be "Memory Pagin
               });
 
               if (!res.ok) throw new Error('Failed batch generation api call');
-              const resData = await res.json();
-              if (resData.success && resData.data) {
-                rawHTML = resData.data;
+              
+              const contentType = res.headers.get('content-type');
+              if (contentType && contentType.includes('text/event-stream')) {
+                const reader = res.body.getReader();
+                const decoder = new TextDecoder();
+                let accumulatedText = '';
+                
+                while (true) {
+                  const { done, value } = await reader.read();
+                  if (done) break;
+                  const chunkStr = decoder.decode(value);
+                  const lines = chunkStr.split('\n');
+                  for (const line of lines) {
+                    const trimmed = line.trim();
+                    if (!trimmed || trimmed === 'data: [DONE]') continue;
+                    if (trimmed.startsWith('data: ')) {
+                      try {
+                        const json = JSON.parse(trimmed.slice(6));
+                        const content = json.choices?.[0]?.delta?.content || '';
+                        accumulatedText += content;
+                      } catch {}
+                    }
+                  }
+                }
+                rawHTML = accumulatedText;
                 success = true;
               } else {
-                throw new Error("Answer too short or invalid");
+                const resData = await res.json();
+                if (resData.success && resData.data) {
+                  rawHTML = resData.data;
+                  success = true;
+                } else {
+                  throw new Error("Answer too short or invalid");
+                }
               }
             } catch (e) {
               attempts++;
               if (attempts < 3) {
-                setBatchLogs(l => [...l, `  ⚠️ Document generation failed. Retrying (${attempts}/3)...`]);
+                appendLog(`  ⚠️ Document generation failed. Retrying (${attempts}/3)...`);
                 await new Promise(r => setTimeout(r, 2000));
               }
             }
@@ -639,7 +692,7 @@ For example, for "operating systems memory paging", title might be "Memory Pagin
           });
         }
 
-        setBatchLogs(l => [...l, `  - Compiling DOCX for ${student.name}...`]);
+        appendLog(`  - Compiling DOCX for ${student.name}...`);
         const docxResp = await fetchSecure('/api/export/docx', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -652,43 +705,45 @@ For example, for "operating systems memory paging", title might be "Memory Pagin
         if (!docxResp.ok) throw new Error("Failed to generate DOCX");
         const blob = await docxResp.blob();
 
-        zip.file(`${student.name.replace(/[^a-z0-9]/gi, '_')}_${form.subject.replace(/[^a-z0-9]/gi, '_')}.docx`, blob);
-
-        if (user) {
-          await fetchSecure('/api/reports', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${user.token || ''}`
-            },
-            body: JSON.stringify({
-              userId: user.email || user.id,
-              title: form.title,
-              subject: `${form.subject} | Student: ${student.name}`,
-              htmlContent: '[]',
-              wordCount: answers.reduce((sum, a) => sum + (a.answerHTML.split(' ').length), 0)
-            })
-          });
+        zip.file(`${student.roll}_${student.name.replace(/\s+/g, '_')}_Assignment.docx`, blob);
+        
+        appendLog(`  ✅ Finished ${student.name}`);
+        
+        if (user && form.saveToCloud) {
+          try {
+            await fetchSecure('/api/reports', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                course_name: form.subject || 'Unknown Course',
+                assignment_title: form.title || 'Untitled Report',
+                subject: `${form.subject} | Student: ${student.name}`,
+                word_count: answers.reduce((acc, a) => acc + (a.answerHTML?.length || 0) / 6, 0),
+                content: { answers, form, student }
+              })
+            });
+          } catch(err2) { console.error("Could not backup to cloud:", err2); }
         }
 
       } catch (err) {
-        setBatchLogs(l => [...l, `❌ Error generating for ${student.name}: ${err.message}`]);
+        appendLog(`❌ Error generating for ${student.name}: ${err.message}`);
       }
 
       completed++;
       setBatchProgress((completed / batchStudents.length) * 100);
+      }));
 
-      if (i < batchStudents.length - 1) {
-        setBatchLogs(l => [...l, `  - Cooling down AI (3s) before next student...`]);
-        await new Promise(r => setTimeout(r, 3000));
+      if (i + CONCURRENCY < activeStudents.length) {
+        appendLog(`  - Cooling down AI API (4s) before next chunk...`);
+        await new Promise(r => setTimeout(r, 4000));
       }
     }
 
-    setBatchLogs(l => [...l, `✅ Batch complete! Compiling ZIP...`]);
+    appendLog(`✅ Batch complete! Compiling ZIP...`);
     const zipBlob = await zip.generateAsync({ type: "blob" });
     setBatchZipBlob(zipBlob);
     setIsBatchGenerating(false);
-    setBatchLogs(l => [...l, `🎉 Ready to download!`]);
+    appendLog(`💾 Ready to download!`);
   };
 
   const parseQuestionsWithAI = async (rawText) => {
@@ -2117,14 +2172,32 @@ Return ONLY a valid JSON object:
 
                     {/* REAL Report History */}
                     <h3 style={{ marginBottom: '1rem' }}>Recent Reports</h3>
-                    {savedReports.length === 0 ? (
+                    {isLoadingData ? (
+                      <div className="report-grid">
+                        {[1, 2, 3].map(i => (
+                          <div key={i} className="liquid-glass-card stagger-enter report-item" style={{ height: '200px', animation: 'pulse-glow-ring 2s infinite' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1rem' }}>
+                              <div style={{ height: '22px', width: '30%', background: 'rgba(255,255,255,0.05)', borderRadius: '4px' }} />
+                              <div style={{ height: '22px', width: '25%', background: 'rgba(255,255,255,0.05)', borderRadius: '4px' }} />
+                            </div>
+                            <div style={{ height: '28px', width: '85%', background: 'rgba(255,255,255,0.05)', borderRadius: '4px', marginBottom: '0.75rem' }} />
+                            <div style={{ height: '16px', width: '40%', background: 'rgba(255,255,255,0.05)', borderRadius: '4px', marginBottom: '2rem' }} />
+                            <div style={{ height: '36px', width: '100%', background: 'rgba(255,255,255,0.03)', borderRadius: '8px' }} />
+                          </div>
+                        ))}
+                      </div>
+                    ) : savedReports.length === 0 ? (
                       <div className="liquid-glass-card stagger-enter" style={{ padding: '4rem 2rem', textAlign: 'center', background: 'linear-gradient(145deg, rgba(30,41,59,0.7) 0%, rgba(15,23,42,0.9) 100%)', border: '1px dashed rgba(139,92,246,0.3)' }}>
-                        <div style={{ fontSize: '4rem', marginBottom: '1rem', filter: 'drop-shadow(0 0 20px rgba(139,92,246,0.5))' }}>✨</div>
-                        <h3 style={{ color: '#f8fafc', marginBottom: '0.5rem' }}>Your Workspace is Empty</h3>
+                        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1.5rem' }}>
+                          <div style={{ padding: '1.5rem', background: 'rgba(236,72,153,0.1)', borderRadius: '50%', boxShadow: '0 0 30px rgba(236,72,153,0.2)' }}>
+                            <FileText size={48} color="#ec4899" />
+                          </div>
+                        </div>
+                        <h3 style={{ color: '#f8fafc', marginBottom: '0.5rem', fontSize: '1.5rem' }}>Your Workspace is Empty</h3>
                         <p style={{ color: '#94a3b8', fontSize: '1rem', maxWidth: '400px', margin: '0 auto 2rem auto', lineHeight: 1.6 }}>
-                          Unlock the power of AI to generate academic reports, assignments, or question papers instantly.
+                          No reports generated yet. Unlock the power of AI to generate your first professional assignment in seconds.
                         </p>
-                        <button className="btn btn-primary" onClick={() => setView('wizard')} style={{ fontSize: '1.1rem', padding: '0.8rem 2rem', background: 'linear-gradient(to right, #ec4899, #8b5cf6)', boxShadow: '0 4px 15px rgba(236,72,153,0.4)' }}>
+                        <button className="btn btn-primary" onClick={() => setView('wizard')} style={{ fontSize: '1.1rem', padding: '0.8rem 2.5rem', background: 'linear-gradient(to right, #ec4899, #8b5cf6)', boxShadow: '0 4px 15px rgba(236,72,153,0.4)', borderRadius: '30px' }}>
                           + Generate First Report
                         </button>
                       </div>
@@ -2151,31 +2224,44 @@ Return ONLY a valid JSON object:
                               <h4 style={{ marginTop: '0.5rem', marginBottom: '0.5rem', fontSize: '1.1rem' }}>{displayTitle}</h4>
                               <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>{displaySubject}</p>
                               <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '0.5rem' }}>{totalWords.toLocaleString()} words</div>
-                              <button className="btn btn-primary" style={{ marginTop: '1rem', width: '100%', padding: '0.5rem', fontSize: '0.85rem' }} onClick={(e) => {
-                                e.stopPropagation();
+                              <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem' }}>
+                                <button className="btn btn-primary" style={{ flex: 1, padding: '0.5rem', fontSize: '0.85rem' }} onClick={(e) => {
+                                  e.stopPropagation();
 
-                                // Safe fallback for corrupted IDB objects or legacy Supabase objects
-                                let dummyForm = { title: r.title || r.assignment_title || 'Untitled', subject: r.subject || 'General', students: [{ name: '', roll: '' }] };
-                                let savedAnswers = [];
+                                  // Safe fallback for corrupted IDB objects or legacy Supabase objects
+                                  let dummyForm = { title: r.title || r.assignment_title || 'Untitled', subject: r.subject || 'General', students: [{ name: '', roll: '' }] };
+                                  let savedAnswers = [];
 
-                                if (r.report && r.report.reportData) {
-                                  dummyForm = r.report.reportData;
-                                  savedAnswers = r.report.answers || [];
-                                } else if (r.html_content) {
-                                  try {
-                                    savedAnswers = JSON.parse(r.html_content);
-                                  } catch (err) {
-                                    savedAnswers = [{ text: '', answerHTML: r.html_content }];
+                                  if (r.report && r.report.reportData) {
+                                    dummyForm = r.report.reportData;
+                                    savedAnswers = r.report.answers || [];
+                                  } else if (r.html_content) {
+                                    try {
+                                      savedAnswers = JSON.parse(r.html_content);
+                                    } catch (err) {
+                                      savedAnswers = [{ text: '', answerHTML: r.html_content }];
+                                    }
                                   }
-                                }
 
-                                setForm(dummyForm);
-                                const loadedMode = dummyForm.wizardMode || savedAnswers[0]?.wizardMode || r.wizard_mode || 'professional_report';
-                                setWizardMode(loadedMode);
-                                setShowQNums(loadedMode === 'question_paper');
-                                setReport({ reportData: dummyForm, answers: savedAnswers });
-                                setView('editor');
-                              }}>👀 View Report</button>
+                                  setForm(dummyForm);
+                                  const loadedMode = dummyForm.wizardMode || savedAnswers[0]?.wizardMode || r.wizard_mode || 'professional_report';
+                                  setWizardMode(loadedMode);
+                                  setShowQNums(loadedMode === 'question_paper');
+                                  setReport({ reportData: dummyForm, answers: savedAnswers });
+                                  setView('editor');
+                                }}>👀 View Report</button>
+                                
+                                <button 
+                                  className="btn btn-secondary" 
+                                  style={{ padding: '0.5rem', fontSize: '0.85rem', background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', border: '1px solid rgba(239, 68, 68, 0.2)' }}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if(window.confirm('Delete this report forever?')) {
+                                      deleteReport(r.id);
+                                    }
+                                  }}
+                                >🗑️</button>
+                              </div>
                             </div>
                           );
                         })}

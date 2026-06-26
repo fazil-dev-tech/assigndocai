@@ -22,7 +22,7 @@ export async function POST(request) {
     const isGuideBot = prompt && prompt.includes('You are AssignAI GuideBot');
     
     if (!isGuideBot) {
-      const auth = requireAuth(request);
+      const auth = await requireAuth(request);
       email = auth.email;
     }
 

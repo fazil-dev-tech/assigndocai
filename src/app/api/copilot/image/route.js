@@ -8,7 +8,7 @@ const limiter = rateLimit({ interval: 60000 });
 export async function POST(req) {
   try {
     // Auth check (was missing)
-    const { email } = requireAuth(req);
+    const { email } = await requireAuth(req);
 
     const { prompt } = await req.json();
 

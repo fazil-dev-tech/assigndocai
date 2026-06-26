@@ -189,7 +189,7 @@ export default function LandingPage({ onStart, isLoggedIn }) {
             </Link>
           </div>
           <button onClick={onStart} className="landing-header-cta">
-            {isLoggedIn ? 'Dashboard →' : 'Get Started →'}
+            {isLoggedIn ? 'Dashboard →' : 'Generate Report Free →'}
           </button>
           {/* Mobile hamburger */}
           <button
@@ -218,7 +218,7 @@ export default function LandingPage({ onStart, isLoggedIn }) {
           onClick={() => { closeMobileNav(); onStart(); }}
           style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#c084fc' }}
         >
-          {isLoggedIn ? 'Dashboard →' : 'Get Started →'}
+          {isLoggedIn ? 'Dashboard →' : 'Generate Report Free →'}
         </button>
       </div>
 
@@ -289,7 +289,7 @@ export default function LandingPage({ onStart, isLoggedIn }) {
               transition={{ delay: 0.5, duration: 1 }}
               style={{
                 fontFamily: "'Inter', system-ui, sans-serif",
-                fontSize: 'clamp(2.8rem, 6.5vw, 6.5rem)', lineHeight: 1.05,
+                fontSize: 'clamp(2rem, 6.5vw, 6.5rem)', lineHeight: 1.05,
                 fontWeight: 800, letterSpacing: '-0.05em', marginBottom: '1.5rem',
                 textShadow: '0 10px 40px rgba(0,0,0,0.8), 0 2px 10px rgba(0,0,0,0.5)',
               }}
@@ -310,7 +310,7 @@ export default function LandingPage({ onStart, isLoggedIn }) {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.8, duration: 0.8 }}
               style={{
-                fontSize: 'clamp(1rem, 2.5vw, 1.25rem)', color: '#9ca3af', lineHeight: 1.7,
+                fontSize: 'clamp(0.9rem, 2.5vw, 1.25rem)', color: '#9ca3af', lineHeight: 1.7,
                 maxWidth: '600px', marginBottom: '3.5rem',
                 marginInline: 'auto', fontWeight: 400,
               }}
@@ -326,36 +326,28 @@ export default function LandingPage({ onStart, isLoggedIn }) {
               style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: '1rem', justifyContent: 'center' }}
             >
               <MagneticButton primary onClick={onStart} ariaLabel="Start building your report">
-                Start Building →
+                Generate Report Free →
               </MagneticButton>
               <MagneticButton primary={false} onClick={() => document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' })} ariaLabel="See how it works">
                 See How It Works ↓
               </MagneticButton>
             </motion.div>
 
-            {/* Trust Indicators */}
+            {/* University Trust Banner */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 1.5, duration: 1 }}
-              style={{ marginTop: '3rem', display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', justifyContent: 'center' }}
+              style={{ marginTop: '4rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1.2rem', width: '100%' }}
             >
-              <div style={{ display: 'flex' }}>
-                {['#a855f7', '#ec4899', '#3b82f6', '#10b981', '#f59e0b'].map((c, i) => (
-                  <div key={i} style={{
-                    width: '30px', height: '30px', borderRadius: '50%',
-                    background: `linear-gradient(135deg, ${c}, ${c}88)`,
-                    border: '2.5px solid #030106', marginLeft: i > 0 ? '-9px' : 0,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    color: '#fff', fontSize: '0.6rem', fontWeight: 700,
-                    boxShadow: `0 0 10px ${c}40`,
-                  }}>
-                    {['A', 'P', 'R', 'S', 'V'][i]}
-                  </div>
-                ))}
+              <div style={{ fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '2px', color: '#6b7280', fontWeight: 600 }}>
+                Trusted by Top Universities
               </div>
-              <div style={{ fontSize: '0.8rem', color: '#9ca3af' }}>
-                Trusted by <strong style={{ color: '#c084fc' }}>500+</strong> students from <strong style={{ color: '#c084fc' }}>IITs</strong>, <strong style={{ color: '#c084fc' }}>NITs</strong> & engineering colleges
+              <div style={{ display: 'flex', gap: isMobile ? '1.5rem' : '3rem', flexWrap: 'wrap', justifyContent: 'center', opacity: 0.6, filter: 'grayscale(100%)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, fontSize: '1.2rem' }}><BookOpen size={24}/> SIT VTU</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, fontSize: '1.2rem' }}><GraduationCap size={24}/> MIT</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, fontSize: '1.2rem' }}><Globe size={24}/> Stanford</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, fontSize: '1.2rem' }}><FileText size={24}/> Harvard</div>
               </div>
             </motion.div>
           </motion.div>

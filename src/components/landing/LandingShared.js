@@ -1,7 +1,8 @@
+"use client";
+
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, useInView, AnimatePresence, useTransform, useMotionValue } from 'framer-motion';
 import { CheckCircle2, Plus } from 'lucide-react';
-
 
 // ── FLOATING SPARKLE PARTICLES (Pure CSS — zero JS re-renders) ──
 export const SPARKLE_DATA = [

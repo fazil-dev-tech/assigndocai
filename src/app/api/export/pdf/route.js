@@ -33,7 +33,7 @@ const pdfSchema = z.object({
 
 export async function POST(request) {
   try {
-    const user = requireAuth(request);
+    const user = await requireAuth(request);
     try {
       const ip = request.headers.get('x-forwarded-for') || 'anonymous';
       await limiter.check(NextResponse, 100, ip); // HIGH limit: 100 exports per minute

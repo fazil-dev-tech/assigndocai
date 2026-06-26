@@ -5,7 +5,7 @@ import { requireAuth, AuthError } from '@/utils/authMiddleware';
 export async function POST(req) {
   try {
     // Auth check (was missing)
-    const { email } = requireAuth(req);
+    const { email } = await requireAuth(req);
 
     const { title, subject, intent } = await req.json();
 
