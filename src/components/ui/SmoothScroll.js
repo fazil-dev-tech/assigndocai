@@ -23,6 +23,7 @@ export default function SmoothScroll() {
         lenis.resize();
       });
       resizeObserver.observe(document.body);
+      resizeObserver.observe(document.documentElement);
     }
 
     function raf(time) {

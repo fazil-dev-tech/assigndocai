@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { fetchSecure } from '@/utils/fetchSecure';
+import AILoadingOverlay from './shared/AILoadingOverlay';
 
 export default function QuestionWizard({ form, setForm, onComplete, onBack, askAI, toast }) {
   const [step, setStep] = useState(1);
@@ -70,6 +71,7 @@ export default function QuestionWizard({ form, setForm, onComplete, onBack, askA
         console.error('Error parsing saved form', e);
       }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Save state to localStorage on form changes

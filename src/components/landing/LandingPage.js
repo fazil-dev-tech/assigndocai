@@ -1,8 +1,11 @@
 "use client";
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { motion, useInView, AnimatePresence, useScroll, useTransform } from 'framer-motion';
+import { motion, useInView, AnimatePresence, useScroll, useTransform, useMotionValue } from 'framer-motion';
 import dynamic from 'next/dynamic';
-import { Cpu, FileText, Zap, BarChart3, Mail, Download, BookOpen, Code2, GraduationCap, ChevronDown, ArrowRight, Sparkles, Shield, Clock, Layers, Brain, CheckCircle2, Plus, Minus } from 'lucide-react';
+import { Cpu, FileText, Zap, BarChart3, Mail, Download, BookOpen, Code2, GraduationCap, ChevronDown, ArrowRight, Sparkles, Shield, Clock, Layers, Brain, CheckCircle2, Plus, Minus, Monitor, Database, Globe } from 'lucide-react';
+import { FloatingSparkles, MagneticButton, AnimatedCounter, NeuralPattern, FeatureCard, RevealHeading, SectionLabel, PipelineStep, TestimonialCard, FaqItem, UseCaseCard } from './LandingShared';
+import ArchitectureDiagram from './ArchitectureDiagram';
+import { features, stats, pipeline, testimonials, useCases, faqs, universities } from '../../constants/landingData';
 
 const Scene3D = dynamic(() => import('./Scene3D'), {
   ssr: false,
@@ -68,558 +71,8 @@ const checkWebGLSupport = () => {
 //  🔮 LIQUID CRYSTAL PREMIUM COMPONENTS
 // ═══════════════════════════════════════════════════════════
 
-// ── FLOATING SPARKLE PARTICLES (Pure CSS — zero JS re-renders) ──
-const SPARKLE_DATA = [
-  { left: '15%', top: '20%', size: 3, delay: '0s', dur: '3s', color: '#a855f7' },
-  { left: '45%', top: '35%', size: 2, delay: '0.5s', dur: '3.5s', color: '#ec4899' },
-  { left: '75%', top: '15%', size: 4, delay: '1s', dur: '2.8s', color: '#06b6d4' },
-  { left: '25%', top: '70%', size: 2, delay: '1.5s', dur: '3.2s', color: '#00ffff' },
-  { left: '60%', top: '55%', size: 3, delay: '2s', dur: '2.6s', color: '#a855f7' },
-  { left: '85%', top: '45%', size: 2, delay: '0.8s', dur: '3.8s', color: '#ec4899' },
-  { left: '35%', top: '85%', size: 3, delay: '1.2s', dur: '3s', color: '#06b6d4' },
-  { left: '55%', top: '25%', size: 2, delay: '2.2s', dur: '2.5s', color: '#00ffff' },
-];
-const FloatingSparkles = ({ count = 6 }) => (
-  <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none', zIndex: 0 }} aria-hidden="true">
-    {SPARKLE_DATA.slice(0, count).map((s, i) => (
-      <div
-        key={i}
-        style={{
-          position: 'absolute', left: s.left, top: s.top,
-          width: s.size, height: s.size, borderRadius: '50%',
-          background: s.color, boxShadow: `0 0 8px ${s.color}`,
-          animation: `sparkle-float ${s.dur} ${s.delay} ease-in-out infinite`,
-          willChange: 'transform, opacity',
-        }}
-      />
-    ))}
-  </div>
-);
-
-// ── MAGNETIC BUTTON (Ref-based — no re-renders on mouse move) ──
-const MagneticButton = ({ children, onClick, primary = true, style: extraStyle, ariaLabel }) => {
-  const ref = useRef(null);
-  const handleMouse = useCallback((e) => {
-    if (!ref.current) return;
-    const { clientX, clientY } = e;
-    const { height, width, left, top } = ref.current.getBoundingClientRect();
-    const x = (clientX - (left + width / 2)) * 0.12;
-    const y = (clientY - (top + height / 2)) * 0.12;
-    ref.current.style.transform = `translate(${x}px, ${y}px) scale(1.03)`;
-  }, []);
-  const handleLeave = useCallback(() => {
-    if (ref.current) ref.current.style.transform = 'translate(0, 0) scale(1)';
-  }, []);
-  return (
-    <button
-      ref={ref}
-      aria-label={ariaLabel || (typeof children === 'string' ? children : undefined)}
-      onMouseMove={handleMouse}
-      onMouseLeave={handleLeave}
-      onClick={onClick}
-      className={primary ? 'magnetic-btn-primary' : 'magnetic-btn-secondary'}
-      style={{
-        position: 'relative', overflow: 'hidden', padding: '1.1rem 2.8rem',
-        fontSize: '0.85rem', fontWeight: 700, letterSpacing: '1.5px', textTransform: 'uppercase',
-        borderRadius: '100px', cursor: 'pointer', color: primary ? '#fff' : '#aaa',
-        border: primary ? 'none' : '1px solid rgba(255,255,255,0.12)',
-        background: primary
-          ? 'linear-gradient(135deg, #a855f7 0%, #ec4899 50%, #d946ef 100%)'
-          : 'rgba(255,255,255,0.03)',
-        boxShadow: primary
-          ? '0 0 30px rgba(168,85,247,0.25), 0 8px 24px rgba(0,0,0,0.3)'
-          : 'none',
-        fontFamily: "'Inter', sans-serif",
-        transition: 'transform 0.3s cubic-bezier(0.25,1,0.5,1), background 0.4s, border-color 0.4s, color 0.4s, box-shadow 0.4s',
-        willChange: 'transform',
-        ...extraStyle,
-      }}
-    >
-      <span style={{ position: 'relative', zIndex: 1 }}>{children}</span>
-    </button>
-  );
-};
-
-// ── ANIMATED COUNTER (Enhanced with glow) ──
-const AnimatedCounter = ({ value, suffix = '', prefix = '', label, color = '#fff' }) => {
-  const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: '-80px' });
-  const [count, setCount] = useState(0);
-
-  useEffect(() => {
-    if (!isInView) return;
-    let start = 0;
-    const end = value;
-    const duration = 2200;
-    const startTime = performance.now();
-    const step = (now) => {
-      const progress = Math.min((now - startTime) / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 4);
-      setCount(Math.floor(eased * end));
-      if (progress < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  }, [isInView, value]);
-
-  return (
-    <motion.div
-      ref={ref}
-      initial={{ opacity: 0, y: 30 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      whileHover={{ y: -5, scale: 1.05 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.5, ease: 'easeOut' }}
-      className="stat-counter-wrapper"
-      style={{ textAlign: 'center', padding: '1.5rem 1rem', position: 'relative', cursor: 'default' }}
-    >
-      {/* Glow background */}
-      <div className="stat-glow-bg" style={{ background: color }} />
-      <div style={{
-        fontFamily: "'Inter', sans-serif", fontSize: 'clamp(2.5rem, 5vw, 3.5rem)',
-        fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1,
-        background: `linear-gradient(135deg, ${color}, #fff)`,
-        WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
-        position: 'relative', zIndex: 1,
-      }}>
-        {prefix}{count.toLocaleString()}{suffix}
-      </div>
-      <div style={{
-        marginTop: '0.75rem', color: '#9ca3af', fontSize: '0.8rem', fontWeight: 600,
-        letterSpacing: '2px', textTransform: 'uppercase',
-        fontFamily: "'JetBrains Mono', monospace", position: 'relative', zIndex: 1,
-      }}>
-        {label}
-      </div>
-    </motion.div>
-  );
-};
-
-const NeuralPattern = ({ color = '#a855f7', opacity = 0.15 }) => (
-  <div style={{ position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none', overflow: 'hidden' }}>
-    <svg width="100%" height="100%" viewBox="0 0 400 300" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" style={{ opacity }}>
-      <defs>
-        <linearGradient id={`grad-${color.replace('#','')}`} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor={color} stopOpacity="0.8" />
-          <stop offset="100%" stopColor={color} stopOpacity="0.1" />
-        </linearGradient>
-        <filter id={`glow-${color.replace('#','')}`}>
-          <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
-          <feMerge>
-            <feMergeNode in="coloredBlur"/>
-            <feMergeNode in="SourceGraphic"/>
-          </feMerge>
-        </filter>
-      </defs>
-      <g stroke={`url(#grad-${color.replace('#','')})`} strokeWidth="1.5" fill="none" filter={`url(#glow-${color.replace('#','')})`}>
-        {/* Beautiful curved neural pathways */}
-        <path d="M 0 50 Q 100 50, 150 100 T 400 150" className="neural-line" />
-        <path d="M 0 250 Q 150 250, 200 150 T 400 50" className="neural-line-reverse" />
-        <path d="M 50 0 L 50 80 L 150 150" className="neural-line" />
-        <path d="M 350 300 L 350 200 L 250 150" className="neural-line-reverse" />
-        
-        {/* Glowing Data Nodes */}
-        <circle cx="150" cy="100" r="4" fill={color} className="neural-node" style={{ transformOrigin: '150px 100px', animationDelay: '0s' }} />
-        <circle cx="200" cy="150" r="5" fill={color} className="neural-node" style={{ transformOrigin: '200px 150px', animationDelay: '0.5s' }} />
-        <circle cx="250" cy="150" r="4" fill={color} className="neural-node" style={{ transformOrigin: '250px 150px', animationDelay: '1s' }} />
-        <circle cx="50" cy="80" r="3" fill={color} className="neural-node" style={{ transformOrigin: '50px 80px', animationDelay: '1.5s' }} />
-        <circle cx="350" cy="200" r="3" fill={color} className="neural-node" style={{ transformOrigin: '350px 200px', animationDelay: '0.2s' }} />
-        
-        {/* Structural Grid dots */}
-        {[...Array(5)].map((_, x) => 
-          [...Array(4)].map((_, y) => (
-            <circle key={`grid-${x}-${y}`} cx={x * 80 + 40} cy={y * 75 + 37.5} r="1" fill={color} opacity="0.3" />
-          ))
-        )}
-      </g>
-    </svg>
-  </div>
-);
-
-// ── CRYSTAL FEATURE CARD (Ref-based mouse tracking — zero re-renders) ──
-const FeatureCard = ({ title, desc, Icon, index, accent }) => {
-  const ref = useRef(null);
-  const glowRef = useRef(null);
-  const accentColor = accent || '#a855f7';
-  const handleMouseMove = useCallback((e) => {
-    if (!ref.current || !glowRef.current) return;
-    const { left, top } = ref.current.getBoundingClientRect();
-    glowRef.current.style.background = `radial-gradient(400px circle at ${e.clientX - left}px ${e.clientY - top}px, ${accentColor}15, transparent 45%)`;
-    glowRef.current.style.opacity = '1';
-  }, [accentColor]);
-  const handleMouseLeave = useCallback(() => {
-    if (glowRef.current) glowRef.current.style.opacity = '0';
-  }, []);
-
-  return (
-    <motion.div
-      ref={ref}
-      className="crystal-card crystal-shimmer ultra-glass"
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      initial={{ opacity: 0, y: 40 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-60px' }}
-      transition={{ duration: 0.7, delay: index * 0.1 }}
-      style={{ padding: '2.5rem 2rem', cursor: 'default', transition: 'transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)' }}
-      whileHover={{ y: -5, boxShadow: `0 20px 40px -10px ${accentColor}20, inset 0 1px 0 rgba(255,255,255,0.15)` }}
-    >
-      {/* Mouse-tracking refraction light (ref-driven, no re-render) */}
-      <div ref={glowRef} style={{
-        position: 'absolute', inset: 0, zIndex: 0,
-        opacity: 0, transition: 'opacity 0.3s',
-        willChange: 'opacity',
-      }} />
-      <NeuralPattern color={accentColor} opacity={0.35} />
-      <div style={{ position: 'relative', zIndex: 1 }}>
-        <div className="glow-icon-container" style={{
-          marginBottom: '1.5rem', position: 'relative',
-          width: '56px', height: '56px', display: 'flex', alignItems: 'center', justifyContent: 'center',
-          borderRadius: '16px', background: `linear-gradient(135deg, ${accentColor}15, ${accentColor}05)`,
-          border: `1px solid ${accentColor}30`,
-          boxShadow: `inset 0 1px 1px ${accentColor}40`,
-        }}>
-          <Icon size={26} color={accentColor} strokeWidth={1.8} style={{ filter: `drop-shadow(0 2px 4px ${accentColor}40)` }} />
-        </div>
-        <h3 style={{
-          fontSize: '1.25rem', fontWeight: 700, marginBottom: '0.75rem', color: '#fff',
-          letterSpacing: '-0.02em', fontFamily: "'Inter', sans-serif",
-        }}>{title}</h3>
-        <p style={{ color: '#9ca3af', lineHeight: 1.7, fontSize: '0.92rem' }}>{desc}</p>
-      </div>
-    </motion.div>
-  );
-};
-
-// ── REVEAL HEADING (opacity + translateY only — no filter:blur repaint) ──
-const RevealHeading = ({ children, style, tag: Tag = 'h2' }) => (
-  <motion.div
-    initial={{ opacity: 0, y: 25 }}
-    whileInView={{ opacity: 1, y: 0 }}
-    viewport={{ once: true, margin: '-80px' }}
-    transition={{ duration: 0.8, ease: 'easeOut' }}
-  >
-    <Tag style={{
-      fontSize: 'clamp(2.2rem, 5vw, 3.5rem)', fontWeight: 800,
-      letterSpacing: '-0.04em', marginBottom: '1rem', color: '#fff',
-      fontFamily: "'Inter', sans-serif", lineHeight: 1.15, ...style,
-    }}>
-      {children}
-    </Tag>
-  </motion.div>
-);
-
-// ── SECTION LABEL PILL ──
-const SectionLabel = ({ children }) => (
-  <motion.div
-    initial={{ opacity: 0, y: 15 }}
-    whileInView={{ opacity: 1, y: 0 }}
-    viewport={{ once: true }}
-    transition={{ duration: 0.6 }}
-    style={{
-      display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
-      padding: '0.4rem 1.2rem', marginBottom: '1.5rem',
-      border: '1px solid rgba(168,85,247,0.3)', borderRadius: '100px',
-      background: 'linear-gradient(135deg, rgba(168,85,247,0.08), rgba(236,72,153,0.04))',
-      backdropFilter: 'blur(8px)',
-      fontFamily: "'JetBrains Mono', monospace", fontSize: '0.7rem',
-      fontWeight: 600, letterSpacing: '2.5px', textTransform: 'uppercase', color: '#c084fc',
-      boxShadow: '0 2px 12px rgba(168,85,247,0.1)',
-    }}
-  >
-    <motion.span
-      animate={{ opacity: [1, 0.4, 1], scale: [1, 1.3, 1] }}
-      transition={{ repeat: Infinity, duration: 2.5, ease: 'easeInOut' }}
-      style={{ width: '5px', height: '5px', borderRadius: '50%', background: '#c084fc', boxShadow: '0 0 6px #a855f7' }}
-    />
-    {children}
-  </motion.div>
-);
-
-// ── ENERGY PIPELINE STEP ──
-const PipelineStep = ({ step, title, desc, Icon, color, index }) => (
-  <motion.div
-    initial={{ opacity: 0, y: 40 }}
-    whileInView={{ opacity: 1, y: 0 }}
-    viewport={{ once: true, margin: '-60px' }}
-    transition={{ duration: 0.7, delay: index * 0.15 }}
-    whileHover={{ y: -10, scale: 1.03 }}
-    className="ultra-glass"
-    style={{
-      display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center',
-      flex: '1 1 300px', minWidth: '280px', position: 'relative',
-      padding: '3rem 2rem', zIndex: 1,
-      borderTop: `1px solid ${color}80`,
-      borderRadius: '24px',
-      boxShadow: `0 30px 60px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.15), 0 -10px 40px ${color}15`,
-      transition: 'transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)',
-    }}
-  >
-    {/* Inner Glow */}
-    <div style={{
-      position: 'absolute', top: 0, left: '20%', right: '20%', height: '100px',
-      background: `radial-gradient(ellipse at top, ${color}20, transparent 70%)`,
-      pointerEvents: 'none', borderRadius: '24px 24px 0 0',
-    }} />
-
-    <div style={{ position: 'relative', marginBottom: '2.5rem' }}>
-      {/* Orbital Ring */}
-      <div style={{
-        position: 'absolute', inset: '-12px', border: `1px dashed ${color}40`,
-        borderRadius: '50%', animation: 'orbital-spin 20s linear infinite',
-      }} />
-      <div style={{
-        position: 'absolute', inset: '-20px', border: `1px solid ${color}15`,
-        borderRadius: '50%', animation: 'orbital-spin 15s linear infinite reverse',
-      }} />
-      <NeuralPattern color={color} opacity={0.35} />
-
-      <div className="glow-icon-container" style={{
-        width: '64px', height: '64px', borderRadius: '18px',
-        background: `linear-gradient(135deg, ${color}20, ${color}05)`,
-        border: `1px solid ${color}40`,
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        boxShadow: `inset 0 1px 1px ${color}50, 0 8px 16px rgba(0,0,0,0.4)`,
-        position: 'relative', zIndex: 1,
-      }}>
-        <Icon size={28} color={color} style={{ filter: `drop-shadow(0 2px 4px ${color}60)` }} />
-      </div>
-      <div style={{
-        position: 'absolute', top: '-10px', right: '-10px',
-        width: '24px', height: '24px', borderRadius: '50%',
-        background: color, display: 'flex', alignItems: 'center', justifyContent: 'center',
-        fontSize: '0.75rem', fontWeight: 800, color: '#fff',
-        boxShadow: `0 0 15px ${color}`, border: '2px solid #030106',
-      }}>{step}</div>
-    </div>
-    <div style={{ position: 'relative', zIndex: 1 }}>
-      <h3 style={{ fontSize: '1.3rem', fontWeight: 800, marginBottom: '0.75rem', color: '#fff', fontFamily: "'Inter', sans-serif" }}>{title}</h3>
-      <p style={{ color: '#9ca3af', fontSize: '0.92rem', lineHeight: 1.7 }}>{desc}</p>
-    </div>
-  </motion.div>
-);
-
-// ── CRYSTAL TESTIMONIAL CARD ──
-const TestimonialCard = ({ quote, name, role, index }) => (
-  <motion.div
-    className="crystal-card crystal-shimmer"
-    initial={{ opacity: 0, scale: 0.95 }}
-    whileInView={{ opacity: 1, scale: 1 }}
-    viewport={{ once: true, margin: '-60px' }}
-    transition={{ duration: 0.7, delay: index * 0.12 }}
-    style={{ padding: '2rem' }}
-  >
-    <div style={{ position: 'relative', zIndex: 1 }}>
-      {/* Decorative crystal quote mark */}
-      <div style={{
-        position: 'absolute', top: '-0.5rem', left: '-0.25rem', fontSize: '3rem',
-        fontFamily: 'Georgia, serif', lineHeight: 1,
-        background: 'linear-gradient(135deg, rgba(168,85,247,0.3), rgba(236,72,153,0.2))',
-        WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
-        pointerEvents: 'none', userSelect: 'none',
-      }}>"</div>
-      {/* Star rating with shimmer */}
-      <div style={{ marginBottom: '1rem', display: 'flex', gap: '2px', paddingLeft: '0.5rem' }}>
-        {[...Array(5)].map((_, i) => (
-          <svg key={i} width="16" height="16" viewBox="0 0 24 24" fill="#f59e0b" stroke="none">
-            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-          </svg>
-        ))}
-      </div>
-      <p style={{ color: '#d1d5db', fontSize: '0.95rem', lineHeight: 1.7, marginBottom: '1.5rem', fontStyle: 'italic', paddingLeft: '0.5rem' }}>
-        &quot;{quote}&quot;
-      </p>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-        <div style={{
-          width: '38px', height: '38px', borderRadius: '50%',
-          background: 'linear-gradient(135deg, #a855f7, #ec4899)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          color: '#fff', fontWeight: 700, fontSize: '0.85rem',
-          boxShadow: '0 0 15px rgba(168,85,247,0.3)',
-        }}>
-          {name[0]}
-        </div>
-        <div>
-          <div style={{ color: '#fff', fontWeight: 600, fontSize: '0.9rem' }}>{name}</div>
-          <div style={{ color: '#9ca3af', fontSize: '0.75rem', fontFamily: "'JetBrains Mono', monospace" }}>{role}</div>
-        </div>
-        <div style={{ marginLeft: 'auto' }}>
-          <CheckCircle2 size={16} color="#10b981" />
-        </div>
-      </div>
-    </div>
-  </motion.div>
-);
-
-// ── LIQUID GLASS FAQ ITEM ──
-const FaqItem = ({ question, answer, index }) => {
-  const [isOpen, setIsOpen] = useState(false);
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.5, delay: index * 0.08 }}
-      style={{
-        borderBottom: '1px solid rgba(255,255,255,0.06)',
-        borderLeft: isOpen ? '2px solid rgba(168,85,247,0.4)' : '2px solid transparent',
-        paddingLeft: isOpen ? '1rem' : '0',
-        transition: 'border-color 0.3s, padding-left 0.3s, background 0.3s',
-        background: isOpen ? 'rgba(168,85,247,0.03)' : 'transparent',
-        borderRadius: isOpen ? '8px 0 0 8px' : '0',
-      }}
-    >
-      <button
-        onClick={() => setIsOpen(!isOpen)}
-        aria-expanded={isOpen}
-        style={{
-          width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-          padding: '1.5rem 0', paddingRight: '0.5rem', background: 'none', border: 'none', cursor: 'pointer',
-          color: isOpen ? '#e0d0ff' : '#fff', fontFamily: "'Inter', sans-serif", fontSize: '1.05rem', fontWeight: 600,
-          textAlign: 'left', letterSpacing: '-0.01em', transition: 'color 0.3s',
-        }}
-      >
-        {question}
-        <motion.div
-          animate={{ rotate: isOpen ? 45 : 0 }}
-          transition={{ duration: 0.3, ease: 'easeOut' }}
-          style={{
-            width: '28px', height: '28px', borderRadius: '8px',
-            background: isOpen ? 'rgba(168,85,247,0.15)' : 'rgba(255,255,255,0.05)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            flexShrink: 0, transition: 'background 0.3s',
-            border: `1px solid ${isOpen ? 'rgba(168,85,247,0.3)' : 'rgba(255,255,255,0.08)'}`,
-          }}
-        >
-          <Plus size={16} color={isOpen ? '#c084fc' : '#9ca3af'} />
-        </motion.div>
-      </button>
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.35, ease: 'easeInOut' }}
-            style={{ overflow: 'hidden' }}
-          >
-            <p style={{ color: '#9ca3af', fontSize: '0.95rem', lineHeight: 1.8, paddingBottom: '1.5rem', maxWidth: '700px' }}>
-              {answer}
-            </p>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </motion.div>
-  );
-};
-
-// ── HOLOGRAPHIC USE CASE CARD ──
-const UseCaseCard = ({ title, desc, Icon, accent, index }) => {
-  return (
-    <motion.div
-      className="crystal-shimmer ultra-glass"
-      initial={{ opacity: 0, y: 30 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.6, delay: index * 0.12 }}
-      style={{
-        flex: '1 1 300px', minWidth: '280px', padding: '2.5rem 2rem',
-        borderRadius: '20px', cursor: 'default',
-        position: 'relative', overflow: 'hidden', zIndex: 1,
-        transition: 'transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.4s',
-      }}
-      whileHover={{ y: -5, boxShadow: `0 25px 50px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.2), 0 0 30px ${accent}20` }}
-    >
-      {/* Energy Trace Border on Hover */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        whileHover={{ opacity: 1 }}
-        style={{
-          position: 'absolute', inset: 0, borderRadius: '20px', padding: '1px',
-          background: `linear-gradient(90deg, transparent, ${accent}, transparent)`,
-          backgroundSize: '200% 100%',
-          WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
-          WebkitMaskComposite: 'xor',
-          maskComposite: 'exclude',
-          animation: 'energy-trace 2s linear infinite',
-          pointerEvents: 'none',
-        }}
-      />
-      <div style={{ position: 'relative', zIndex: 1 }}>
-        <div className="glow-icon-container" style={{
-          width: '56px', height: '56px', borderRadius: '16px',
-          background: `linear-gradient(135deg, ${accent}15, ${accent}05)`, border: `1px solid ${accent}30`,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          marginBottom: '1.5rem', position: 'relative',
-          boxShadow: `inset 0 1px 1px ${accent}40`,
-        }}>
-          <Icon size={26} color={accent} strokeWidth={1.8} style={{ filter: `drop-shadow(0 2px 5px ${accent}60)` }} />
-        </div>
-        <h4 style={{ color: '#fff', fontSize: '1.25rem', fontWeight: 800, marginBottom: '0.75rem', fontFamily: "'Inter', sans-serif" }}>{title}</h4>
-        <p style={{ color: '#9ca3af', fontSize: '0.92rem', lineHeight: 1.7 }}>{desc}</p>
-      </div>
-    </motion.div>
-  );
-};
-
 // ═══════════════════════════════════════════════════════════
 //  DATA
-// ═══════════════════════════════════════════════════════════
-
-const features = [
-  { Icon: Zap, title: 'Sub-Second Compile', desc: 'Edge-powered infrastructure delivers 50+ page academic reports in under 3 seconds. No browser freezing, no waiting.', accent: '#f59e0b' },
-  { Icon: Sparkles, title: 'AI Vision Diagrams', desc: 'Automatic high-fidelity flowcharts, system diagrams, and technical illustrations generated by AI vision models.', accent: '#a855f7' },
-  { Icon: Layers, title: 'Batch Automation', desc: 'Upload a CSV of 100 students. AssignAI compiles 100 unique, personalized reports simultaneously.', accent: '#ec4899' },
-  { Icon: GraduationCap, title: 'University Formatting', desc: 'Pixel-perfect compliance with academic standards — cover pages, headers, footers, and citation formatting.', accent: '#3b82f6' },
-  { Icon: Download, title: 'Multi-Format Export', desc: 'One-click export to DOCX or PDF. Both formats maintain perfect A4 formatting with embedded images and tables.', accent: '#10b981' },
-  { Icon: Mail, title: 'Smart Email Delivery', desc: 'Compiled reports delivered directly to student inboxes via automated integration. Zero manual steps.', accent: '#06b6d4' },
-];
-
-const stats = [
-  { value: 5000, suffix: '+', label: 'Reports Generated', color: '#a855f7' },
-  { value: 99, suffix: '.7%', label: 'Format Accuracy', color: '#10b981' },
-  { value: 2, suffix: '.5s', label: 'Avg Compile Time', color: '#3b82f6' },
-  { value: 500, suffix: '+', label: 'Students Served', color: '#ec4899' },
-];
-
-const pipeline = [
-  { step: '1', title: 'Upload & Configure', desc: 'Upload your question paper, select a template, or describe your report topic. Our NLP engine extracts structural intent automatically.', Icon: FileText, color: '#3b82f6' },
-  { step: '2', title: 'Neural Generation', desc: 'Multi-agent AI researches, fact-checks, structures, and typeset content — all autonomously following academic standards.', Icon: Brain, color: '#a855f7' },
-  { step: '3', title: 'Export & Deliver', desc: 'Download pixel-perfect PDF or DOCX instantly, or distribute 100+ personalized copies via automated email pipelines.', Icon: Download, color: '#10b981' },
-];
-
-const testimonials = [
-  { name: 'Arjun Mehta', role: '6th Sem CSE · SIT Tumkur', quote: 'What used to take 4 hours of formatting now takes 30 seconds. AssignAI literally saved my semester. The VTU formatting is pixel-perfect.' },
-  { name: 'Priya Sharma', role: '8th Sem ISE · CIT Tumkur', quote: 'The batch feature is insane. I uploaded my entire group\'s data and got 8 personalized reports back in under a minute.' },
-  { name: 'Rahul Kumar', role: '4th Sem ECE · RV Bangalore', quote: 'The AI-generated diagrams are better than anything I could draw in Visio. Cover pages, TOC, everything is automated.' },
-  { name: 'Sneha Reddy', role: '6th Sem CSE · NIT Surathkal', quote: 'I was skeptical at first, but the formatting quality is indistinguishable from manual work. The email delivery feature saved our entire batch.' },
-  { name: 'Vikram Patel', role: '8th Sem ME · IIT Delhi', quote: 'The 3-tier AI fallback is genius — my reports never fail to generate. Quality is consistently high regardless of the subject.' },
-  { name: 'Ananya Iyer', role: '4th Sem IT · SSIT Tumkur', quote: 'Submitted 12 lab reports in one night. Each one perfectly formatted with diagrams. My professors couldn\'t believe the output quality.' },
-];
-
-const useCases = [
-  { title: 'Exam Question Solver', desc: 'Upload any PDF question paper. AI extracts questions, infers difficulty, and generates step-by-step solutions with diagrams and formula sheets.', Icon: BookOpen, accent: '#3b82f6' },
-  { title: 'Project Architecture', desc: 'Describe your final year project and get a complete technical blueprint — DB schemas, API scaffolding, deployment plans, and architecture diagrams.', Icon: Code2, accent: '#10b981' },
-  { title: 'Professional Reports', desc: 'Generate publication-ready academic reports with Semantic Scholar citations, fact-checked content, and university-standard formatting.', Icon: FileText, accent: '#a855f7' },
-];
-
-const faqs = [
-  { q: 'How does AssignAI generate reports so fast?', a: 'AssignAI uses a multi-agent AI pipeline: one agent researches and drafts, another fact-checks, and a third typesets the content. This parallel architecture delivers 50+ page reports in under 3 seconds via edge-optimized serverless infrastructure.' },
-  { q: 'Is the generated content original?', a: 'Yes. Each report is generated uniquely based on your specific inputs. Our AI uses variation seeds and contextual grounding from academic databases to ensure every document is distinct. No two reports are identical.' },
-  { q: 'What file formats are supported?', a: 'AssignAI exports to both PDF and DOCX formats. PDFs are rendered via a headless Chromium engine for pixel-perfect fidelity, while DOCX files are constructed natively for full Microsoft Word compatibility.' },
-  { q: 'Can I edit the generated content?', a: 'Absolutely. After generation, the built-in document editor lets you modify any text, reorder sections, and make inline edits before exporting. You have full control over the final output.' },
-  { q: 'How does the batch feature work?', a: 'Upload a CSV file containing student names, topics, or variations. AssignAI generates a unique, personalized report for each row and packages them into a ZIP archive or sends them individually via email.' },
-  { q: 'Is my data secure?', a: 'Yes. AssignAI uses HMAC-SHA256 signed session tokens, timing-safe comparison to prevent attacks, and DOMPurify sanitization on all content. Your documents are never stored on our servers after generation.' },
-];
-
-const universities = [
-  'IIT Delhi', 'IIT Madras', 'NIT Surathkal', 'SIT Tumkur', 'CIT Tumkur',
-  'SSIT Tumkur', 'VTU Belagavi', 'RV Bangalore', 'RNSIT Bangalore',
-  'BIT Bangalore', 'MSRIT Bangalore', 'DSCE Bangalore',
-  'NIE Mysuru', 'SJCE Mysuru', 'IIT Bombay', 'NIT Trichy',
-];
-
-// ═══════════════════════════════════════════════════════════
-//  🔮 MAIN LANDING PAGE
 // ═══════════════════════════════════════════════════════════
 
 const Section = ({ children, style, transparent, isMobile, id }) => (
@@ -838,7 +291,7 @@ export default function LandingPage({ onStart, isLoggedIn }) {
                 fontFamily: "'Inter', system-ui, sans-serif",
                 fontSize: 'clamp(2.8rem, 6.5vw, 6.5rem)', lineHeight: 1.05,
                 fontWeight: 800, letterSpacing: '-0.05em', marginBottom: '1.5rem',
-                textShadow: '0 4px 30px rgba(0,0,0,0.9)',
+                textShadow: '0 10px 40px rgba(0,0,0,0.8), 0 2px 10px rgba(0,0,0,0.5)',
               }}
             >
               Your assignments,{!isMobile && <br />}
@@ -846,6 +299,7 @@ export default function LandingPage({ onStart, isLoggedIn }) {
                 background: 'linear-gradient(135deg, #a855f7, #ec4899, #06b6d4, #00e5ff, #a855f7)',
                 backgroundSize: '300% 100%',
                 WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
+                filter: 'drop-shadow(0 0 30px rgba(168,85,247,0.3)) drop-shadow(0 0 60px rgba(6,182,212,0.2))',
                 animation: 'hero-text-shimmer 6s ease-in-out infinite',
               }}> generated by AI.</span>
             </motion.h1>
@@ -1268,8 +722,8 @@ export default function LandingPage({ onStart, isLoggedIn }) {
           </div>
         </Section>
 
-        {/* ── SECTION 7: APP PREVIEW / DASHBOARD SHOWCASE ── */}
-        <Section isMobile={isMobile} transparent style={{ padding: isMobile ? '4rem 1.5rem' : '6rem 2rem', position: 'relative', overflow: 'hidden' }}>
+        {/* ── SECTION 7: SYSTEM ARCHITECTURE ── */}
+        <Section isMobile={isMobile} transparent style={{ padding: isMobile ? '4rem 1.5rem' : '6rem 2rem', position: 'relative' }}>
           {/* Section-wide Bold Neural Pipeline Pattern */}
           <div style={{ position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none' }}>
              <NeuralPattern color="#a855f7" opacity={0.5} />
@@ -1277,48 +731,14 @@ export default function LandingPage({ onStart, isLoggedIn }) {
              <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(3,1,6,1) 0%, transparent 20%, transparent 80%, rgba(3,1,6,1) 100%)' }} />
           </div>
           <div style={{ textAlign: 'center', marginBottom: '3rem', position: 'relative', zIndex: 1 }}>
-            <SectionLabel>Product Preview</SectionLabel>
+            <SectionLabel>System Architecture</SectionLabel>
             <RevealHeading>
-              See it in<br />
-              <span style={{ color: '#6b7280' }}>action.</span>
+              Intelligent<br />
+              <span style={{ color: '#6b7280' }}>infrastructure.</span>
             </RevealHeading>
           </div>
-          <motion.div
-            initial={{ opacity: 0, y: 40, scale: 0.95 }}
-            whileInView={{ opacity: 1, y: 0, scale: 1 }}
-            viewport={{ once: true, margin: '-100px' }}
-            transition={{ duration: 1, ease: 'easeOut' }}
-            className="crystal-card"
-            style={{
-              position: 'relative', maxWidth: '1000px', margin: '0 auto',
-              padding: 0,
-              boxShadow: '0 40px 100px rgba(168,85,247,0.15), 0 0 60px rgba(168,85,247,0.08)',
-              animation: 'border-refraction 10s ease infinite',
-            }}
-          >
-            {/* Glow effects */}
-            <div style={{
-              position: 'absolute', top: '-50%', left: '-20%', width: '140%', height: '200%',
-              background: 'radial-gradient(ellipse at 50% 0%, rgba(168,85,247,0.12), transparent 60%)',
-              zIndex: 0, animation: 'glow-breathe 4s ease-in-out infinite',
-            }} />
-            {/* Dashboard image */}
-            <img
-              src="/dashboard-preview.png"
-              alt="AssignAI dashboard showing report generation interface with three wizard modes: Professional Report, Project Assignment, and Question Paper Solver"
-              style={{
-                width: '100%', height: 'auto', display: 'block',
-                position: 'relative', zIndex: 1, borderRadius: '24px',
-              }}
-              loading="lazy"
-            />
-            {/* Bottom gradient fade */}
-            <div style={{
-              position: 'absolute', bottom: 0, left: 0, right: 0, height: '120px',
-              background: 'linear-gradient(to top, #030106, transparent)',
-              zIndex: 2, borderRadius: '0 0 24px 24px',
-            }} />
-          </motion.div>
+          
+          <ArchitectureDiagram isMobile={isMobile} />
         </Section>
 
         {/* ── SECTION 8: USE CASES (Crystal Cards) ── */}
@@ -1469,7 +889,7 @@ export default function LandingPage({ onStart, isLoggedIn }) {
         </Section>
 
         {/* ── SECTION 10: FAQ (Liquid Glass Accordion) ── */}
-        <Section isMobile={isMobile} id="faq" style={{ position: 'relative', overflow: 'hidden' }}>
+        <Section isMobile={isMobile} id="faq" style={{ position: 'relative' }}>
           {/* Section-wide Bold Neural Pipeline Pattern */}
           <div style={{ position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none' }}>
              <NeuralPattern color="#10b981" opacity={0.4} />

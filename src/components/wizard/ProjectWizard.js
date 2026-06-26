@@ -77,6 +77,7 @@ export default function ProjectWizard({ form, setForm, onComplete, onBack, askAI
         console.error('Error parsing saved form', e);
       }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Save state to localStorage on form changes
