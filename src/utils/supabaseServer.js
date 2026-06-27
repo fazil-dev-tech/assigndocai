@@ -16,7 +16,7 @@ if (!supabaseUrl || !supabaseServiceKey) {
  * DO NOT expose this to the client.
  */
 export const createServerSupabaseClient = () => {
-  return createClient(supabaseUrl, supabaseServiceKey, {
+  return createClient(supabaseUrl || 'https://dummy.supabase.co', supabaseServiceKey || 'dummy', {
     auth: {
       autoRefreshToken: false,
       persistSession: false,

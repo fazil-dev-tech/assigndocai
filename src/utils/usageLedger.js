@@ -1,16 +1,15 @@
 import { createClient } from '@supabase/supabase-js';
 
 // Using server-side client for ledger actions
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-const supabase = createClient(supabaseUrl, supabaseKey);
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
 
 /**
  * Enterprise Usage Ledger
  * Tracks every generation, token count, and engine used for billing/limits.
  */
 export async function logGenerationActivity(userId, reportId, engineUsed, wordCount, meta = {}) {
+  const supabase = createClient(supabaseUrl, supabaseKey);
   try {
     const { data, error } = await supabase.from('usage_ledger').insert([
       {
@@ -33,6 +32,7 @@ export async function logGenerationActivity(userId, reportId, engineUsed, wordCo
 }
 
 export async function getUserCurrentMonthUsage(userId) {
+  const supabase = createClient(supabaseUrl, supabaseKey);
   try {
     const startOfMonth = new Date();
     startOfMonth.setDate(1);

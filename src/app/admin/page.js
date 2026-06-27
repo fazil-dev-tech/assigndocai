@@ -20,8 +20,6 @@ import { saveAs } from 'file-saver';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
-const sb = createClient(supabaseUrl, supabaseAnonKey);
-
 // ─── 3D TILT CARD COMPONENT ───
 const AdminScene3D = dynamic(() => import('@/components/admin/AdminScene3D'), { ssr: false });
 
@@ -76,6 +74,7 @@ const TiltCard = ({ children, style, className }) => {
 };
 
 export default function FuturisticAdminPortal() {
+  const sb = createClient(supabaseUrl, supabaseAnonKey);
   const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(false);
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');

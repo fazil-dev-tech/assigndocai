@@ -12,16 +12,14 @@ const limiter = rateLimit({
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
-const supabase = createClient(supabaseUrl, supabaseServiceKey);
-
-const verifyOtpSchema = z.object({
-  email: z.string().email("Invalid email address"),
-  code: z.string().length(6, "OTP must be 6 digits"),
-  name: z.string().optional(),
-  type: z.enum(['login', 'signup']).optional()
-});
-
 export async function POST(request) {
+  const supabase = createClient(supabaseUrl, supabaseServiceKey);
+  const verifyOtpSchema = z.object({
+    email: z.string().email("Invalid email address"),
+    code: z.string().length(6, "OTP must be 6 digits"),
+    name: z.string().optional(),
+    type: z.enum(['login', 'signup']).optional()
+  });
   try {
     try {
       const ip = request.headers.get('x-forwarded-for') || 'anonymous';
