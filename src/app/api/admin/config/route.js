@@ -1,9 +1,8 @@
 import { NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/utils/supabaseServer';
 
-const supabase = createServerSupabaseClient();
-
 export async function GET() {
+  const supabase = createServerSupabaseClient();
   try {
     const { data, error } = await supabase
       .from('system_config')
@@ -32,6 +31,7 @@ export async function GET() {
 }
 
 export async function POST(req) {
+  const supabase = createServerSupabaseClient();
   try {
     const { config } = await req.json();
 

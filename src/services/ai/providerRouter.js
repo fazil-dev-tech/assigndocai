@@ -15,12 +15,11 @@ import { callLlama70B } from './nvidiaGemmaProvider.js'; // Note: Kept filename 
 import { callLlama8B } from './nvidiaFallbackProvider.js';
 import { createServerSupabaseClient } from '@/utils/supabaseServer';
 
-const supabase = createServerSupabaseClient();
-
 let cachedConfig = null;
 let lastFetchTime = 0;
 
 async function getSystemConfig() {
+  const supabase = createServerSupabaseClient();
   if (cachedConfig && Date.now() - lastFetchTime < 60000) return cachedConfig;
   try {
     const { data } = await supabase.from('system_config').select('value').eq('key', 'ai_hyperparameters').single();
