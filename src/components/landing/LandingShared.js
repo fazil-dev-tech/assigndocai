@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { motion, useInView, AnimatePresence, useTransform, useMotionValue } from 'framer-motion';
-import { CheckCircle2, Plus } from 'lucide-react';
+import { motion, useInView, AnimatePresence, useTransform, useMotionValue, useReducedMotion } from 'framer-motion';
+import { CheckCircle2, Plus, Minus } from 'lucide-react';
 
 // ── FLOATING SPARKLE PARTICLES (Pure CSS — zero JS re-renders) ──
 export const SPARKLE_DATA = [
@@ -34,9 +34,10 @@ export const FloatingSparkles = ({ count = 6 }) => (
 
 // ── MAGNETIC BUTTON (Ultra Mac Standard) ──
 export const MagneticButton = ({ children, onClick, primary = true, style: extraStyle, ariaLabel }) => {
+  const prefersReducedMotion = useReducedMotion();
   const ref = useRef(null);
   const handleMouse = useCallback((e) => {
-    if (!ref.current) return;
+    if (!ref.current || prefersReducedMotion) return;
     const { clientX, clientY } = e;
     const { height, width, left, top } = ref.current.getBoundingClientRect();
     const x = (clientX - (left + width / 2)) * 0.12;
@@ -56,17 +57,17 @@ export const MagneticButton = ({ children, onClick, primary = true, style: extra
       className={primary ? 'magnetic-btn-primary' : 'magnetic-btn-secondary'}
       style={{
         position: 'relative', overflow: 'hidden', padding: '1.2rem 3.2rem',
-        fontSize: '0.85rem', fontWeight: 700, letterSpacing: '1.5px', textTransform: 'uppercase',
+        fontSize: '0.85rem', fontWeight: 800, letterSpacing: '1.5px', textTransform: 'uppercase',
         borderRadius: '100px', cursor: 'pointer', color: primary ? '#fff' : '#e5e7eb',
-        border: primary ? '1px solid rgba(255,255,255,0.2)' : '1px solid rgba(255,255,255,0.1)',
+        border: primary ? '1px solid rgba(255,255,255,0.3)' : '1px solid rgba(255,255,255,0.15)',
         background: primary
-          ? 'linear-gradient(135deg, rgba(168,85,247,0.9) 0%, rgba(236,72,153,0.9) 50%, rgba(217,70,239,0.9) 100%)'
-          : 'rgba(255,255,255,0.02)',
-        backdropFilter: 'blur(20px) saturate(150%)',
-        WebkitBackdropFilter: 'blur(20px) saturate(150%)',
+          ? 'linear-gradient(135deg, rgba(168,85,247,1) 0%, rgba(236,72,153,1) 50%, rgba(217,70,239,1) 100%)'
+          : 'rgba(255,255,255,0.03)',
+        backdropFilter: 'blur(30px) saturate(200%)',
+        WebkitBackdropFilter: 'blur(30px) saturate(200%)',
         boxShadow: primary
-          ? '0 0 30px rgba(168,85,247,0.3), inset 0 2px 4px rgba(255,255,255,0.3), 0 8px 30px rgba(0,0,0,0.5)'
-          : 'inset 0 1px 1px rgba(255,255,255,0.05), 0 8px 30px rgba(0,0,0,0.3)',
+          ? '0 0 40px rgba(236,72,153,0.5), inset 0 2px 4px rgba(255,255,255,0.5), 0 8px 30px rgba(0,0,0,0.6)'
+          : 'inset 0 1px 1px rgba(255,255,255,0.1), 0 8px 30px rgba(0,0,0,0.4)',
         fontFamily: "'Inter', sans-serif",
         transition: 'transform 0.3s cubic-bezier(0.25,1,0.5,1), background 0.4s, border-color 0.4s, color 0.4s, box-shadow 0.4s',
         willChange: 'transform',
@@ -76,11 +77,11 @@ export const MagneticButton = ({ children, onClick, primary = true, style: extra
       {primary && (
         <div style={{
           position: 'absolute', top: 0, left: '-100%', width: '50%', height: '100%',
-          background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent)',
-          transform: 'skewX(-20deg)', animation: 'sweep 4s infinite', pointerEvents: 'none'
+          background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent)',
+          transform: 'skewX(-20deg)', animation: 'sweep 3s infinite', pointerEvents: 'none'
         }} />
       )}
-      <span style={{ position: 'relative', zIndex: 1, textShadow: primary ? '0 2px 4px rgba(0,0,0,0.3)' : 'none' }}>{children}</span>
+      <span style={{ position: 'relative', zIndex: 1, textShadow: primary ? '0 2px 8px rgba(0,0,0,0.4)' : 'none' }}>{children}</span>
     </button>
   );
 };
@@ -129,12 +130,75 @@ export const AnimatedCounter = ({ value, suffix = '', prefix = '', label, color 
         {prefix}{count.toLocaleString()}{suffix}
       </div>
       <div style={{
-        marginTop: '0.75rem', color: '#9ca3af', fontSize: '0.8rem', fontWeight: 600,
+        marginTop: '0.75rem', color: '#d1d5db', fontSize: '0.8rem', fontWeight: 600,
         letterSpacing: '2px', textTransform: 'uppercase',
         fontFamily: "'JetBrains Mono', monospace", position: 'relative', zIndex: 1,
       }}>
         {label}
       </div>
+    </motion.div>
+  );
+};
+
+// ── FLOATING HERO TERMINAL ──
+export const HeroTerminal = () => {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 40, rotateX: 15, scale: 0.95 }}
+      animate={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }}
+      transition={{ delay: 1.3, duration: 1.2, type: 'spring', bounce: 0.4 }}
+      style={{
+        marginTop: '4.5rem', width: '100%', maxWidth: '760px',
+        perspective: '1200px', transformStyle: 'preserve-3d', zIndex: 10
+      }}
+    >
+      <motion.div
+        animate={{ y: [-5, 5, -5] }}
+        transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
+        className="ultra-glass crystal-card"
+        style={{
+          width: '100%', borderRadius: '16px', overflow: 'hidden',
+          background: 'rgba(10, 5, 20, 0.4)',
+          border: '1px solid rgba(255,255,255,0.1)',
+          boxShadow: '0 30px 60px rgba(0,0,0,0.8), 0 0 50px rgba(168,85,247,0.15), inset 0 1px 1px rgba(255,255,255,0.2)',
+          backdropFilter: 'blur(20px)',
+          position: 'relative',
+          textAlign: 'left'
+        }}
+      >
+        {/* Terminal Header */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '12px 20px', background: 'rgba(255,255,255,0.04)', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+          <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#ef4444', boxShadow: '0 0 10px rgba(239,68,68,0.5)' }} />
+          <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#eab308', boxShadow: '0 0 10px rgba(234,179,8,0.5)' }} />
+          <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#22c55e', boxShadow: '0 0 10px rgba(34,197,94,0.5)' }} />
+          <div style={{ marginLeft: 'auto', fontSize: '0.75rem', fontFamily: "'JetBrains Mono', monospace", color: '#6b7280', letterSpacing: '1px' }}>multi_agent_engine.exe</div>
+        </div>
+        
+        {/* Terminal Body */}
+        <div style={{ padding: '24px 28px', fontFamily: "'JetBrains Mono', monospace", fontSize: 'clamp(0.8rem, 2vw, 0.95rem)', color: '#d1d5db', lineHeight: 1.8 }}>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.8 }}>
+            <span style={{ color: '#a855f7', fontWeight: 700 }}>~</span> <span style={{ color: '#ec4899' }}>agent</span> initialize --topic "Quantum Computing" --depth "Advanced" --format "IEEE"<br/>
+          </motion.div>
+          
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.8 }} style={{ marginTop: '12px' }}>
+            <span style={{ color: '#10b981' }}>✔</span> <span style={{ color: '#d1d5db' }}>[Researcher]</span> Analyzed 14 peer-reviewed sources<br/>
+            <span style={{ color: '#10b981' }}>✔</span> <span style={{ color: '#d1d5db' }}>[Writer]</span> Drafted 4,500 words of technical content<br/>
+            <span style={{ color: '#10b981' }}>✔</span> <span style={{ color: '#d1d5db' }}>[Editor]</span> Applied IEEE citations & verified facts<br/>
+          </motion.div>
+          
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 4.2 }} style={{ marginTop: '12px', color: '#3b82f6' }}>
+            <span style={{ color: '#3b82f6', fontWeight: 700 }}>▶</span> Generating PDF export...
+            <motion.span animate={{ opacity: [0, 1, 0] }} transition={{ repeat: Infinity, duration: 0.8 }} style={{ display: 'inline-block', width: '8px', height: '16px', background: '#3b82f6', marginLeft: '8px', verticalAlign: 'middle', boxShadow: '0 0 10px #3b82f6' }} />
+          </motion.div>
+        </div>
+        
+        {/* Shimmer sweep */}
+        <div style={{
+          position: 'absolute', top: 0, left: '-100%', width: '30%', height: '100%',
+          background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent)',
+          transform: 'skewX(-20deg)', animation: 'sweep 8s infinite 2s', pointerEvents: 'none'
+        }} />
+      </motion.div>
     </motion.div>
   );
 };
@@ -189,11 +253,12 @@ export const FeatureCard = ({ title, desc, Icon, index, accent }) => {
   // Physics-based tilt
   const x = useMotionValue(0);
   const y = useMotionValue(0);
-  const rotateX = useTransform(y, [-200, 200], [8, -8]);
-  const rotateY = useTransform(x, [-200, 200], [-8, 8]);
+  const prefersReducedMotion = useReducedMotion();
+  const rotateX = useTransform(y, [-200, 200], prefersReducedMotion ? [0, 0] : [8, -8]);
+  const rotateY = useTransform(x, [-200, 200], prefersReducedMotion ? [0, 0] : [-8, 8]);
 
   const handleMouseMove = useCallback((e) => {
-    if (!ref.current) return;
+    if (!ref.current || prefersReducedMotion) return;
     const rect = ref.current.getBoundingClientRect();
     const { left, top, width, height } = rect;
     const centerX = left + width / 2;
@@ -203,7 +268,7 @@ export const FeatureCard = ({ title, desc, Icon, index, accent }) => {
     y.set(e.clientY - centerY);
 
     if (glowRef.current) {
-      glowRef.current.style.background = `radial-gradient(400px circle at ${e.clientX - left}px ${e.clientY - top}px, ${accentColor}25, transparent 45%)`;
+      glowRef.current.style.background = `radial-gradient(400px circle at ${e.clientX - left}px ${e.clientY - top}px, ${accentColor}25, transparent 55%)`;
       glowRef.current.style.opacity = '1';
     }
   }, [accentColor, x, y]);
@@ -231,11 +296,11 @@ export const FeatureCard = ({ title, desc, Icon, index, accent }) => {
         padding: '2.5rem 2rem', cursor: 'default', 
         perspective: '1000px', transformStyle: 'preserve-3d',
         rotateX, rotateY,
-        border: '1px solid rgba(255,255,255,0.08)',
-        background: 'linear-gradient(145deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.01) 100%)',
-        backdropFilter: 'blur(30px) saturate(200%)',
-        WebkitBackdropFilter: 'blur(30px) saturate(200%)',
-        boxShadow: `0 30px 60px -15px rgba(0,0,0,0.6), inset 0 1px 1px rgba(255,255,255,0.15), inset 0 -1px 1px rgba(255,255,255,0.02)`,
+        border: '1px solid rgba(255,255,255,0.12)',
+        background: 'linear-gradient(145deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%)',
+        backdropFilter: 'blur(40px) saturate(250%)',
+        WebkitBackdropFilter: 'blur(40px) saturate(250%)',
+        boxShadow: `0 40px 80px -20px rgba(0,0,0,1), inset 0 1px 3px rgba(255,255,255,0.25), inset 0 -1px 2px rgba(255,255,255,0.05)`,
       }}
       whileHover={{ 
         scale: 1.02, 
@@ -266,7 +331,7 @@ export const FeatureCard = ({ title, desc, Icon, index, accent }) => {
             fontSize: '1.25rem', fontWeight: 700, marginBottom: '0.5rem', color: '#fff',
             letterSpacing: '-0.02em', fontFamily: "'Inter', sans-serif",
           }}>{title}</h3>
-          <p style={{ color: '#9ca3af', lineHeight: 1.6, fontSize: '0.92rem' }}>{desc}</p>
+          <p style={{ color: '#d1d5db', lineHeight: 1.6, fontSize: '0.92rem' }}>{desc}</p>
         </div>
       </div>
     </motion.div>
@@ -376,7 +441,7 @@ export const PipelineStep = ({ step, title, desc, Icon, color, index }) => (
     </div>
     <div style={{ position: 'relative', zIndex: 1 }}>
       <h3 style={{ fontSize: '1.3rem', fontWeight: 800, marginBottom: '0.75rem', color: '#fff', fontFamily: "'Inter', sans-serif" }}>{title}</h3>
-      <p style={{ color: '#9ca3af', fontSize: '0.92rem', lineHeight: 1.7 }}>{desc}</p>
+      <p style={{ color: '#d1d5db', fontSize: '0.92rem', lineHeight: 1.7 }}>{desc}</p>
     </div>
   </motion.div>
 );
@@ -389,7 +454,14 @@ export const TestimonialCard = ({ quote, name, role, index }) => (
     whileInView={{ opacity: 1, scale: 1 }}
     viewport={{ once: true, margin: '-60px' }}
     transition={{ duration: 0.7, delay: index * 0.12 }}
-    style={{ padding: '2rem' }}
+    style={{ 
+      padding: '2rem',
+      background: 'linear-gradient(145deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%)',
+      backdropFilter: 'blur(40px) saturate(250%)',
+      WebkitBackdropFilter: 'blur(40px) saturate(250%)',
+      border: '1px solid rgba(255,255,255,0.12)',
+      boxShadow: `0 40px 80px -20px rgba(0,0,0,1), inset 0 1px 3px rgba(255,255,255,0.25)`,
+    }}
   >
     <div style={{ position: 'relative', zIndex: 1 }}>
       {/* Decorative crystal quote mark */}
@@ -423,7 +495,7 @@ export const TestimonialCard = ({ quote, name, role, index }) => (
         </div>
         <div>
           <div style={{ color: '#fff', fontWeight: 600, fontSize: '0.9rem' }}>{name}</div>
-          <div style={{ color: '#9ca3af', fontSize: '0.75rem', fontFamily: "'JetBrains Mono', monospace" }}>{role}</div>
+          <div style={{ color: '#d1d5db', fontSize: '0.75rem', fontFamily: "'JetBrains Mono', monospace" }}>{role}</div>
         </div>
         <div style={{ marginLeft: 'auto' }}>
           <CheckCircle2 size={16} color="#10b981" />
@@ -436,19 +508,25 @@ export const TestimonialCard = ({ quote, name, role, index }) => (
 // ── LIQUID GLASS FAQ ITEM ──
 export const FaqItem = ({ question, answer, index }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
       transition={{ duration: 0.5, delay: index * 0.08 }}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
       style={{
-        borderBottom: '1px solid rgba(255,255,255,0.06)',
-        borderLeft: isOpen ? '2px solid rgba(168,85,247,0.4)' : '2px solid transparent',
-        paddingLeft: isOpen ? '1rem' : '0',
-        transition: 'border-color 0.3s, padding-left 0.3s, background 0.3s',
-        background: isOpen ? 'rgba(168,85,247,0.03)' : 'transparent',
-        borderRadius: isOpen ? '8px 0 0 8px' : '0',
+        marginBottom: '1rem',
+        borderRadius: '12px',
+        border: `1px solid ${isOpen ? 'rgba(168,85,247,0.4)' : isHovered ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.04)'}`,
+        background: isOpen ? 'rgba(168,85,247,0.03)' : isHovered ? 'rgba(255,255,255,0.02)' : 'rgba(20, 10, 35, 0.4)',
+        backdropFilter: 'blur(12px)',
+        transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
+        boxShadow: isOpen ? '0 10px 30px rgba(168,85,247,0.1)' : 'none',
+        overflow: 'hidden'
       }}
     >
       <button
@@ -456,24 +534,24 @@ export const FaqItem = ({ question, answer, index }) => {
         aria-expanded={isOpen}
         style={{
           width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-          padding: '1.5rem 0', paddingRight: '0.5rem', background: 'none', border: 'none', cursor: 'pointer',
-          color: isOpen ? '#e0d0ff' : '#fff', fontFamily: "'Inter', sans-serif", fontSize: '1.05rem', fontWeight: 600,
+          padding: '1.5rem', background: 'none', border: 'none', cursor: 'pointer',
+          color: isOpen ? '#e0d0ff' : '#fff', fontFamily: "'Inter', sans-serif", fontSize: '1.1rem', fontWeight: 600,
           textAlign: 'left', letterSpacing: '-0.01em', transition: 'color 0.3s',
         }}
       >
         {question}
         <motion.div
-          animate={{ rotate: isOpen ? 45 : 0 }}
-          transition={{ duration: 0.3, ease: 'easeOut' }}
+          animate={{ rotate: isOpen ? 180 : 0 }}
+          transition={{ duration: 0.4, type: 'spring', stiffness: 200, damping: 15 }}
           style={{
-            width: '28px', height: '28px', borderRadius: '8px',
-            background: isOpen ? 'rgba(168,85,247,0.15)' : 'rgba(255,255,255,0.05)',
+            width: '32px', height: '32px', borderRadius: '50%',
+            background: isOpen ? 'rgba(168,85,247,0.15)' : isHovered ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.05)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             flexShrink: 0, transition: 'background 0.3s',
             border: `1px solid ${isOpen ? 'rgba(168,85,247,0.3)' : 'rgba(255,255,255,0.08)'}`,
           }}
         >
-          <Plus size={16} color={isOpen ? '#c084fc' : '#9ca3af'} />
+          {isOpen ? <Minus size={16} color="#c084fc" /> : <Plus size={16} color="#d1d5db" />}
         </motion.div>
       </button>
       <AnimatePresence>
@@ -490,7 +568,7 @@ export const FaqItem = ({ question, answer, index }) => {
               }
             }}
           >
-            <p style={{ color: '#9ca3af', fontSize: '0.95rem', lineHeight: 1.8, paddingBottom: '1.5rem', maxWidth: '700px' }}>
+            <p style={{ color: '#d1d5db', fontSize: '0.95rem', lineHeight: 1.8, padding: '0 1.5rem 1.5rem 1.5rem' }}>
               {answer}
             </p>
           </motion.div>
@@ -502,28 +580,78 @@ export const FaqItem = ({ question, answer, index }) => {
 
 // ── HOLOGRAPHIC USE CASE CARD ──
 export const UseCaseCard = ({ title, desc, Icon, accent, index }) => {
+  const ref = useRef(null);
+  const glowRef = useRef(null);
+  const accentColor = accent || '#a855f7';
+  
+  // Physics-based tilt
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+  const prefersReducedMotion = useReducedMotion();
+  const rotateX = useTransform(y, [-200, 200], prefersReducedMotion ? [0, 0] : [8, -8]);
+  const rotateY = useTransform(x, [-200, 200], prefersReducedMotion ? [0, 0] : [-8, 8]);
+
+  const handleMouseMove = useCallback((e) => {
+    if (!ref.current || prefersReducedMotion) return;
+    const rect = ref.current.getBoundingClientRect();
+    const { left, top, width, height } = rect;
+    const centerX = left + width / 2;
+    const centerY = top + height / 2;
+    
+    x.set(e.clientX - centerX);
+    y.set(e.clientY - centerY);
+
+    if (glowRef.current) {
+      glowRef.current.style.background = `radial-gradient(300px circle at ${e.clientX - left}px ${e.clientY - top}px, ${accentColor}25, transparent 55%)`;
+      glowRef.current.style.opacity = '1';
+    }
+  }, [accentColor, x, y]);
+
+  const handleMouseLeave = useCallback(() => {
+    x.set(0);
+    y.set(0);
+    if (glowRef.current) glowRef.current.style.opacity = '0';
+  }, [x, y]);
+
   return (
     <motion.div
+      ref={ref}
       className="crystal-shimmer ultra-glass"
-      initial={{ opacity: 0, y: 30 }}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+      initial={{ opacity: 0, y: 30, rotateX: 0, rotateY: 0 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
-      transition={{ duration: 0.6, delay: index * 0.12 }}
+      transition={{ opacity: { duration: 0.6, delay: index * 0.12 }, y: { duration: 0.6, delay: index * 0.12 } }}
       style={{
         flex: '1 1 300px', minWidth: '280px', padding: '2.5rem 2rem',
         borderRadius: '20px', cursor: 'default',
         position: 'relative', overflow: 'hidden', zIndex: 1,
-        transition: 'transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.4s',
+        perspective: '1000px', transformStyle: 'preserve-3d',
+        rotateX, rotateY,
+        transition: 'box-shadow 0.4s',
+        backgroundImage: 'linear-gradient(145deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%)',
+        backdropFilter: 'blur(40px) saturate(250%)',
+        WebkitBackdropFilter: 'blur(40px) saturate(250%)',
+        border: '1px solid rgba(255,255,255,0.12)',
+        boxShadow: `0 40px 80px -20px rgba(0,0,0,1), inset 0 1px 3px rgba(255,255,255,0.25)`,
       }}
       whileHover={{ y: -5, boxShadow: `0 25px 50px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.2), 0 0 30px ${accent}20` }}
     >
+      {/* Dynamic Cursor Glow */}
+      <div ref={glowRef} style={{
+        position: 'absolute', inset: 0, zIndex: 0,
+        opacity: 0, transition: 'opacity 0.3s',
+        willChange: 'opacity', pointerEvents: 'none'
+      }} />
+
       {/* Energy Trace Border on Hover */}
       <motion.div
         initial={{ opacity: 0 }}
         whileHover={{ opacity: 1 }}
         style={{
           position: 'absolute', inset: 0, borderRadius: '20px', padding: '1px',
-          background: `linear-gradient(90deg, transparent, ${accent}, transparent)`,
+          backgroundImage: `linear-gradient(90deg, transparent, ${accent}, transparent)`,
           backgroundSize: '200% 100%',
           WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
           WebkitMaskComposite: 'xor',
@@ -535,7 +663,7 @@ export const UseCaseCard = ({ title, desc, Icon, accent, index }) => {
       <div style={{ position: 'relative', zIndex: 1 }}>
         <div className="glow-icon-container" style={{
           width: '56px', height: '56px', borderRadius: '16px',
-          background: `linear-gradient(135deg, ${accent}15, ${accent}05)`, border: `1px solid ${accent}30`,
+          backgroundImage: `linear-gradient(135deg, ${accent}15, ${accent}05)`, border: `1px solid ${accent}30`,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           marginBottom: '1.5rem', position: 'relative',
           boxShadow: `inset 0 1px 1px ${accent}40`,
@@ -543,7 +671,7 @@ export const UseCaseCard = ({ title, desc, Icon, accent, index }) => {
           <Icon size={26} color={accent} strokeWidth={1.8} style={{ filter: `drop-shadow(0 2px 5px ${accent}60)` }} />
         </div>
         <h4 style={{ color: '#fff', fontSize: '1.25rem', fontWeight: 800, marginBottom: '0.75rem', fontFamily: "'Inter', sans-serif" }}>{title}</h4>
-        <p style={{ color: '#9ca3af', fontSize: '0.92rem', lineHeight: 1.7 }}>{desc}</p>
+        <p style={{ color: '#d1d5db', fontSize: '0.92rem', lineHeight: 1.7 }}>{desc}</p>
       </div>
     </motion.div>
   );

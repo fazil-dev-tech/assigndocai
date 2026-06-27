@@ -7,7 +7,7 @@ import OutlineCard from './shared/OutlineCard';
 import { fetchSecure } from '@/utils/fetchSecure';
 import GenerationModeSelector from '../generation/GenerationModeSelector';
 
-export default function ReportWizard({ form, setForm, onComplete, askAI, toast }) {
+export default function ReportWizard({ form, setForm, onComplete, askAI, toast, onBack }) {
   const [step, setStep] = useState(1); // 1: Config, 2: Outline, 3: Review
   const [showLayoutConfig, setShowLayoutConfig] = useState(false);
   const [isExtracting, setIsExtracting] = useState(false);
@@ -102,7 +102,7 @@ Output the 3 personas separated by a "|||" delimiter. Do not number them. Do not
         if (res.ok) {
           const data = await res.json();
           if (data.outline) {
-            setExtractedChapters(data.outline.map((q, i) => ({ ...q, id: i, included: true })));
+            setExtractedChapters((data.outline || []).map((q, i) => ({ ...q, id: i, included: true })));
           }
         } else {
           throw new Error('Failed to fetch outline');
@@ -119,7 +119,7 @@ Format: [{"unit": "Chapter Name", "num": 1, "text": "Detailed chapter descriptio
           const cleanJson = response.replace(/```json/gi, '').replace(/```/g, '').trim();
           const parsed = JSON.parse(cleanJson);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            setExtractedChapters(parsed.map((q, i) => ({ ...q, id: i, included: true })));
+            setExtractedChapters((parsed || []).map((q, i) => ({ ...q, id: i, included: true })));
             setIsExtracting(false);
             return;
           }
@@ -158,7 +158,7 @@ Format: [{"unit": "Chapter Name", "num": 1, "text": "Detailed chapter descriptio
       if (res.ok) {
         const data = await res.json();
         if (data.outline) {
-          setExtractedChapters(data.outline.map((q, i) => ({ ...q, id: i, included: true })));
+          setExtractedChapters((data.outline || []).map((q, i) => ({ ...q, id: i, included: true })));
           setRefineQuery('');
         }
       }
@@ -195,7 +195,7 @@ Format: [{"unit": "Sub-topic name", "text": "Detailed description of the sub-top
       const parsed = JSON.parse(cleanJson);
       
       if (Array.isArray(parsed) && parsed.length > 0) {
-        const newChapters = parsed.map((sub, i) => ({
+        const newChapters = (parsed || []).map((sub, i) => ({
           id: Date.now() + i,
           unit: sub.unit,
           num: chapter.num + (i * 0.1),
@@ -235,9 +235,22 @@ Format: [{"unit": "Sub-topic name", "text": "Detailed description of the sub-top
   };
 
   return (
-    <div className="liquid-glass-card" style={{ padding: '2.5rem', marginTop: '2rem', background: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(16px)', borderRadius: '24px', border: '1px solid rgba(255, 255, 255, 0.05)', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)' }}>
+    <div className="wizard-card">
+      {/* Back Button */}
+      <div style={{ display: 'flex', justifyContent: 'flex-start', marginBottom: '2rem' }}>
+        <button 
+          className="btn btn-secondary" 
+          onClick={onBack || (() => window.location.reload())}
+          style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', padding: '0.5rem 1rem', borderRadius: '8px', color: '#cbd5e1', cursor: 'pointer', transition: 'all 0.2s' }}
+          onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'}
+          onMouseOut={e => e.currentTarget.style.background = 'rgba(255,255,255,0.05)'}
+        >
+          <ArrowLeft size={16} /> Back to Dashboard
+        </button>
+      </div>
+
       {/* Stepper Header */}
-      <div style={{ display: 'flex', gap: '1rem', marginBottom: '3rem', position: 'relative' }}>
+      <div className="wizard-stepper">
         {[
           { num: 1, label: 'Configuration', icon: Settings },
           { num: 2, label: 'AI Outline Builder', icon: Layers },
@@ -247,7 +260,7 @@ Format: [{"unit": "Sub-topic name", "text": "Detailed description of the sub-top
           const isActive = step === s.num;
           const isPast = step > s.num;
           return (
-            <div key={s.num} style={{ flex: 1, position: 'relative' }} aria-current={isActive ? 'step' : undefined}>
+            <div key={s.num} className="wizard-step-item" aria-current={isActive ? 'step' : undefined}>
               <div style={{ 
                 padding: '1rem', 
                 borderRadius: '16px',

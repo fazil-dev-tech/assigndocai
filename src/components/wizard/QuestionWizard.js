@@ -166,7 +166,7 @@ ${rawText.substring(0, 8000)}`;
       }
 
       if (Array.isArray(questionsData) && questionsData.length > 0) {
-        setExtractedQuestions(questionsData.map((q, i) => ({ ...q, id: i, included: true })));
+        setExtractedQuestions((questionsData || []).map((q, i) => ({ ...q, id: i, included: true })));
         toast(`✨ AI perfectly extracted ${questionsData.length} questions!`, { type: 'success' });
         return true;
       }
@@ -302,7 +302,7 @@ ${rawText.substring(0, 8000)}`;
   };
 
   return (
-    <div className="liquid-glass-card" style={{ padding: '2rem', marginTop: '2rem' }}>
+    <div className="wizard-card">
       <AILoadingOverlay isVisible={isExtracting} message="AI Architect Analyzing Parameters..." />
 
       {/* Top Action Bar */}
@@ -318,9 +318,9 @@ ${rawText.substring(0, 8000)}`;
         </button>
       </div>
 
-      <div style={{ display: 'flex', gap: '1rem', marginBottom: '2rem' }}>
+      <div className="wizard-stepper">
         {[1, 2, 3].map(i => (
-          <div key={i} style={{ flex: 1, padding: '0.5rem', borderBottom: step >= i ? '2px solid #ec4899' : '2px solid rgba(255,255,255,0.1)', color: step >= i ? '#fff' : '#888', fontWeight: 'bold' }}>
+          <div key={i} className="wizard-step-item" style={{ padding: '0.5rem', borderBottom: step >= i ? '2px solid #ec4899' : '2px solid rgba(255,255,255,0.1)', color: step >= i ? '#fff' : '#888', fontWeight: 'bold' }}>
             {i}. {i === 1 ? 'Exam Setup' : i === 2 ? 'Upload & Extract' : 'Review & Solve'}
           </div>
         ))}

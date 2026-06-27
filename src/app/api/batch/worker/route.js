@@ -1,0 +1,106 @@
+import { NextResponse } from 'next/server';
+import { Redis } from '@upstash/redis';
+
+export const maxDuration = 300; // Allow maximum serverless execution time for AI operations
+
+const redis = Redis.fromEnv();
+
+export async function POST(req) {
+  try {
+    const payload = await req.json();
+    const { jobId, batchMode, form, student, extractedQuestions, includeImages, token } = payload;
+    
+    if (!jobId || !student) {
+      return NextResponse.json({ success: false, error: 'Invalid payload' }, { status: 400 });
+    }
+
+    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000');
+    let answers = [];
+
+    // Helper to call internal APIs
+    const callInternalApi = async (path, body) => {
+      const res = await fetch(`${baseUrl}${path}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token || ''}` },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) throw new Error(`Internal API failed: ${path}`);
+      return res.json();
+    };
+
+    if (batchMode === 'question_paper') {
+      for (let j = 0; j < extractedQuestions.length; j++) {
+        const q = extractedQuestions[j];
+        let rawHTML = '<p><em>Failed to generate</em></p>';
+        
+        try {
+          const resData = await callInternalApi('/api/copilot/batch-generate', {
+            mode: 'question_paper',
+            studentName: student.name,
+            studentRoll: student.roll,
+            subject: form.subject,
+            questionText: q.text
+          });
+          if (resData.success && resData.data) {
+            rawHTML = resData.data;
+          }
+        } catch (e) { console.error('AI Generation error:', e); }
+
+        let finalHtml = rawHTML;
+        
+        // AI Verification
+        try {
+          const vData = await callInternalApi('/api/copilot/verify', {
+            draftHtml: finalHtml,
+            topic: q.text,
+            subject: form.subject
+          });
+          if (vData.verifiedHtml) finalHtml = vData.verifiedHtml;
+        } catch (e) {}
+
+        answers.push({ ...q, num: j + 1, answerHTML: finalHtml, wizardMode: 'question_paper' });
+      }
+    } else {
+      // Professional Report / Project Assignment
+      let rawHTML = '<p><em>Failed to generate</em></p>';
+      try {
+        const resData = await callInternalApi('/api/copilot/batch-generate', {
+          mode: batchMode,
+          studentName: student.name,
+          studentRoll: student.roll,
+          subject: form.subject,
+          topic: student.topic,
+          instructions: student.instructions,
+          projectIdea: student.projectIdea
+        });
+        if (resData.success && resData.data) rawHTML = resData.data;
+      } catch(e) {}
+      
+      answers.push({
+        num: 1,
+        text: batchMode === 'professional_report' ? student.topic : student.projectIdea,
+        answerHTML: rawHTML,
+        wizardMode: batchMode
+      });
+    }
+
+    // Save student answers to Redis
+    await redis.set(`batch_job:${jobId}:student:${student.roll || student.id}`, { student, answers });
+    
+    // Increment completed counter
+    await redis.hincrby(`batch_job:${jobId}:meta`, 'completed', 1);
+
+    // Check if job is fully completed (optional, just for setting final status)
+    const meta = await redis.hgetall(`batch_job:${jobId}:meta`);
+    if (meta && meta.completed >= meta.total) {
+      await redis.hset(`batch_job:${jobId}:meta`, { status: 'completed' });
+      // Set an expiry on the metadata and results (e.g., 2 hours)
+      await redis.expire(`batch_job:${jobId}:meta`, 7200);
+    }
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error('Batch Worker Error:', error);
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  }
+}

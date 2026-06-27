@@ -64,7 +64,14 @@
   padding: 0;
 }
 
+/* Hide scrollbar completely while maintaining scroll functionality (for Lenis smooth scroll) */
+::-webkit-scrollbar {
+  display: none;
+}
+
 body {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   font-family: var(--font-ui);
   background-color: var(--bg-color);
   background-image: var(--bg-gradient);
@@ -73,6 +80,7 @@ body {
   line-height: 1.5;
   transition: background 0.4s ease, color 0.4s ease;
   position: relative;
+  overflow-x: hidden;
 }
 
 /* Accessibility Focus Indicator */
@@ -2719,7 +2727,7 @@ select:focus-visible {
     top: 0;
     left: 0;
     width: 100%;
-    z-index: 100;
+    z-index: 99999;
     padding: 1rem 3rem;
     display: flex;
     justify-content: space-between;
@@ -2807,7 +2815,7 @@ select:focus-visible {
     width: 36px;
     height: 36px;
     position: relative;
-    z-index: 200;
+    z-index: 999999;
     padding: 6px;
   }
 
@@ -2854,7 +2862,7 @@ select:focus-visible {
   .mobile-nav-overlay {
     position: fixed;
     inset: 0;
-    z-index: 90;
+    z-index: 99998;
     background: rgba(3, 1, 6, 0.92);
     backdrop-filter: blur(30px) saturate(150%);
     -webkit-backdrop-filter: blur(30px) saturate(150%);
@@ -3120,6 +3128,71 @@ select:focus-visible {
     .desktop-nav-links {
       display: none !important;
     }
+
+    .gen-header-flex {
+      flex-direction: column !important;
+      align-items: flex-start !important;
+      gap: 1.5rem;
+    }
+    
+    .wizard-card {
+      padding: 1.5rem;
+      margin-top: 1rem;
+      border-radius: 16px;
+    }
+    
+    .wizard-stepper {
+      flex-direction: column;
+      gap: 0.5rem;
+      margin-bottom: 2rem;
+    }
+    
+    .wizard-stepper > div {
+      width: 100%;
+    }
+
+    .grid-2-col {
+      grid-template-columns: 1fr !important;
+    }
+  }
+
+  .gen-header-flex {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+    transition: all 0.3s ease;
+  }
+  
+  .gen-metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  /* ── WIZARD RESPONSIVE CLASSES ── */
+  .wizard-card {
+    padding: 2.5rem;
+    margin-top: 2rem;
+    background: rgba(15, 23, 42, 0.6);
+    backdrop-filter: blur(16px);
+    border-radius: 24px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+  }
+
+  .wizard-stepper {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 3rem;
+    position: relative;
+    flex-wrap: wrap;
+  }
+
+  .wizard-step-item {
+    flex: 1;
+    min-width: 150px;
   }
 
   @media (max-width: 480px) {
@@ -3235,6 +3308,41 @@ select:focus-visible {
     }
   }
 
+  @keyframes scroll-x {
+    0% {
+      transform: translateX(0);
+    }
+    100% {
+      transform: translateX(-100%);
+    }
+  }
+
+  .logo-marquee-track {
+    display: flex;
+    white-space: nowrap;
+    animation: scroll-x 40s linear infinite;
+  }
+
+  .logo-marquee-track:hover {
+    animation-play-state: paused;
+  }
+
+  /* Radial mouse spotlight utility */
+  .spotlight-mask {
+    pointer-events: none;
+    mask-image: radial-gradient(
+      600px circle at var(--mouse-x) var(--mouse-y),
+      white,
+      transparent
+    );
+    -webkit-mask-image: radial-gradient(
+      600px circle at var(--mouse-x) var(--mouse-y),
+      white,
+      transparent
+    );
+  }
+
+
   /* Glassmorphism utilities */
   .neural-line {
     stroke-dasharray: 15, 30;
@@ -3310,3 +3418,100 @@ select:focus-visible {
   .crystal-card:hover .glow-icon-container::after {
     opacity: 0.8;
   }
+
+  /* ===== ACCESSIBILITY & MOBILE OPTIMIZATIONS ===== */
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  @media (max-width: 768px) {
+    /* Larger touch targets for mobile */
+    .btn, .form-control, select.form-control, .magnetic-btn-primary, .magnetic-btn-secondary {
+      min-height: 48px;
+    }
+    .container {
+      padding: 1rem;
+    }
+    .hero-section {
+      padding: 1.5rem;
+    }
+    .stat-card {
+      padding: 1rem;
+    }
+  }
+
+/* ═══════════════════════════════════════════════
+   LANDING PAGE — SECTION BACKGROUND ANIMATIONS
+   ═══════════════════════════════════════════════ */
+
+@keyframes float-orb {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  25% { transform: translate(30px, -25px) scale(1.08); }
+  50% { transform: translate(-20px, 20px) scale(0.95); }
+  75% { transform: translate(15px, 10px) scale(1.05); }
+}
+
+@keyframes aurora-drift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes ripple-out {
+  0% { transform: translate(-50%, -50%) scale(0.2); opacity: 0.5; }
+  100% { transform: translate(-50%, -50%) scale(3); opacity: 0; }
+}
+
+@keyframes pulse-node {
+  0%, 100% { box-shadow: 0 0 6px currentColor; transform: translate(-50%, -50%) scale(1); }
+  50% { box-shadow: 0 0 20px currentColor, 0 0 40px currentColor; transform: translate(-50%, -50%) scale(1.4); }
+}
+
+@keyframes data-stream-down {
+  0% { top: -40px; opacity: 0; }
+  10% { opacity: 0.8; }
+  90% { opacity: 0.8; }
+  100% { top: 100%; opacity: 0; }
+}
+
+@keyframes energy-bridge-flow {
+  0% { left: -10px; }
+  100% { left: calc(100% + 2px); }
+}
+
+@keyframes grid-pulse {
+  0%, 100% { opacity: 0.03; }
+  50% { opacity: 0.1; }
+}
+
+@keyframes star-twinkle {
+  0%, 100% { opacity: 0.1; transform: scale(1); }
+  50% { opacity: 0.7; transform: scale(1.8); }
+}
+
+@keyframes hex-rotate {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes pipeline-pulse-travel {
+  0% { top: -10px; opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { top: calc(100% + 10px); opacity: 0; }
+}
+
+@keyframes sweep {
+  0% { left: -100%; }
+  100% { left: 200%; }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 20px rgba(168, 85, 247, 0.4), inset 0 2px 4px rgba(255,255,255,0.4); }
+  50% { box-shadow: 0 0 40px rgba(236, 72, 153, 0.7), inset 0 2px 8px rgba(255,255,255,0.6); }
+}

@@ -564,249 +564,103 @@ For example, for "operating systems memory paging", title might be "Memory Pagin
 
     setIsBatchGenerating(true);
     setBatchStep(4);
-    setBatchLogs(["🚀 Starting High-Concurrency Batch Generation..."]);
-
-    const zip = new JSZip();
-    let completed = 0;
+    setBatchLogs(["🚀 Queueing High-Concurrency Batch Job..."]);
     
-    // Concurrency Limit (Process 3 students simultaneously to avoid 1-hour waits)
-    const CONCURRENCY = 3;
-    const appendLog = (msg) => setBatchLogs(l => [...l.slice(-15), msg]);
-
-    for (let i = 0; i < activeStudents.length; i += CONCURRENCY) {
-      const chunk = activeStudents.slice(i, i + CONCURRENCY);
-      appendLog(`[Batch] Processing chunk ${Math.floor(i/CONCURRENCY)+1}/${Math.ceil(activeStudents.length/CONCURRENCY)}...`);
+    try {
+      const res = await fetchSecure('/api/batch/queue', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          batchMode,
+          form,
+          activeStudents,
+          extractedQuestions,
+          includeImages,
+          token: user?.token
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.error || 'Failed to queue job');
       
-      await Promise.all(chunk.map(async (student) => {
-        appendLog(`⏳ Generating for ${student.name}...`);
-
+      const jobId = data.jobId;
+      setBatchLogs(l => [...l, `✅ Job Queued! ID: ${jobId}`, `⏳ Waiting for background AI workers...`]);
+      
+      const pollInterval = setInterval(async () => {
         try {
-          const answers = [];
-
-        if (batchMode === 'question_paper') {
-          for (let j = 0; j < extractedQuestions.length; j++) {
-            const q = extractedQuestions[j];
-            let rawHTML = '';
-            let attempts = 0;
-            let success = false;
-            while (attempts < 3 && !success) {
-              try {
-                const res = await fetchSecure('/api/copilot/batch-generate', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${user?.token || ''}` },
-                  body: JSON.stringify({
-                    mode: 'question_paper',
-                    studentName: student.name,
-                    studentRoll: student.roll,
-                    subject: form.subject,
-                    questionText: q.text
-                  })
-                });
-
-                if (!res.ok) throw new Error('Failed batch generation api call');
-                const resData = await res.json();
-                if (resData.success && resData.data) {
-                  rawHTML = resData.data;
-                  success = true;
-                } else {
-                  throw new Error("Answer too short or invalid");
-                }
-              } catch (e) {
-                attempts++;
-                if (attempts < 3) {
-                  appendLog(`  ⚠️ Q${j + 1} failed. Retrying (${attempts}/3)...`);
-                  await new Promise(r => setTimeout(r, 2000));
-                }
+          const statusRes = await fetchSecure(`/api/batch/status?jobId=${jobId}`);
+          const statusData = await statusRes.json();
+          if (statusRes.ok && statusData.success) {
+            setBatchProgress(statusData.progress.percentage);
+            setBatchLogs(l => {
+              const newLogs = [...l];
+              // Prevent flooding logs with the same message
+              const msg = `[Status] Processing: ${statusData.progress.completed}/${statusData.progress.total} students completed.`;
+              if (newLogs[newLogs.length - 1] !== msg) {
+                newLogs.push(msg);
               }
-            }
-
-            if (!success) {
-              rawHTML = `<p><em>Failed to generate after 3 attempts.</em></p>`;
-            }
-
-            // Auto-generate diagram if requested and question mentions image/diagram
-            let diagramHtml = '';
-            const needsDiagram = includeImages && /diagram|architecture|flowchart|block\s*diagram|structure|draw|image|illustrate|sketch|figure|picture|table/i.test(q.text);
-            if (needsDiagram) {
-              let imgSrc = '';
-              const visualPrompt = await buildVisualPrompt(form.subject || 'General Academic', q.text);
-
-              try {
-                const res = await fetchSecure('/api/copilot/image', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ prompt: visualPrompt })
-                });
-                if (res.ok) {
-                  const data = await res.json();
-                  if (data.base64) imgSrc = data.base64;
-                }
-              } catch (geminiErr) { console.warn('Gemini SVG Image API failed:', geminiErr); }
-
-              if (!imgSrc) {
+              return newLogs.slice(-15);
+            });
+            
+            if (statusData.status === 'completed' && statusData.results) {
+              clearInterval(pollInterval);
+              setBatchLogs(l => [...l, `✅ All AI Generations Complete! Compiling ZIP...`]);
+              
+              // Compile zip
+              const zip = new JSZip();
+              for (const resultStr of statusData.results) {
+                if (!resultStr) continue;
+                let result;
+                try { result = JSON.parse(resultStr); } catch(e) { continue; }
+                const { student, answers } = result;
+                if (!student || !answers) continue;
+                
                 try {
-                  const res = await fetchSecure('/api/nvidia/image', {
+                  const docxResp = await fetchSecure('/api/export/docx', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ prompt: visualPrompt })
+                    body: JSON.stringify({
+                      reportData: { ...form, students: [student] },
+                      answers
+                    })
                   });
-                  if (res.ok) {
-                    const data = await res.json();
-                    if (data.base64) imgSrc = data.base64;
+                  if (docxResp.ok) {
+                    const blob = await docxResp.blob();
+                    zip.file(`${student.roll}_${student.name.replace(/\s+/g, '_')}_Assignment.docx`, blob);
                   }
-                } catch (nvidiaErr) { console.warn('NVIDIA Image API failed:', nvidiaErr); }
-              }
-
-              if (imgSrc) {
-                diagramHtml = `<div style="text-align:center;margin:1rem 0"><img src="${imgSrc}" alt="Diagram" style="max-width:400px;width:100%;border:1px solid #ccc;border-radius:4px"/><p style="font-style:italic;font-size:10pt;color:#666">Fig: Illustration for ${q.text.substring(0, 40)}</p></div>`;
-              }
-            }
-            let finalHtml = rawHTML + diagramHtml;
-            try {
-              appendLog(`  🔍 Verifying & structuring layout...`);
-              const vRes = await fetchSecure('/api/copilot/verify', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ draftHtml: finalHtml, topic: q.text, subject: form.subject })
-              });
-              if (vRes.ok) {
-                const vData = await vRes.json();
-                if (vData.verifiedHtml) finalHtml = vData.verifiedHtml;
-              }
-            } catch (err) {
-              console.warn("AI Verification failed, continuing with draft", err);
-            }
-
-            answers.push({ ...q, num: j + 1, answerHTML: finalHtml, wizardMode: 'question_paper' });
-          }
-        } else {
-          // mode is professional_report or project_assignment
-          let rawHTML = '';
-          let attempts = 0;
-          let success = false;
-          while (attempts < 3 && !success) {
-            try {
-              const res = await fetchSecure('/api/copilot/batch-generate', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${user?.token || ''}` },
-                body: JSON.stringify({
-                  mode: batchMode,
-                  studentName: student.name,
-                  studentRoll: student.roll,
-                  subject: form.subject,
-                  topic: student.topic,
-                  instructions: student.instructions,
-                  projectIdea: student.projectIdea
-                })
-              });
-
-              if (!res.ok) throw new Error('Failed batch generation api call');
-              
-              const contentType = res.headers.get('content-type');
-              if (contentType && contentType.includes('text/event-stream')) {
-                const reader = res.body.getReader();
-                const decoder = new TextDecoder();
-                let accumulatedText = '';
+                } catch(e) { console.error("Docx error:", e); }
                 
-                while (true) {
-                  const { done, value } = await reader.read();
-                  if (done) break;
-                  const chunkStr = decoder.decode(value);
-                  const lines = chunkStr.split('\n');
-                  for (const line of lines) {
-                    const trimmed = line.trim();
-                    if (!trimmed || trimmed === 'data: [DONE]') continue;
-                    if (trimmed.startsWith('data: ')) {
-                      try {
-                        const json = JSON.parse(trimmed.slice(6));
-                        const content = json.choices?.[0]?.delta?.content || '';
-                        accumulatedText += content;
-                      } catch {}
-                    }
-                  }
-                }
-                rawHTML = accumulatedText;
-                success = true;
-              } else {
-                const resData = await res.json();
-                if (resData.success && resData.data) {
-                  rawHTML = resData.data;
-                  success = true;
-                } else {
-                  throw new Error("Answer too short or invalid");
+                if (user && form.saveToCloud) {
+                  try {
+                    await fetchSecure('/api/reports', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({
+                        course_name: form.subject || 'Unknown Course',
+                        assignment_title: form.title || 'Untitled Report',
+                        subject: `${form.subject} | Student: ${student.name}`,
+                        word_count: answers.reduce((acc, a) => acc + (a.answerHTML?.length || 0) / 6, 0),
+                        content: { answers, form, student }
+                      })
+                    });
+                  } catch(err2) { console.error("Could not backup to cloud:", err2); }
                 }
               }
-            } catch (e) {
-              attempts++;
-              if (attempts < 3) {
-                appendLog(`  ⚠️ Document generation failed. Retrying (${attempts}/3)...`);
-                await new Promise(r => setTimeout(r, 2000));
-              }
+              
+              const zipBlob = await zip.generateAsync({ type: "blob" });
+              setBatchZipBlob(zipBlob);
+              setIsBatchGenerating(false);
+              setBatchLogs(l => [...l, `💾 Ready to download!`]);
             }
           }
-
-          if (!success) rawHTML = `<p><em>Failed to generate after 3 attempts.</em></p>`;
-
-          answers.push({
-            num: 1,
-            text: batchMode === 'professional_report' ? student.topic : student.projectIdea,
-            answerHTML: rawHTML,
-            wizardMode: batchMode
-          });
+        } catch(err) {
+          console.error("Polling error:", err);
         }
-
-        appendLog(`  - Compiling DOCX for ${student.name}...`);
-        const docxResp = await fetchSecure('/api/export/docx', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            reportData: { ...form, students: [student] },
-            answers
-          })
-        });
-
-        if (!docxResp.ok) throw new Error("Failed to generate DOCX");
-        const blob = await docxResp.blob();
-
-        zip.file(`${student.roll}_${student.name.replace(/\s+/g, '_')}_Assignment.docx`, blob);
-        
-        appendLog(`  ✅ Finished ${student.name}`);
-        
-        if (user && form.saveToCloud) {
-          try {
-            await fetchSecure('/api/reports', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                course_name: form.subject || 'Unknown Course',
-                assignment_title: form.title || 'Untitled Report',
-                subject: `${form.subject} | Student: ${student.name}`,
-                word_count: answers.reduce((acc, a) => acc + (a.answerHTML?.length || 0) / 6, 0),
-                content: { answers, form, student }
-              })
-            });
-          } catch(err2) { console.error("Could not backup to cloud:", err2); }
-        }
-
-      } catch (err) {
-        appendLog(`❌ Error generating for ${student.name}: ${err.message}`);
-      }
-
-      completed++;
-      setBatchProgress((completed / batchStudents.length) * 100);
-      }));
-
-      if (i + CONCURRENCY < activeStudents.length) {
-        appendLog(`  - Cooling down AI API (4s) before next chunk...`);
-        await new Promise(r => setTimeout(r, 4000));
-      }
+      }, 4000);
+      
+    } catch (err) {
+      setBatchLogs(l => [...l, `❌ Job Initialization Error: ${err.message}`]);
+      setIsBatchGenerating(false);
     }
-
-    appendLog(`✅ Batch complete! Compiling ZIP...`);
-    const zipBlob = await zip.generateAsync({ type: "blob" });
-    setBatchZipBlob(zipBlob);
-    setIsBatchGenerating(false);
-    appendLog(`💾 Ready to download!`);
   };
 
   const parseQuestionsWithAI = async (rawText) => {
@@ -1543,7 +1397,7 @@ YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_
           },
           body: JSON.stringify({
             userId: finalUserId,
-            title: form.title,
+            title: form.title || 'Untitled Document',
             subject: finalSubject,
             htmlContent: JSON.stringify(answers.map((a, idx) => idx === 0 ? { ...a, wizardMode } : a)),
             wordCount: wordCount
@@ -1557,7 +1411,7 @@ YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_
 
         setGenLogs(l => { const c = [...l]; c[c.length - 1] = { text: '💾 Report archived!', status: 'done' }; return c; });
       } catch (e) {
-        console.error("DB save error: ", JSON.stringify(e, null, 2) || e.message || e);
+        console.error("DB save error: ", e.message || JSON.stringify(e));
         setGenLogs(l => { const c = [...l]; c[c.length - 1] = { text: '⚠️ DB save skipped (RLS/Size Limit)', status: 'error' }; return c; });
       }
 
@@ -2120,6 +1974,7 @@ Return ONLY a valid JSON object:
                             setForm={setForm}
                             askAI={askAI}
                             toast={toast}
+                            onBack={() => setView('dashboard')}
                             onComplete={(data) => {
                               setExtractedQuestions(data);
                               handleGenerate(data);
@@ -2133,6 +1988,7 @@ Return ONLY a valid JSON object:
                                 setForm={setForm}
                                 askAI={askAI}
                                 toast={toast}
+                                onBack={() => setView('dashboard')}
                                 onComplete={(data) => {
                                   setExtractedQuestions(data); // Sync state for DB saving later
                                   handleGenerate(data);
@@ -2145,6 +2001,7 @@ Return ONLY a valid JSON object:
                                 setForm={setForm}
                                 askAI={askAI}
                                 toast={toast}
+                                onBack={() => setView('dashboard')}
                                 onComplete={(data) => {
                                   setExtractedQuestions(data);
                                   handleGenerate(data);
@@ -2157,6 +2014,7 @@ Return ONLY a valid JSON object:
                                 setForm={setForm}
                                 askAI={askAI}
                                 toast={toast}
+                                onBack={() => setView('dashboard')}
                                 onComplete={(data) => {
                                   setExtractedQuestions(data);
                                   handleGenerate(data);

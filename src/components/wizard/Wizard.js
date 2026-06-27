@@ -63,7 +63,7 @@ REQUIREMENTS:
         const response = responseData.text || '';
         
         let imageHtml = '';
-        const needsDiagram = q.text.toLowerCase().includes('diagram') || q.text.toLowerCase().includes('architecture');
+        const needsDiagram = (q.text || '').toLowerCase().includes('diagram') || (q.text || '').toLowerCase().includes('architecture');
         
         if (needsDiagram && formData.includeImages) {
           let imgSrc = null;

@@ -3,9 +3,14 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, useInView, AnimatePresence, useScroll, useTransform, useMotionValue } from 'framer-motion';
 import dynamic from 'next/dynamic';
 import { Cpu, FileText, Zap, BarChart3, Mail, Download, BookOpen, Code2, GraduationCap, ChevronDown, ArrowRight, Sparkles, Shield, Clock, Layers, Brain, CheckCircle2, Plus, Minus, Monitor, Database, Globe } from 'lucide-react';
-import { FloatingSparkles, MagneticButton, AnimatedCounter, NeuralPattern, FeatureCard, RevealHeading, SectionLabel, PipelineStep, TestimonialCard, FaqItem, UseCaseCard } from './LandingShared';
+import { FloatingSparkles, MagneticButton, AnimatedCounter, NeuralPattern, FeatureCard, RevealHeading, SectionLabel, PipelineStep, TestimonialCard, FaqItem, UseCaseCard, HeroTerminal } from './LandingShared';
 import ArchitectureDiagram from './ArchitectureDiagram';
 import { features, stats, pipeline, testimonials, useCases, faqs, universities } from '../../constants/landingData';
+import { GlobalNeuralLink } from './GlobalNeuralLink';
+import { CustomCursor } from './CustomCursor';
+import { NeuralPipeline } from './NeuralPipeline';
+import { BentoUseCases } from './BentoUseCases';
+import { BentoFeatures } from './BentoFeatures';
 
 const Scene3D = dynamic(() => import('./Scene3D'), {
   ssr: false,
@@ -145,9 +150,29 @@ export default function LandingPage({ onStart, isLoggedIn }) {
     { label: 'FAQ', href: '#faq' },
   ];
 
+  // ── CINEMATIC PARALLAX & SCROLL PROGRESS ──
+  const { scrollYProgress, scrollY } = useScroll();
+  const scaleProgress = useTransform(scrollYProgress, [0, 1], [0, 1]);
+  // Move the background elements slowly based on scroll position
+  const auroraY = useTransform(scrollY, [0, 5000], [0, 800]);
+  const sceneY = useTransform(scrollY, [0, 5000], [0, 1200]);
+
   return (
     <div style={{ position: 'relative', width: '100%', backgroundColor: '#030106', color: '#fff' }}>
       <SmoothScroll />
+
+      {/* ═══ CINEMATIC NOISE/GRAIN OVERLAY REMOVED FOR PERFORMANCE ═══ */}
+
+      {/* ═══ TOP SCROLL PROGRESS BAR ═══ */}
+      <motion.div
+        style={{
+          position: 'fixed', top: 0, left: 0, right: 0, height: '3px', zIndex: 99999,
+          background: 'linear-gradient(90deg, #ec4899, #a855f7, #00ffff)',
+          transformOrigin: '0% 50%',
+          scaleX: scaleProgress,
+          boxShadow: '0 0 10px rgba(168,85,247,0.5)'
+        }}
+      />
 
       {/* ═══ SKIP TO CONTENT (Accessibility) ═══ */}
       <a href="#main-content" style={{
@@ -159,8 +184,10 @@ export default function LandingPage({ onStart, isLoggedIn }) {
         Skip to content
       </a>
 
-      {/* ═══ AURORA GRADIENT MESH BACKGROUND ═══ */}
-      <div className="landing-aurora-mesh" aria-hidden="true" />
+      {/* ═══ Dynamic Background Effects ═══ */}
+      <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none', zIndex: 0 }}>
+        <motion.div className="landing-aurora-mesh" aria-hidden="true" style={{ y: auroraY }} />
+      </div>
 
 
 
@@ -204,43 +231,101 @@ export default function LandingPage({ onStart, isLoggedIn }) {
       </header>
 
       {/* ═══ MOBILE NAV OVERLAY ═══ */}
-      <div className={`mobile-nav-overlay ${mobileNavOpen ? 'open' : ''}`} aria-hidden={!mobileNavOpen}>
-        {navItems.map((item, i) => (
-          <a key={i} href={item.href} className="mobile-nav-link" onClick={closeMobileNav}>{item.label}</a>
-        ))}
-        <Link href="/architecture" target="_blank" rel="noopener noreferrer" className="mobile-nav-link" onClick={closeMobileNav}>
-          Architecture
-        </Link>
-        <button
-          className="mobile-nav-link"
-          onClick={() => { closeMobileNav(); onStart(); }}
-          style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#c084fc' }}
-        >
-          {isLoggedIn ? 'Dashboard →' : 'Generate Report →'}
-        </button>
-      </div>
+      <AnimatePresence>
+        {mobileNavOpen && (
+          <motion.div 
+            className="mobile-nav-overlay open"
+            initial={{ opacity: 0, backdropFilter: 'blur(0px)' }}
+            animate={{ opacity: 1, backdropFilter: 'blur(20px)' }}
+            exit={{ opacity: 0, backdropFilter: 'blur(0px)' }}
+            transition={{ duration: 0.3 }}
+            style={{ position: 'fixed', inset: 0, zIndex: 999, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'rgba(3,1,6,0.95)' }}
+          >
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem', alignItems: 'center' }}>
+              {navItems.map((item, i) => (
+                <motion.div
+                  key={i}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -20 }}
+                  transition={{ delay: i * 0.1, duration: 0.4 }}
+                >
+                  <a href={item.href} className="mobile-nav-link" onClick={closeMobileNav} style={{ fontSize: '1.5rem', fontWeight: 600 }}>{item.label}</a>
+                </motion.div>
+              ))}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -20 }}
+                transition={{ delay: navItems.length * 0.1, duration: 0.4 }}
+              >
+                <Link href="/architecture" target="_blank" rel="noopener noreferrer" className="mobile-nav-link" onClick={closeMobileNav} style={{ fontSize: '1.5rem', fontWeight: 600 }}>
+                  Architecture
+                </Link>
+              </motion.div>
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -20 }}
+                transition={{ delay: (navItems.length + 1) * 0.1, duration: 0.4 }}
+              >
+                <button
+                  className="mobile-nav-link"
+                  onClick={() => { closeMobileNav(); onStart(); }}
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#c084fc', fontSize: '1.5rem', fontWeight: 700 }}
+                >
+                  {isLoggedIn ? 'Dashboard →' : 'Generate Report →'}
+                </button>
+              </motion.div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* ═══ FOREGROUND CONTENT ═══ */}
+      {/* Global Scroll Animation Overlay */}
+      <GlobalNeuralLink />
+
       <main id="main-content" style={{ position: 'relative', zIndex: 10 }}>
 
         {/* ── SECTION 1: HERO ── */}
-        <div style={{
-          minHeight: '100vh', display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          paddingTop: isMobile ? '4rem' : '5rem',
-          paddingBottom: '3.5rem',
-          paddingLeft: isMobile ? '1.5rem' : '10%',
-          paddingRight: isMobile ? '1.5rem' : '10%',
-          boxSizing: 'border-box',
-          textAlign: 'center',
-          position: 'relative',
-        }}>
+        <div 
+          onMouseMove={(e) => {
+            if (!isMobile) {
+              const rect = e.currentTarget.getBoundingClientRect();
+              const x = e.clientX - rect.left;
+              const y = e.clientY - rect.top;
+              e.currentTarget.style.setProperty('--mouse-x', `${x}px`);
+              e.currentTarget.style.setProperty('--mouse-y', `${y}px`);
+            }
+          }}
+          style={{
+            minHeight: '100vh', display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            paddingTop: isMobile ? '4rem' : '5rem',
+            paddingBottom: '3.5rem',
+            paddingLeft: isMobile ? '1.5rem' : '10%',
+            paddingRight: isMobile ? '1.5rem' : '10%',
+            boxSizing: 'border-box',
+            textAlign: 'center',
+            position: 'relative',
+            overflow: 'hidden'
+          }}
+        >
+          {/* Spotlight Cursor Mask */}
+          {!isMobile && (
+            <div className="spotlight-mask" style={{
+              position: 'absolute', inset: 0, zIndex: 0,
+              background: 'radial-gradient(circle at center, rgba(168,85,247,0.15) 0%, transparent 60%)'
+            }} />
+          )}
+
           {/* Background 3D AI Core */}
-          <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', zIndex: 0, pointerEvents: 'none' }}>
-            <Scene3D />
-          </div>
+          <motion.div style={{ position: 'absolute', top: '-17%', left: 0, width: '100%', height: '100%', zIndex: 0, pointerEvents: 'none', y: sceneY }}>
+            {!isMobile && <Scene3D />}
+          </motion.div>
 
           {/* Hero sparkle particles */}
           <FloatingSparkles count={8} />
@@ -308,7 +393,7 @@ export default function LandingPage({ onStart, isLoggedIn }) {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.8, duration: 0.8 }}
               style={{
-                fontSize: 'clamp(0.9rem, 2.5vw, 1.25rem)', color: '#9ca3af', lineHeight: 1.7,
+                fontSize: 'clamp(0.9rem, 2.5vw, 1.25rem)', color: '#d1d5db', lineHeight: 1.7,
                 maxWidth: '600px', marginBottom: '3.5rem',
                 marginInline: 'auto', fontWeight: 400,
               }}
@@ -321,7 +406,7 @@ export default function LandingPage({ onStart, isLoggedIn }) {
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 1.1, duration: 0.8 }}
-              style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: '1rem', justifyContent: 'center' }}
+              style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: '1rem', justifyContent: 'center', zIndex: 20, position: 'relative' }}
             >
               <MagneticButton primary onClick={onStart} ariaLabel="Start building your report">
                 Generate Report →
@@ -331,21 +416,38 @@ export default function LandingPage({ onStart, isLoggedIn }) {
               </MagneticButton>
             </motion.div>
 
+            {/* Stunning Floating Agent Terminal UI */}
+            {!isMobile && <HeroTerminal />}
+
             {/* University Trust Banner */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 1.5, duration: 1 }}
-              style={{ marginTop: '4rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1.2rem', width: '100%' }}
+              style={{ marginTop: '5rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1.2rem', width: '100%', position: 'relative', zIndex: 20 }}
             >
               <div style={{ fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '2px', color: '#6b7280', fontWeight: 600 }}>
                 Trusted by Top Universities
               </div>
-              <div style={{ display: 'flex', gap: isMobile ? '1.5rem' : '3rem', flexWrap: 'wrap', justifyContent: 'center', opacity: 0.6, filter: 'grayscale(100%)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, fontSize: '1.2rem' }}><BookOpen size={24}/> SIT VTU</div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, fontSize: '1.2rem' }}><GraduationCap size={24}/> MIT</div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, fontSize: '1.2rem' }}><Globe size={24}/> Stanford</div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, fontSize: '1.2rem' }}><FileText size={24}/> Harvard</div>
+              <div style={{ width: '100%', overflow: 'hidden', position: 'relative' }}>
+                <div style={{
+                  position: 'absolute', top: 0, left: 0, width: '100px', height: '100%', zIndex: 2,
+                  background: 'linear-gradient(90deg, #030106, transparent)'
+                }} />
+                <div style={{
+                  position: 'absolute', top: 0, right: 0, width: '100px', height: '100%', zIndex: 2,
+                  background: 'linear-gradient(270deg, #030106, transparent)'
+                }} />
+                <div className="logo-marquee-track" style={{ display: 'flex', gap: isMobile ? '2rem' : '4rem', opacity: 0.6, filter: 'grayscale(100%)' }}>
+                  {[...Array(3)].map((_, idx) => (
+                    <React.Fragment key={idx}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, fontSize: '1.2rem' }}><BookOpen size={24}/> SIT VTU</div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, fontSize: '1.2rem' }}><GraduationCap size={24}/> MIT</div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, fontSize: '1.2rem' }}><Globe size={24}/> Stanford</div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, fontSize: '1.2rem' }}><FileText size={24}/> Harvard</div>
+                    </React.Fragment>
+                  ))}
+                </div>
               </div>
             </motion.div>
           </motion.div>
@@ -392,40 +494,23 @@ export default function LandingPage({ onStart, isLoggedIn }) {
           </div>
         </div>
 
-        {/* ── SECTION 3: STATS (Crystal Glass Enclosure) ── */}
-        <Section isMobile={isMobile} style={{ background: 'rgba(3,1,6,0.15)', backdropFilter: 'blur(4px)' }}>
-          <motion.div
-            className="crystal-card"
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
-            style={{ padding: isMobile ? '1rem' : '1.5rem 2rem', position: 'relative' }}
-          >
-            {/* Bold Stats Neural Pattern */}
-            <NeuralPattern color="#ec4899" opacity={0.3} />
-            <div style={{ position: 'relative', zIndex: 1 }}>
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: isMobile ? 'repeat(2, 1fr)' : 'repeat(4, 1fr)',
-                gap: '0', padding: '0.5rem 0',
-              }}>
-                {stats.map((s, i) => (
-                  <div key={i} style={{
-                    borderRight: (!isMobile && i < 3) ? '1px solid rgba(255,255,255,0.06)' : 'none',
-                    borderBottom: (isMobile && i < 2) ? '1px solid rgba(255,255,255,0.06)' : 'none',
-                  }}>
-                    <AnimatedCounter {...s} />
-                  </div>
-                ))}
-              </div>
-            </div>
-          </motion.div>
-        </Section>
 
-        {/* ── SECTION 4: PROBLEM → SOLUTION (Crystal Enclosures) ── */}
-        <Section isMobile={isMobile} id="problem-solution">
-          <div style={{ textAlign: 'center', marginBottom: '4rem' }}>
+
+        {/* ── BACKGROUND CONTAINER FOR SECTIONS 4-11 ── */}
+        <div style={{ backgroundColor: '#000000', position: 'relative', zIndex: 1, width: '100%', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+          <Section isMobile={isMobile} id="problem-solution" style={{ position: 'relative' }}>
+          {/* ═══ PROBLEM SECTION: Danger-to-Safety Mesh Gradient ═══ */}
+          <div style={{ position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none', overflow: 'hidden' }}>
+            {/* Large crimson danger orb - top left */}
+            <div style={{ position: 'absolute', top: '-5%', left: '-10%', width: '600px', height: '600px', borderRadius: '50%', background: 'radial-gradient(circle, rgba(239,68,68,0.18), rgba(239,68,68,0.05) 50%, transparent 70%)', animation: 'float-orb 12s ease-in-out infinite', filter: 'blur(40px)' }} />
+            {/* Emerald solution orb - bottom right */}
+            <div style={{ position: 'absolute', bottom: '-10%', right: '-5%', width: '550px', height: '550px', borderRadius: '50%', background: 'radial-gradient(circle, rgba(16,185,129,0.18), rgba(16,185,129,0.05) 50%, transparent 70%)', animation: 'float-orb 15s ease-in-out infinite reverse', filter: 'blur(40px)' }} />
+            {/* Center purple blend */}
+            <div style={{ position: 'absolute', top: '30%', left: '35%', width: '500px', height: '500px', borderRadius: '50%', background: 'radial-gradient(circle, rgba(168,85,247,0.12), transparent 70%)', animation: 'float-orb 20s ease-in-out infinite 3s', filter: 'blur(60px)' }} />
+            {/* Subtle grid overlay */}
+            <div style={{ position: 'absolute', inset: 0, backgroundImage: 'linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px)', backgroundSize: '60px 60px' }} />
+          </div>
+          <div style={{ textAlign: 'center', marginBottom: '4rem', position: 'relative', zIndex: 1 }}>
             <SectionLabel>The Problem</SectionLabel>
             <RevealHeading>
               Manual formatting is{' '}<br />
@@ -436,7 +521,7 @@ export default function LandingPage({ onStart, isLoggedIn }) {
               whileInView={{ opacity: 1 }}
               viewport={{ once: true }}
               transition={{ delay: 0.3 }}
-              style={{ color: '#9ca3af', fontSize: '1.05rem', lineHeight: 1.7, maxWidth: '600px', margin: '0 auto' }}
+              style={{ color: '#d1d5db', fontSize: '1.05rem', lineHeight: 1.7, maxWidth: '600px', margin: '0 auto' }}
             >
               Students spend 4-6 hours per report on formatting alone — margins, headers, cover pages, citations. That&apos;s time stolen from actual learning.
             </motion.p>
@@ -476,7 +561,7 @@ export default function LandingPage({ onStart, isLoggedIn }) {
                     transition={{ delay: 0.1 + i * 0.08 }}
                     style={{
                       display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem',
-                      color: hoveredComparison === i ? '#fff' : '#9ca3af',
+                      color: hoveredComparison === i ? '#fff' : '#d1d5db',
                       fontSize: '1rem', fontWeight: 500, position: 'relative', cursor: 'pointer',
                       transition: 'color 0.3s'
                     }}
@@ -515,15 +600,15 @@ export default function LandingPage({ onStart, isLoggedIn }) {
                   <defs>
                     <linearGradient id="activeGradient" x1="0%" y1="0%" x2="100%" y2="0%">
                       <stop offset="0%" stopColor="#ef4444" stopOpacity="0" />
-                      <stop offset="20%" stopColor="#ef4444" stopOpacity="0.8" />
+                      <stop offset="20%" stopColor="#ec4899" stopOpacity="0.9" />
                       <stop offset="50%" stopColor="#a855f7" stopOpacity="1" />
-                      <stop offset="80%" stopColor="#10b981" stopOpacity="0.8" />
+                      <stop offset="80%" stopColor="#10b981" stopOpacity="0.9" />
                       <stop offset="100%" stopColor="#10b981" stopOpacity="0" />
                     </linearGradient>
                     <linearGradient id="idleGradient" x1="0%" y1="0%" x2="100%" y2="0%">
                       <stop offset="0%" stopColor="#ef4444" stopOpacity="0" />
-                      <stop offset="30%" stopColor="rgba(239,68,68,0.5)" />
-                      <stop offset="70%" stopColor="rgba(16,185,129,0.5)" />
+                      <stop offset="30%" stopColor="rgba(239,68,68,0.3)" />
+                      <stop offset="70%" stopColor="rgba(16,185,129,0.3)" />
                       <stop offset="100%" stopColor="#10b981" stopOpacity="0" />
                     </linearGradient>
                   </defs>
@@ -536,20 +621,32 @@ export default function LandingPage({ onStart, isLoggedIn }) {
                       const y2 = 10 + (j * 16);
 
                       return (
-                        <path
-                          key={`${i}-${j}`}
-                          d={`M 0 ${y1} L 100 ${y2}`}
-                          fill="none"
-                          stroke={isHovered ? 'url(#activeGradient)' : 'url(#idleGradient)'}
-                          strokeWidth={isHovered ? 2.0 : 1.0}
-                          vectorEffect="non-scaling-stroke"
-                          style={{
-                            transition: 'all 0.4s',
-                            opacity: isHovered ? 0.8 : 0.2,
-                            strokeDasharray: '6 6',
-                            animation: isHovered ? 'flowAnim 0.5s linear infinite' : 'flowAnim 1s linear infinite'
-                          }}
-                        />
+                        <g key={`${i}-${j}`}>
+                          {/* Glow layer */}
+                          {isHovered && (
+                            <path
+                              d={`M 0 ${y1} C 30 ${y1} 70 ${y2} 100 ${y2}`}
+                              fill="none"
+                              stroke="url(#activeGradient)"
+                              strokeWidth={6.0}
+                              style={{ opacity: 0.3, filter: 'blur(4px)', transition: 'all 0.6s cubic-bezier(0.16, 1, 0.3, 1)' }}
+                            />
+                          )}
+                          {/* Core path */}
+                          <path
+                            d={`M 0 ${y1} C 30 ${y1} 70 ${y2} 100 ${y2}`}
+                            fill="none"
+                            stroke={isHovered ? 'url(#activeGradient)' : 'url(#idleGradient)'}
+                            strokeWidth={isHovered ? 2.5 : 1.0}
+                            vectorEffect="non-scaling-stroke"
+                            style={{
+                              transition: 'all 0.6s cubic-bezier(0.16, 1, 0.3, 1)',
+                              opacity: isHovered ? 1 : 0.15,
+                              strokeDasharray: '8 8',
+                              animation: isHovered ? 'flowAnim 0.8s linear infinite' : 'flowAnim 1.5s linear infinite'
+                            }}
+                          />
+                        </g>
                       );
                     })
                   )}
@@ -626,148 +723,29 @@ export default function LandingPage({ onStart, isLoggedIn }) {
         </Section>
 
         {/* ── SECTION 5: HOW IT WORKS (Crystal Pipeline) ── */}
-        <Section isMobile={isMobile} id="how-it-works" style={{ position: 'relative', overflow: 'hidden' }}>
-          {/* Section-wide Bold Neural Pipeline Pattern */}
-          <div style={{ position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none' }}>
-             <NeuralPattern color="#06b6d4" opacity={0.45} />
-             {/* Fade edges */}
-             <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(3,1,6,1) 0%, transparent 15%, transparent 85%, rgba(3,1,6,1) 100%)' }} />
-          </div>
-          <div style={{ textAlign: 'center', marginBottom: '4rem', position: 'relative', zIndex: 1 }}>
-            <SectionLabel>How it works</SectionLabel>
-            <RevealHeading style={{ maxWidth: '700px', margin: '0 auto' }}>
-              Three steps to a<br />
-              <span style={{ color: '#6b7280' }}>perfect report.</span>
-            </RevealHeading>
-          </div>
-          <div style={{
-            display: isMobile ? 'flex' : 'grid',
-            flexDirection: 'column',
-            gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr 1fr',
-            gap: isMobile ? '3rem' : '2rem',
-            alignItems: 'stretch', justifyContent: 'center',
-            position: 'relative', maxWidth: '1200px', margin: '0 auto'
-          }}>
-            {/* SVG Complex Neural Connection (Screenshot Design) */}
-            <div style={{
-              position: 'absolute',
-              top: isMobile ? '10%' : '50px',
-              bottom: isMobile ? '10%' : 'auto',
-              left: isMobile ? '50%' : '16.66%',
-              right: isMobile ? 'auto' : '16.66%',
-              height: isMobile ? 'auto' : '60px',
-              width: isMobile ? '80px' : 'auto',
-              transform: isMobile ? 'translateX(-50%)' : 'none',
-              zIndex: 0,
-              pointerEvents: 'none'
-            }}>
-              <style>{`
-                @keyframes dashFlow {
-                  from { stroke-dashoffset: 24; }
-                  to { stroke-dashoffset: 0; }
-                }
-                .neural-dash {
-                  stroke-dasharray: 6 6;
-                  animation: dashFlow 3s linear infinite;
-                  fill: none;
-                  stroke-width: 0.8;
-                  stroke-linecap: round;
-                }
-                .neural-dash-slow {
-                  stroke-dasharray: 8 8;
-                  animation: dashFlow 5s linear infinite;
-                  fill: none;
-                  stroke-width: 0.5;
-                  stroke-linecap: round;
-                }
-              `}</style>
-              <svg width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 100 100">
-                <defs>
-                  <linearGradient id="neural-grad" x1="0%" y1="0%" x2={isMobile ? "0%" : "100%"} y2={isMobile ? "100%" : "0%"}>
-                    <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.9" />
-                    <stop offset="50%" stopColor="#a855f7" stopOpacity="0.9" />
-                    <stop offset="100%" stopColor="#10b981" stopOpacity="0.9" />
-                  </linearGradient>
-                  <filter id="glow-line">
-                    <feGaussianBlur stdDeviation="1" result="coloredBlur"/>
-                    <feMerge>
-                      <feMergeNode in="coloredBlur"/>
-                      <feMergeNode in="SourceGraphic"/>
-                    </feMerge>
-                  </filter>
-                </defs>
+        {/* ── SECTION 5: HOW IT WORKS (Neural Pipeline) ── */}
+        <div id="how-it-works" style={{ position: 'relative' }}>
+          <NeuralPipeline isMobile={isMobile} />
+        </div>
 
-                <g stroke="url(#neural-grad)" filter={isMobile ? "none" : "url(#glow-line)"}>
-                  {isMobile ? (
-                    <>
-                      {/* Mobile (Vertical) Card 1 to Card 2 */}
-                      <path className="neural-dash" d="M 10 0 C 10 25, 90 25, 90 50" />
-                      <path className="neural-dash-slow" d="M 90 0 C 90 25, 10 25, 10 50" />
-                      <path className="neural-dash-slow" d="M 30 0 C 30 25, 70 25, 70 50" />
-                      <path className="neural-dash" d="M 70 0 C 70 25, 30 25, 30 50" />
-                      
-                      {/* Card 2 to Card 3 */}
-                      <path className="neural-dash" d="M 90 50 C 90 75, 10 75, 10 100" />
-                      <path className="neural-dash-slow" d="M 10 50 C 10 75, 90 75, 90 100" />
-                      <path className="neural-dash-slow" d="M 70 50 C 70 75, 30 75, 30 100" />
-                      <path className="neural-dash" d="M 30 50 C 30 75, 70 75, 70 100" />
-                    </>
-                  ) : (
-                    <>
-                      {/* Desktop (Horizontal) Card 1 to Card 2 */}
-                      <path className="neural-dash" d="M 0 10 C 25 10, 25 90, 50 90" />
-                      <path className="neural-dash-slow" d="M 0 90 C 25 90, 25 10, 50 10" />
-                      <path className="neural-dash-slow" d="M 0 30 C 25 30, 25 70, 50 70" />
-                      <path className="neural-dash" d="M 0 70 C 25 70, 25 30, 50 30" />
-                      
-                      {/* Card 2 to Card 3 */}
-                      <path className="neural-dash" d="M 50 90 C 75 90, 75 10, 100 10" />
-                      <path className="neural-dash-slow" d="M 50 10 C 75 10, 75 90, 100 90" />
-                      <path className="neural-dash-slow" d="M 50 70 C 75 70, 75 30, 100 30" />
-                      <path className="neural-dash" d="M 50 30 C 75 30, 75 70, 100 70" />
-                    </>
-                  )}
-                  {/* Glowing Intersections */}
-                  <circle cx={isMobile ? "50" : "25"} cy={isMobile ? "25" : "50"} r="2" fill="#3b82f6" stroke="none" />
-                  <circle cx="50" cy="50" r="3" fill="#a855f7" stroke="none" />
-                  <circle cx={isMobile ? "50" : "75"} cy={isMobile ? "75" : "50"} r="2" fill="#10b981" stroke="none" />
-                </g>
-              </svg>
-            </div>
-
-            <PipelineStep {...pipeline[0]} index={0} isLast={false} />
-            
-            <PipelineStep {...pipeline[1]} index={1} isLast={false} />
-
-            <PipelineStep {...pipeline[2]} index={2} isLast={true} />
-          </div>
-          <motion.div
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.5 }}
-            style={{ textAlign: 'center', marginTop: '3rem' }}
-          >
-            <Link href="/architecture" target="_blank" rel="noopener noreferrer" className="landing-nav-link" style={{
-              display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
-              fontSize: '0.82rem',
-              fontFamily: "'JetBrains Mono', monospace",
-              padding: '0.55rem 1.5rem', borderRadius: '100px',
-              border: '1px solid rgba(168,85,247,0.2)', background: 'rgba(168,85,247,0.04)',
-            }}>
-              <Cpu size={14} /> Explore full architecture <span style={{ fontSize: '0.7rem' }}>↗</span>
-            </Link>
-          </motion.div>
-        </Section>
 
         {/* ── SECTION 6: FEATURES (Crystal Grid) ── */}
         <Section isMobile={isMobile} id="features" style={{ background: 'rgba(3,1,6,0.15)', position: 'relative', overflow: 'hidden' }}>
-          {/* Section-wide Bold Neural Pipeline Pattern */}
-          <div style={{ position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none' }}>
-             <NeuralPattern color="#a855f7" opacity={0.6} />
-             {/* Fade edges */}
-             <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(3,1,6,1) 0%, transparent 15%, transparent 85%, rgba(3,1,6,1) 100%)' }} />
+          {/* ═══ FEATURES: Vertical Data Streams + Purple Mesh ═══ */}
+          <div style={{ position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none', overflow: 'hidden' }}>
+            {/* Ambient purple/pink mesh */}
+            <div style={{ position: 'absolute', top: '0%', left: '-10%', width: '500px', height: '800px', borderRadius: '50%', background: 'radial-gradient(ellipse, rgba(168,85,247,0.15), transparent 70%)', filter: 'blur(60px)', animation: 'float-orb 25s ease-in-out infinite' }} />
+            <div style={{ position: 'absolute', bottom: '0%', right: '-10%', width: '500px', height: '800px', borderRadius: '50%', background: 'radial-gradient(ellipse, rgba(236,72,153,0.12), transparent 70%)', filter: 'blur(60px)', animation: 'float-orb 22s ease-in-out infinite reverse' }} />
+            {/* Animated vertical data streams */}
+            {[8, 20, 35, 50, 65, 80, 92].map((x, i) => (
+              <div key={`stream-${i}`} style={{ position: 'absolute', left: `${x}%`, top: 0, width: '1px', height: '100%', background: `linear-gradient(180deg, transparent 0%, ${['rgba(168,85,247,0.15)', 'rgba(236,72,153,0.12)', 'rgba(59,130,246,0.13)', 'rgba(16,185,129,0.12)', 'rgba(6,182,212,0.13)', 'rgba(245,158,11,0.10)', 'rgba(168,85,247,0.12)'][i]} 50%, transparent 100%)` }}>
+                <div style={{ position: 'absolute', width: '4px', height: '60px', left: '-1.5px', borderRadius: '4px', background: `linear-gradient(180deg, transparent, ${['#a855f7', '#ec4899', '#3b82f6', '#10b981', '#06b6d4', '#f59e0b', '#a855f7'][i]}, transparent)`, animation: `data-stream-down ${4 + i}s linear infinite`, animationDelay: `${i * 0.7}s`, filter: 'blur(1px)', opacity: 0.7 }} />
+              </div>
+            ))}
+            {/* Edge fade */}
+            <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(3,1,6,0.95) 0%, transparent 6%, transparent 94%, rgba(3,1,6,0.95) 100%)' }} />
           </div>
+
           <div style={{ textAlign: 'center', marginBottom: '4rem', position: 'relative', zIndex: 1 }}>
             <SectionLabel>Features</SectionLabel>
             <RevealHeading>
@@ -779,148 +757,19 @@ export default function LandingPage({ onStart, isLoggedIn }) {
               whileInView={{ opacity: 1 }}
               viewport={{ once: true }}
               transition={{ delay: 0.3 }}
-              style={{ color: '#9ca3af', fontSize: '1.05rem', lineHeight: 1.7, maxWidth: '500px', margin: '0 auto' }}
+              style={{ color: '#d1d5db', fontSize: '1.05rem', lineHeight: 1.7, maxWidth: '500px', margin: '0 auto' }}
             >
               Every feature designed to eliminate hours of manual formatting work.
             </motion.p>
           </div>
-          <div style={{
-            display: isMobile ? 'flex' : 'grid',
-            flexDirection: 'column',
-            gridTemplateColumns: isMobile ? '1fr' : '1fr 10rem 1fr',
-            columnGap: '0',
-            rowGap: isMobile ? '1.5rem' : '0',
-            position: 'relative',
-            zIndex: 1,
-            maxWidth: '1200px', margin: '0 auto', alignItems: 'stretch'
-          }}>
-
-            {isMobile ? features.map((feat, i) => (
-              <FeatureCard key={i} {...feat} index={i} />
-            )) : features.map((feat, i) => {
-              if (i % 2 !== 0) return null; // Process in pairs
-              
-              const featLeft = feat;
-              const featRight = features[i + 1];
-
-              return (
-                <React.Fragment key={`row-${i}`}>
-                  {/* Left Card */}
-                  <FeatureCard {...featLeft} index={i} />
-                  
-                  {/* Horizontal Connection */}
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
-                    <style>{`
-                      @keyframes latticeFlow {
-                        from { stroke-dashoffset: 40; }
-                        to { stroke-dashoffset: 0; }
-                      }
-                      .lattice-path {
-                        animation: latticeFlow 2s linear infinite reverse;
-                      }
-                    `}</style>
-                    <svg width="100%" height="200" viewBox="0 0 100 200" preserveAspectRatio="none" style={{ overflow: 'visible' }}>
-                      <defs>
-                        <linearGradient id={`lattice-grad-h-${i}`} x1="0%" y1="0%" x2="100%" y2="0%">
-                          <stop offset="0%" stopColor="#f43f5e" stopOpacity="0.8" />
-                          <stop offset="100%" stopColor="#10b981" stopOpacity="0.8" />
-                        </linearGradient>
-                      </defs>
-                      <g opacity="0.8" filter="url(#lattice-glow)">
-                        {[-3, -2, -1, 0, 1, 2, 3].map((offset, j) => {
-                          const yStart = 100 + (offset * 14); 
-                          const cp1y = yStart + (offset % 2 === 0 ? 30 : -30);
-                          const cp2y = yStart + (offset % 2 === 0 ? -30 : 30);
-                          const yEnd = 100 + (offset * -14); 
-                          return (
-                            <path
-                              key={j}
-                              className="lattice-path"
-                              d={`M 0 ${yStart} C 30 ${cp1y}, 70 ${cp2y}, 100 ${yEnd}`}
-                              fill="none"
-                              stroke={`url(#lattice-grad-h-${i})`}
-                              strokeWidth="1.5"
-                              strokeDasharray="4 6"
-                            />
-                          );
-                        })}
-                        {[-2, 0, 2].map((offset, j) => {
-                          const y = 100 + (offset * 20);
-                          return (
-                            <path
-                              key={`cross-${j}`}
-                              className="lattice-path"
-                              d={`M 0 ${y} L 100 ${y}`}
-                              fill="none"
-                              stroke={`url(#lattice-grad-h-${i})`}
-                              strokeWidth="1"
-                              strokeDasharray="2 4"
-                              opacity="0.5"
-                            />
-                          );
-                        })}
-                      </g>
-                    </svg>
-                  </div>
-
-                  {/* Right Card */}
-                  {featRight && <FeatureCard {...featRight} index={i + 1} />}
-
-                  {/* Vertical Connections (Row Gap Replacement) */}
-                  {i < features.length - 2 && (
-                    <>
-                      {/* Left Vertical SVG */}
-                      <div style={{ height: '5rem', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-                        <svg width="60" height="100%" preserveAspectRatio="none">
-                          <defs>
-                            <linearGradient id={`lattice-grad-vl-${i}`} x1="0%" y1="0%" x2="0%" y2="100%">
-                              <stop offset="0%" stopColor="#f43f5e" stopOpacity="0.6" />
-                              <stop offset="100%" stopColor="#10b981" stopOpacity="0.6" />
-                            </linearGradient>
-                          </defs>
-                          <g filter="url(#lattice-glow)">
-                            <path className="lattice-path" d="M 20 0 Q 30 50, 40 100" fill="none" stroke={`url(#lattice-grad-vl-${i})`} strokeWidth="1.5" strokeDasharray="4 6" />
-                            <path className="lattice-path" d="M 40 0 Q 30 50, 20 100" fill="none" stroke={`url(#lattice-grad-vl-${i})`} strokeWidth="1.5" strokeDasharray="4 6" />
-                            <path className="lattice-path" d="M 30 0 L 30 100" fill="none" stroke={`url(#lattice-grad-vl-${i})`} strokeWidth="1" strokeDasharray="2 4" />
-                          </g>
-                        </svg>
-                      </div>
-
-                      {/* Empty Center Space */}
-                      <div />
-
-                      {/* Right Vertical SVG */}
-                      <div style={{ height: '5rem', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-                        <svg width="60" height="100%" preserveAspectRatio="none">
-                          <defs>
-                            <linearGradient id={`lattice-grad-vr-${i}`} x1="0%" y1="0%" x2="0%" y2="100%">
-                              <stop offset="0%" stopColor="#f43f5e" stopOpacity="0.6" />
-                              <stop offset="100%" stopColor="#10b981" stopOpacity="0.6" />
-                            </linearGradient>
-                          </defs>
-                          <g filter="url(#lattice-glow)">
-                            <path className="lattice-path" d="M 20 0 Q 30 50, 40 100" fill="none" stroke={`url(#lattice-grad-vr-${i})`} strokeWidth="1.5" strokeDasharray="4 6" />
-                            <path className="lattice-path" d="M 40 0 Q 30 50, 20 100" fill="none" stroke={`url(#lattice-grad-vr-${i})`} strokeWidth="1.5" strokeDasharray="4 6" />
-                            <path className="lattice-path" d="M 30 0 L 30 100" fill="none" stroke={`url(#lattice-grad-vr-${i})`} strokeWidth="1" strokeDasharray="2 4" />
-                          </g>
-                        </svg>
-                      </div>
-                    </>
-                  )}
-                </React.Fragment>
-              );
-            })}
+          <div style={{ position: 'relative', zIndex: 1, padding: '0 1rem' }}>
+            <BentoFeatures features={features} isMobile={isMobile} />
           </div>
         </Section>
 
         {/* ── SECTION 7: SYSTEM ARCHITECTURE ── */}
         <Section isMobile={isMobile} transparent style={{ padding: isMobile ? '4rem 1.5rem' : '6rem 2rem', position: 'relative' }}>
-          {/* Section-wide Bold Neural Pipeline Pattern */}
-          <div style={{ position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none' }}>
-             <NeuralPattern color="#a855f7" opacity={0.5} />
-             {/* Fade edges */}
-             <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(3,1,6,1) 0%, transparent 20%, transparent 80%, rgba(3,1,6,1) 100%)' }} />
-          </div>
+
           <div style={{ textAlign: 'center', marginBottom: '3rem', position: 'relative', zIndex: 1 }}>
             <SectionLabel>System Architecture</SectionLabel>
             <RevealHeading>
@@ -933,8 +782,20 @@ export default function LandingPage({ onStart, isLoggedIn }) {
         </Section>
 
         {/* ── SECTION 8: USE CASES (Crystal Cards) ── */}
-        <Section isMobile={isMobile} id="use-cases">
-          <div style={{ textAlign: 'center', marginBottom: '4rem' }}>
+        <Section isMobile={isMobile} id="use-cases" style={{ position: 'relative', overflow: 'hidden' }}>
+          {/* ═══ USE CASES: Rotating Orbital Rings + Blue/Purple Mesh ═══ */}
+          <div style={{ position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none', overflow: 'hidden' }}>
+            {/* Bold mesh gradients */}
+            <div style={{ position: 'absolute', top: '10%', left: '0%', width: '500px', height: '500px', borderRadius: '50%', background: 'radial-gradient(circle, rgba(59,130,246,0.14), transparent 65%)', animation: 'float-orb 18s ease-in-out infinite', filter: 'blur(40px)' }} />
+            <div style={{ position: 'absolute', bottom: '5%', right: '0%', width: '450px', height: '450px', borderRadius: '50%', background: 'radial-gradient(circle, rgba(168,85,247,0.14), transparent 65%)', animation: 'float-orb 14s ease-in-out infinite reverse', filter: 'blur(40px)' }} />
+            <div style={{ position: 'absolute', top: '40%', left: '50%', width: '300px', height: '300px', borderRadius: '50%', background: 'radial-gradient(circle, rgba(16,185,129,0.10), transparent 70%)', animation: 'float-orb 20s ease-in-out infinite 5s', filter: 'blur(50px)', transform: 'translateX(-50%)' }} />
+            {/* Rotating orbital rings */}
+            <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', width: '600px', height: '600px', border: '1px solid rgba(168,85,247,0.08)', borderRadius: '50%', animation: 'hex-rotate 50s linear infinite' }} />
+            <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', width: '900px', height: '900px', border: '1px solid rgba(59,130,246,0.06)', borderRadius: '50%', animation: 'hex-rotate 70s linear infinite reverse' }} />
+            {/* Subtle grid */}
+            <div style={{ position: 'absolute', inset: 0, backgroundImage: 'radial-gradient(circle, rgba(168,85,247,0.06) 1px, transparent 1px)', backgroundSize: '60px 60px', opacity: 0.5 }} />
+          </div>
+          <div style={{ textAlign: 'center', marginBottom: '4rem', position: 'relative', zIndex: 1 }}>
             <SectionLabel>Use Cases</SectionLabel>
             <RevealHeading>
               Three engines,<br />
@@ -945,112 +806,30 @@ export default function LandingPage({ onStart, isLoggedIn }) {
               whileInView={{ opacity: 1 }}
               viewport={{ once: true }}
               transition={{ delay: 0.3 }}
-              style={{ color: '#9ca3af', fontSize: '1.05rem', lineHeight: 1.7, maxWidth: '550px', margin: '0 auto' }}
+              style={{ color: '#d1d5db', fontSize: '1.05rem', lineHeight: 1.7, maxWidth: '550px', margin: '0 auto' }}
             >
               Whether you&apos;re solving exam questions, building project documentation, or writing academic reports — AssignAI has a specialized engine for each.
             </motion.p>
           </div>
-          <div style={{
-            display: isMobile ? 'flex' : 'grid',
-            flexDirection: 'column',
-            gridTemplateColumns: isMobile ? '1fr' : '1fr 80px 1fr 80px 1fr',
-            gap: isMobile ? '1.5rem' : '0',
-            alignItems: 'stretch', justifyContent: 'center',
-            maxWidth: '1200px', margin: '0 auto',
-            position: 'relative',
-          }}>
-            <UseCaseCard {...useCases[0]} index={0} />
-
-            {/* Flow 1 -> 2 */}
-            {!isMobile && (
-              <div style={{ position: 'relative', width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <style>{`
-                  @keyframes flowAnimLinear {
-                    from { stroke-dashoffset: 20; }
-                    to { stroke-dashoffset: 0; }
-                  }
-                `}</style>
-                <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ position: 'absolute', width: '100%', height: '70%', zIndex: 0, pointerEvents: 'none', overflow: 'visible' }}>
-                  <defs>
-                    <linearGradient id="flow1_2" x1="0%" y1="0%" x2="100%" y2="0%">
-                      <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.8" />
-                      <stop offset="100%" stopColor="#10b981" stopOpacity="0.8" />
-                    </linearGradient>
-                  </defs>
-                  {[0, 1, 2, 3].map(i =>
-                    [0, 1, 2, 3].map(j => {
-                      const y1 = 10 + (i * 26.6);
-                      const y2 = 10 + (j * 26.6);
-                      return (
-                        <path
-                          key={`flow1-${i}-${j}`}
-                          d={`M 0 ${y1} C 50 ${y1}, 50 ${y2}, 100 ${y2}`}
-                          fill="none"
-                          stroke="url(#flow1_2)"
-                          strokeWidth="1.5"
-                          vectorEffect="non-scaling-stroke"
-                          style={{
-                            opacity: 0.5,
-                            strokeDasharray: '6 6',
-                            animation: 'flowAnimLinear 1s linear infinite'
-                          }}
-                        />
-                      );
-                    })
-                  )}
-                </svg>
-              </div>
-            )}
-
-            <UseCaseCard {...useCases[1]} index={1} />
-
-            {/* Flow 2 -> 3 */}
-            {!isMobile && (
-              <div style={{ position: 'relative', width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ position: 'absolute', width: '100%', height: '70%', zIndex: 0, pointerEvents: 'none', overflow: 'visible' }}>
-                  <defs>
-                    <linearGradient id="flow2_3" x1="0%" y1="0%" x2="100%" y2="0%">
-                      <stop offset="0%" stopColor="#10b981" stopOpacity="0.8" />
-                      <stop offset="100%" stopColor="#a855f7" stopOpacity="0.8" />
-                    </linearGradient>
-                  </defs>
-                  {[0, 1, 2, 3].map(i =>
-                    [0, 1, 2, 3].map(j => {
-                      const y1 = 10 + (i * 26.6);
-                      const y2 = 10 + (j * 26.6);
-                      return (
-                        <path
-                          key={`flow2-${i}-${j}`}
-                          d={`M 0 ${y1} C 50 ${y1}, 50 ${y2}, 100 ${y2}`}
-                          fill="none"
-                          stroke="url(#flow2_3)"
-                          strokeWidth="1.5"
-                          vectorEffect="non-scaling-stroke"
-                          style={{
-                            opacity: 0.5,
-                            strokeDasharray: '6 6',
-                            animation: 'flowAnimLinear 1s linear infinite'
-                          }}
-                        />
-                      );
-                    })
-                  )}
-                </svg>
-              </div>
-            )}
-
-            <UseCaseCard {...useCases[2]} index={2} />
-          </div>
+          
+          <BentoUseCases isMobile={isMobile} />
         </Section>
 
         {/* ── SECTION 9: TESTIMONIALS (Crystal Cards) ── */}
         <Section isMobile={isMobile} style={{ background: 'rgba(3,1,6,0.94)', position: 'relative', overflow: 'hidden' }}>
-          {/* Section-wide Bold Neural Pipeline Pattern */}
-          <div style={{ position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none' }}>
-             <NeuralPattern color="#3b82f6" opacity={0.4} />
-             {/* Fade edges */}
-             <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(3,1,6,1) 0%, transparent 15%, transparent 85%, rgba(3,1,6,1) 100%)' }} />
+          {/* ═══ TESTIMONIALS: Bold Aurora + Starfield ═══ */}
+          <div style={{ position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none', overflow: 'hidden' }}>
+            {/* Wide aurora gradient sweep */}
+            <div style={{ position: 'absolute', top: '-30%', left: '-10%', width: '120%', height: '160%', background: 'linear-gradient(135deg, rgba(59,130,246,0.10), rgba(168,85,247,0.14), rgba(236,72,153,0.08), rgba(6,182,212,0.12), rgba(16,185,129,0.08))', backgroundSize: '400% 400%', animation: 'aurora-drift 12s ease-in-out infinite', filter: 'blur(50px)' }} />
+            {/* Warm secondary glow */}
+            <div style={{ position: 'absolute', bottom: '10%', left: '20%', width: '400px', height: '400px', borderRadius: '50%', background: 'radial-gradient(circle, rgba(236,72,153,0.12), transparent 70%)', filter: 'blur(50px)', animation: 'float-orb 16s ease-in-out infinite' }} />
+            <div style={{ position: 'absolute', top: '15%', right: '15%', width: '350px', height: '350px', borderRadius: '50%', background: 'radial-gradient(circle, rgba(59,130,246,0.10), transparent 70%)', filter: 'blur(50px)', animation: 'float-orb 18s ease-in-out infinite reverse' }} />
+            {/* Star particles */}
+            {[{x:'5%',y:'12%',s:3,c:'#3b82f6',d:3},{x:'18%',y:'68%',s:4,c:'#a855f7',d:4},{x:'38%',y:'20%',s:3,c:'#ec4899',d:3.5},{x:'58%',y:'78%',s:4,c:'#10b981',d:5},{x:'72%',y:'30%',s:3,c:'#06b6d4',d:4.5},{x:'88%',y:'55%',s:3,c:'#f59e0b',d:3.8},{x:'12%',y:'42%',s:4,c:'#a855f7',d:4.2},{x:'48%',y:'50%',s:3,c:'#3b82f6',d:5.5},{x:'30%',y:'88%',s:4,c:'#ec4899',d:3.2},{x:'82%',y:'10%',s:3,c:'#10b981',d:4.8},{x:'65%',y:'15%',s:3,c:'#06b6d4',d:3.6},{x:'95%',y:'40%',s:4,c:'#a855f7',d:5.2}].map((s, i) => (
+              <div key={`star-${i}`} style={{ position: 'absolute', width: `${s.s}px`, height: `${s.s}px`, borderRadius: '50%', background: s.c, left: s.x, top: s.y, boxShadow: `0 0 ${s.s * 3}px ${s.c}40`, animation: `star-twinkle ${s.d}s ${i * 0.35}s ease-in-out infinite` }} />
+            ))}
           </div>
+
           <div style={{ textAlign: 'center', marginBottom: '4rem', position: 'relative', zIndex: 1 }}>
             <SectionLabel>Testimonials</SectionLabel>
             <RevealHeading>
@@ -1080,29 +859,63 @@ export default function LandingPage({ onStart, isLoggedIn }) {
         </Section>
 
         {/* ── SECTION 10: FAQ (Liquid Glass Accordion) ── */}
-        <Section isMobile={isMobile} id="faq" style={{ position: 'relative' }}>
-          {/* Section-wide Bold Neural Pipeline Pattern */}
-          <div style={{ position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none' }}>
-             <NeuralPattern color="#10b981" opacity={0.4} />
-             {/* Fade edges */}
-             <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(3,1,6,1) 0%, transparent 15%, transparent 85%, rgba(3,1,6,1) 100%)' }} />
+        <Section isMobile={isMobile} id="faq" style={{ position: 'relative', overflow: 'hidden' }}>
+          {/* ═══ FAQ: Bold Ripple Circles + Knowledge Glow ═══ */}
+          <div style={{ position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none', overflow: 'hidden' }}>
+            {/* Center knowledge glow */}
+            <div style={{ position: 'absolute', top: '35%', left: '50%', transform: 'translate(-50%, -50%)', width: '500px', height: '500px', borderRadius: '50%', background: 'radial-gradient(circle, rgba(16,185,129,0.12), rgba(168,85,247,0.06) 50%, transparent 70%)', filter: 'blur(40px)' }} />
+            {/* Emanating ripple rings */}
+            <div style={{ position: 'absolute', top: '35%', left: '50%', width: '400px', height: '400px', borderRadius: '50%', border: '1.5px solid rgba(16,185,129,0.12)', animation: 'ripple-out 5s linear infinite' }} />
+            <div style={{ position: 'absolute', top: '35%', left: '50%', width: '400px', height: '400px', borderRadius: '50%', border: '1.5px solid rgba(168,85,247,0.12)', animation: 'ripple-out 5s linear infinite 1.7s' }} />
+            <div style={{ position: 'absolute', top: '35%', left: '50%', width: '400px', height: '400px', borderRadius: '50%', border: '1.5px solid rgba(59,130,246,0.10)', animation: 'ripple-out 5s linear infinite 3.4s' }} />
+            {/* Dot grid underlay */}
+            <div style={{ position: 'absolute', inset: 0, backgroundImage: 'radial-gradient(circle, rgba(16,185,129,0.08) 1px, transparent 1px)', backgroundSize: '50px 50px', opacity: 0.6 }} />
           </div>
-          <div style={{ textAlign: 'center', marginBottom: '4rem', position: 'relative', zIndex: 1 }}>
-            <SectionLabel>FAQ</SectionLabel>
-            <RevealHeading>
-              Common<br />
-              <span style={{ color: '#6b7280' }}>questions.</span>
-            </RevealHeading>
-          </div>
-          <div style={{ maxWidth: '700px', margin: '0 auto', position: 'relative', zIndex: 1 }}>
-            {faqs.map((faq, i) => (
-              <FaqItem key={i} question={faq.q} answer={faq.a} index={i} />
-            ))}
+
+          <div style={{ 
+            display: 'grid', 
+            gridTemplateColumns: isMobile ? '1fr' : '4fr 8fr', 
+            gap: isMobile ? '3rem' : '6rem', 
+            position: 'relative', 
+            zIndex: 1,
+            alignItems: 'start'
+          }}>
+            {/* Left Sticky Column */}
+            <div style={{ 
+              position: isMobile ? 'relative' : 'sticky', 
+              top: '140px',
+              textAlign: isMobile ? 'center' : 'left'
+            }}>
+              <div style={{ display: 'flex', justifyContent: isMobile ? 'center' : 'flex-start', marginBottom: '1.5rem' }}>
+                <SectionLabel>FAQ</SectionLabel>
+              </div>
+              <RevealHeading>
+                Common<br />
+                <span style={{ color: '#6b7280' }}>questions.</span>
+              </RevealHeading>
+              <p style={{
+                color: '#d1d5db',
+                fontSize: '1.1rem',
+                lineHeight: 1.6,
+                marginTop: '1.5rem',
+                maxWidth: '400px',
+                margin: isMobile ? '1.5rem auto 0' : '1.5rem 0 0'
+              }}>
+                Everything you need to know about the product and billing. For anything else, reach out to our engineering team.
+              </p>
+            </div>
+            
+            {/* Right Accordion Column */}
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              {faqs.map((faq, i) => (
+                <FaqItem key={i} question={faq.q} answer={faq.a} index={i} />
+              ))}
+            </div>
           </div>
         </Section>
 
         {/* ── SECTION 11: GALAXY CTA ── */}
-        <Section isMobile={isMobile} transparent style={{ padding: isMobile ? '6rem 1.5rem' : '10rem 2rem' }}>
+        <Section isMobile={isMobile} transparent style={{ padding: isMobile ? '6rem 1.5rem' : '10rem 2rem', overflow: 'hidden' }}>
           <div style={{ textAlign: 'center', position: 'relative' }}>
             {/* Nebula background glow */}
             <div style={{
@@ -1173,13 +986,23 @@ export default function LandingPage({ onStart, isLoggedIn }) {
                     animation: 'hero-text-shimmer 4s ease-in-out infinite',
                   }}>academic workflow?</span>
                 </h2>
-                <p style={{ color: '#9ca3af', fontSize: '1.05rem', lineHeight: 1.7, marginBottom: '2.5rem', maxWidth: '450px', margin: '0 auto 2.5rem' }}>
+                <p style={{ color: '#d1d5db', fontSize: '1.05rem', lineHeight: 1.7, marginBottom: '2.5rem', maxWidth: '450px', margin: '0 auto 2.5rem' }}>
                   Join 500+ students who eliminated formatting pain. Start for free — no credit card required.
                 </p>
                 <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-                  <MagneticButton primary onClick={onStart} ariaLabel="Initialize your workspace">
-                    Initialize Workspace →
-                  </MagneticButton>
+                  <div style={{ position: 'relative', display: 'inline-block' }}>
+                    <div style={{
+                      position: 'absolute', inset: -8, borderRadius: '24px', zIndex: 0,
+                      background: 'radial-gradient(circle, rgba(168,85,247,0.6) 0%, transparent 70%)',
+                      animation: 'neural-pulse 2.5s ease-in-out infinite alternate',
+                      filter: 'blur(10px)', opacity: 0.5
+                    }} />
+                    <div style={{ position: 'relative', zIndex: 1 }}>
+                      <MagneticButton primary onClick={onStart} ariaLabel="Initialize your workspace">
+                        Initialize Workspace →
+                      </MagneticButton>
+                    </div>
+                  </div>
                   <MagneticButton primary={false} onClick={() => document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' })} ariaLabel="Explore features">
                     Explore Features
                   </MagneticButton>
@@ -1276,7 +1099,7 @@ export default function LandingPage({ onStart, isLoggedIn }) {
                   WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
                 }}>AssignAI</span>
               </div>
-              <p style={{ color: '#9ca3af', fontSize: '1rem', lineHeight: 1.8, marginBottom: '2rem' }}>
+              <p style={{ color: '#d1d5db', fontSize: '1rem', lineHeight: 1.8, marginBottom: '2rem' }}>
                 The world&apos;s most advanced academic report engine. From raw questions to pixel-perfect, university-standard documents in seconds. Built for the modern student.
               </p>
               
@@ -1321,7 +1144,7 @@ export default function LandingPage({ onStart, isLoggedIn }) {
                   <span key={i} onClick={link.href ? () => window.open(link.href, '_blank') : link.action} role="button" tabIndex={0}
                     style={{
                       display: 'inline-flex', alignItems: 'center', cursor: 'pointer', transition: 'all 0.3s',
-                      color: link.highlight ? '#c084fc' : '#9ca3af', fontSize: '0.95rem', fontWeight: link.highlight ? 600 : 500,
+                      color: link.highlight ? '#c084fc' : '#d1d5db', fontSize: '0.95rem', fontWeight: link.highlight ? 600 : 500,
                       padding: '0.5rem', margin: '-0.5rem', borderRadius: '8px',
                     }}
                     onMouseEnter={(e) => { 
@@ -1332,7 +1155,7 @@ export default function LandingPage({ onStart, isLoggedIn }) {
                       e.currentTarget.children[0].style.transform = 'translateX(3px) scale(1.2)'; 
                     }}
                     onMouseLeave={(e) => { 
-                      e.currentTarget.style.color = link.highlight ? '#c084fc' : '#9ca3af'; 
+                      e.currentTarget.style.color = link.highlight ? '#c084fc' : '#d1d5db'; 
                       e.currentTarget.style.background = 'transparent';
                       e.currentTarget.style.transform = 'translateX(0)'; 
                       e.currentTarget.children[0].style.color = '#4b5563'; 
@@ -1362,9 +1185,9 @@ export default function LandingPage({ onStart, isLoggedIn }) {
                   background: 'rgba(255,255,255,0.03)', padding: '0.6rem 1.2rem', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.08)',
                   boxShadow: '0 4px 15px rgba(0,0,0,0.2)'
                 }}>
-                  <span style={{ fontWeight: 600, color: '#9ca3af' }}>Engineered by <span style={{ color: '#fff', fontWeight: 800 }}>Mohamed Fazil Pasha</span></span>
+                  <span style={{ fontWeight: 600, color: '#d1d5db' }}>Engineered by <span style={{ color: '#fff', fontWeight: 800 }}>Mohamed Fazil Pasha</span></span>
                   <span style={{ color: '#4b5563' }}>•</span>
-                  <span style={{ color: '#9ca3af' }}>© {new Date().getFullYear()} AssignAI</span>
+                  <span style={{ color: '#d1d5db' }}>© {new Date().getFullYear()} AssignAI</span>
                   <span style={{ 
                     background: 'linear-gradient(135deg, #a855f7, #ec4899)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
                     fontWeight: 900, fontSize: '0.75rem', padding: '0.2rem 0.6rem', border: '1px solid rgba(236,72,153,0.3)', borderRadius: '6px',
@@ -1383,20 +1206,20 @@ export default function LandingPage({ onStart, isLoggedIn }) {
                 aria-label="Back to top"
                 style={{
                   background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)',
-                  color: '#9ca3af', fontSize: '0.75rem', padding: '0.5rem 1.2rem', borderRadius: '8px',
+                  color: '#d1d5db', fontSize: '0.75rem', padding: '0.5rem 1.2rem', borderRadius: '8px',
                   fontFamily: "'JetBrains Mono', monospace", cursor: 'pointer',
                   display: 'flex', alignItems: 'center', gap: '0.5rem',
                   transition: 'all 0.3s', fontWeight: 500,
                 }}
                 onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(168,85,247,0.1)'; e.currentTarget.style.borderColor = 'rgba(168,85,247,0.3)'; e.currentTarget.style.color = '#c084fc'; }}
-                onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.04)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)'; e.currentTarget.style.color = '#9ca3af'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.04)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)'; e.currentTarget.style.color = '#d1d5db'; }}
               >
                 ↑ Back to top
               </button>
             </div>
           </div>
         </footer>
-
+        </div>
       </main>
 
       {/* ── KEYFRAME ANIMATIONS ── */}
@@ -1406,6 +1229,8 @@ export default function LandingPage({ onStart, isLoggedIn }) {
           100% { transform: translateX(-50%); }
         }
       `}</style>
+      
+      <CustomCursor />
     </div>
   );
 }

@@ -213,7 +213,7 @@ The user asks: ${userMsg}`
           position: absolute;
           bottom: 80px;
           right: 0;
-          width: calc(100vw - 60px);
+          width: calc(100dvw - 60px);
           max-width: 380px;
           height: 550px;
           background: rgba(10, 10, 10, 0.8);
@@ -253,7 +253,7 @@ The user asks: ${userMsg}`
           .guidebot-popup {
             bottom: 60px;
             right: 0;
-            width: calc(100vw - 30px);
+            width: calc(100dvw - 30px);
             height: 70vh;
             max-height: 500px;
           }

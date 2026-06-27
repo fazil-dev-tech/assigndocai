@@ -146,7 +146,7 @@ class ErrorBoundary extends Component {
 
   render() {
     if (this.state.hasError) {
-      return <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', zIndex: -1, background: '#09010e' }} />;
+      return <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100vh', zIndex: -1, background: '#09010e' }} />;
     }
     return this.props.children;
   }
@@ -154,7 +154,7 @@ class ErrorBoundary extends Component {
 
 export default function Scene() {
   return (
-    <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', zIndex: -1, pointerEvents: 'none' }}>
+    <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100vh', zIndex: -1, pointerEvents: 'none' }}>
       <ErrorBoundary>
         <Canvas camera={{ position: [0, 2, 8], fov: 50 }} gl={{ antialias: false, powerPreference: "high-performance" }}>
           <color attach="background" args={['#09010e']} />

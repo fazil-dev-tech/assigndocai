@@ -6,21 +6,22 @@ const COMMON_TECH = [
   'TailwindCSS', 'TypeScript', 'Java', 'Spring Boot', 'C#', '.NET', 'Flutter', 'React Native'
 ];
 
-export default function TechStackChips({ selectedStack, onChange }) {
+export default function TechStackChips({ selectedStack = [], onChange }) {
   const [customTech, setCustomTech] = useState('');
+  const safeStack = selectedStack || [];
 
   const toggleTech = (tech) => {
-    if (selectedStack.includes(tech)) {
-      onChange(selectedStack.filter(t => t !== tech));
+    if (safeStack.includes(tech)) {
+      onChange(safeStack.filter(t => t !== tech));
     } else {
-      onChange([...selectedStack, tech]);
+      onChange([...safeStack, tech]);
     }
   };
 
   const handleAddCustom = (e) => {
     e.preventDefault();
-    if (customTech.trim() && !selectedStack.includes(customTech.trim())) {
-      onChange([...selectedStack, customTech.trim()]);
+    if (customTech.trim() && !safeStack.includes(customTech.trim())) {
+      onChange([...safeStack, customTech.trim()]);
     }
     setCustomTech('');
   };
@@ -29,7 +30,7 @@ export default function TechStackChips({ selectedStack, onChange }) {
     <div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem' }}>
         {COMMON_TECH.map(tech => {
-          const isSelected = selectedStack.includes(tech);
+          const isSelected = safeStack.includes(tech);
           return (
             <span 
               key={tech} 

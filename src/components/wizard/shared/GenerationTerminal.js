@@ -66,7 +66,7 @@ export default function GenerationTerminal({ progress, logs, isComplete, onFinis
       transition={{ duration: 3, repeat: isComplete ? 0 : Infinity, ease: "easeInOut" }}
       style={{ maxWidth: '900px', margin: '0 auto', padding: '2.5rem', width: '100%', borderRadius: '24px', background: 'linear-gradient(145deg, rgba(15,23,42,0.8) 0%, rgba(30,41,59,0.9) 100%)', backdropFilter: 'blur(30px)', border: '1px solid rgba(255, 255, 255, 0.08)' }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem' }}>
+      <div className="gen-header-flex">
         <div>
           <h2 style={{ fontSize: '2rem', color: '#f8fafc', margin: 0, display: 'flex', alignItems: 'center', gap: '1rem' }}>
             <motion.span 
@@ -122,7 +122,7 @@ export default function GenerationTerminal({ progress, logs, isComplete, onFinis
       </div>
 
       {/* Real-time Tracking Meters */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem', marginBottom: '2rem' }}>
+      <div className="gen-metrics-grid">
         {/* Metric 1: Neural Engine Load */}
         <div style={{ background: 'rgba(0,0,0,0.3)', padding: '1rem', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem', fontSize: '0.85rem', color: '#94a3b8' }}>
@@ -212,9 +212,9 @@ export default function GenerationTerminal({ progress, logs, isComplete, onFinis
             {logs.map((logItem, i) => {
               const text = typeof logItem === 'string' ? logItem : logItem.text;
               const status = typeof logItem === 'string' ? 'active' : logItem.status;
-              const isError = text.includes('ERROR') || status === 'error';
-              const isWarn = text.includes('WARN') || text.includes('⚠️');
-              const isSuccess = status === 'done' || text.includes('✅') || text.includes('✨') || text.includes('🎉') || text.includes('💾');
+              const isError = (text || '').includes('ERROR') || status === 'error';
+              const isWarn = (text || '').includes('WARN') || (text || '').includes('⚠️');
+              const isSuccess = status === 'done' || (text || '').includes('✅') || (text || '').includes('✨') || (text || '').includes('🎉') || (text || '').includes('💾');
               
               let color = '#94a3b8';
               if (isError) color = '#ef4444';

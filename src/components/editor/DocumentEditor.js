@@ -2,6 +2,9 @@ import React, { useState, useRef, useEffect, useMemo } from 'react';
 import AIAssistantModal from './AIAssistantModal';
 import { fetchSecure } from '@/utils/fetchSecure';
 import { motion, AnimatePresence } from 'framer-motion';
+import DOMPurify from 'dompurify';
+
+const sanitizeHtml = (html) => typeof window !== 'undefined' ? DOMPurify.sanitize(html) : html;
 
 export default function DocumentEditor({ form, setForm, report, onBack, onDownloadPdf, onDownloadDocx, onPrintPreview, onSendEmail, emailTo, setEmailTo, emailSending, onAnalyzeQuality, onOptimize, isOptimizing }) {
   const [localReport, setLocalReport] = useState(report?.answers || []);
@@ -9,20 +12,29 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
   const [showAI, setShowAI] = useState(false);
   const [selectedSectionIndex, setSelectedSectionIndex] = useState(null);
   const [showHeadings, setShowHeadings] = useState(true);
-  
+
+  // Sync edits to state so TOC and PDF grab latest
+  const updateSection = (index, field, value) => {
+    setLocalReport(prev => {
+      const newReport = [...prev];
+      newReport[index] = { ...newReport[index], [field]: value };
+      return newReport;
+    });
+  };
+
   // Ultra Options State
   const [headerGap, setHeaderGap] = useState('30px');
   const [footerGap, setFooterGap] = useState('4rem');
   const [textAlign, setTextAlign] = useState('justify');
   const [paragraphIndent, setParagraphIndent] = useState('0');
-  
+
   // Mobile sidebar toggle
   const [showSidebar, setShowSidebar] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-  
+
   // Disclaimer
   const [showDisclaimer, setShowDisclaimer] = useState(true);
-  
+
   // Page Setup State
   const [margins, setMargins] = useState('normal'); // narrow, normal, wide
   const [fontFamily, setFontFamily] = useState('Inter');
@@ -69,16 +81,28 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
   }, []);
 
   const handleGenerateTOC = () => {
-    const tocItems = localReport.filter(s => s.heading && s.wizardMode !== 'toc').map((section, index) => {
-      return `<li><a href="#section-${index}" style="color: #3b82f6; text-decoration: none;">${section.heading}</a></li>`;
+    let currentNumber = 1;
+    const tocItems = localReport.filter(s => s.heading && s.wizardMode !== 'toc').map((section) => {
+      // Find the visual index for the link
+      const actualIndex = localReport.findIndex(s => s === section);
+      
+      let displayHeading = section.heading.replace(/^[\d\.]+\s*/, '');
+      if (form.autoNumbering) {
+        displayHeading = `${currentNumber}. ${displayHeading}`;
+        currentNumber++;
+      }
+      
+      return `<li style="display: flex; justify-content: space-between; border-bottom: 1px dotted rgba(0,0,0,0.3); margin-bottom: 0.5rem;">
+          <a href="#section-${actualIndex}" style="color: inherit; text-decoration: none; font-weight: 500;">${displayHeading}</a>
+        </li>`;
     });
-    
+
     if (tocItems.length === 0) return;
 
     const tocHTML = `
-      <div class="toc-container" style="background: rgba(0,0,0,0.02); padding: 2rem; border-radius: 8px; margin-bottom: 2rem; border: 1px solid rgba(0,0,0,0.1);">
-        <h2 style="margin-top: 0; color: #1e293b; border-bottom: 2px solid #e2e8f0; padding-bottom: 0.5rem; margin-bottom: 1.5rem;">Table of Contents</h2>
-        <ul style="list-style-type: decimal; padding-left: 1.5rem; line-height: 1.8; color: #334155; font-size: 1.05rem;">
+      <div class="toc-container" style="padding: 1rem 0; margin-bottom: 2rem; font-family: inherit;">
+        <h2 style="margin-top: 0; color: inherit; border-bottom: 2px solid currentColor; padding-bottom: 0.5rem; margin-bottom: 1.5rem; text-transform: uppercase; letter-spacing: 1px; font-size: 16pt; font-weight: bold;">Table of Contents</h2>
+        <ul style="list-style-type: none; padding-left: 0; margin: 0; line-height: 2;">
           ${tocItems.join('\n')}
         </ul>
       </div>
@@ -105,10 +129,18 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
       });
       const data = await res.json();
       if (data.bibliography) {
+        const bibHTML = `
+          <div class="bibliography-container" style="padding: 1rem 0; font-family: inherit;">
+             <h2 style="margin-top: 0; color: inherit; border-bottom: 2px solid currentColor; padding-bottom: 0.5rem; margin-bottom: 1.5rem; text-transform: uppercase; letter-spacing: 1px; font-size: 16pt; font-weight: bold;">References</h2>
+             <div style="line-height: 1.8; padding-left: 0.5in;">
+               ${data.bibliography}
+             </div>
+          </div>
+        `;
         const bibSection = {
           heading: "Bibliography",
           text: "Bibliography",
-          answerHTML: `<div class="bibliography-container" style="padding: 1rem;">${data.bibliography}</div>`,
+          answerHTML: bibHTML,
           wizardMode: "bibliography"
         };
         setLocalReport([...localReport.filter(s => s.wizardMode !== 'bibliography'), bibSection]);
@@ -195,7 +227,7 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
       if (data.modifiedText && floatingAI.range) {
         floatingAI.range.deleteContents();
         floatingAI.range.insertNode(document.createTextNode(data.modifiedText));
-        
+
         // Save the new HTML back to localReport
         const newReport = [...localReport];
         newReport[selectedSectionIndex].answerHTML = documentRef.current.innerHTML;
@@ -247,6 +279,26 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
     setLocalReport([...localReport, newPage]);
   };
 
+  const handleRemoveBlankSpaces = () => {
+    // 1. Clean HTML inside sections
+    let cleanedReport = localReport.map(section => {
+      let html = section.answerHTML || '';
+      html = html.replace(/<p>(?:\s|&nbsp;|<br\s*\/?>)*<\/p>/gi, '');
+      html = html.replace(/(?:<br\s*\/?>\s*){2,}/gi, '<br/>');
+      return { ...section, answerHTML: html };
+    });
+
+    // 2. Filter out sections that are completely empty
+    cleanedReport = cleanedReport.filter(section => {
+      const stripped = (section.answerHTML || '').replace(/<[^>]*>?/gm, '').trim();
+      // Keep TOC or sections that have actual text
+      return section.wizardMode === 'toc' || stripped.length > 0;
+    });
+
+    setLocalReport(cleanedReport);
+  };
+
+
   const removePage = (index) => {
     if (window.confirm('Are you sure you want to remove this page?')) {
       const newDocs = localReport.filter((_, i) => i !== index);
@@ -268,19 +320,6 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
 
   // ─── TOOLBAR BUTTON STYLE HELPER ───
   const tbBtn = (extra = {}) => ({
-    background: 'rgba(255,255,255,0.06)',
-    color: '#e2e8f0',
-    border: '1px solid rgba(255,255,255,0.1)',
-    cursor: 'pointer',
-    padding: '6px 8px',
-    borderRadius: '6px',
-    fontSize: '13px',
-    lineHeight: 1,
-    transition: 'all 0.15s',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minWidth: '30px',
     ...extra
   });
 
@@ -299,22 +338,22 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
       {/* DISCLAIMER MODAL */}
       <AnimatePresence>
         {showDisclaimer && (
-          <motion.div 
-            initial={{ opacity: 0 }} 
-            animate={{ opacity: 1 }} 
-            exit={{ opacity: 0 }} 
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
             style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', background: 'rgba(0,0,0,0.85)', zIndex: 99999, display: 'flex', justifyContent: 'center', alignItems: 'center' }}
           >
-            <div style={{ 
-              background: 'rgba(15, 23, 42, 0.8)', 
+            <div style={{
+              background: 'rgba(15, 23, 42, 0.8)',
               backdropFilter: 'blur(25px)',
-              padding: '2.5rem', 
-              borderRadius: '24px', 
-              border: '1px solid rgba(59, 130, 246, 0.4)', 
-              maxWidth: '550px', 
-              color: '#fff', 
-              textAlign: 'center', 
-              boxShadow: '0 20px 50px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.05)' 
+              padding: '2.5rem',
+              borderRadius: '24px',
+              border: '1px solid rgba(59, 130, 246, 0.4)',
+              maxWidth: '550px',
+              color: '#fff',
+              textAlign: 'center',
+              boxShadow: '0 20px 50px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.05)'
             }}>
               <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '60px', height: '60px', borderRadius: '50%', background: 'rgba(59, 130, 246, 0.2)', marginBottom: '1.5rem', border: '1px solid rgba(59, 130, 246, 0.4)' }}>
                 <span style={{ fontSize: '2rem' }}>💡</span>
@@ -330,24 +369,24 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
                   ✨ <strong>Rest assured:</strong> Your document is perfectly formatted in the background. Simply click <strong style={{ color: '#60a5fa' }}>Print Preview</strong> to view the exact, ultra-high-fidelity PDF layout at any time.
                 </p>
               </div>
-              <button 
+              <button
                 onClick={() => setShowDisclaimer(false)}
-                style={{ 
-                  background: 'linear-gradient(135deg, #3b82f6, #2563eb)', 
-                  color: '#fff', 
-                  border: 'none', 
-                  padding: '1rem 3rem', 
-                  borderRadius: '12px', 
-                  fontSize: '1.1rem', 
-                  fontWeight: '700', 
-                  cursor: 'pointer', 
-                  transition: 'all 0.2s', 
-                  boxShadow: '0 8px 20px rgba(59, 130, 246, 0.4)' 
+                style={{
+                  background: 'linear-gradient(135deg, #3b82f6, #2563eb)',
+                  color: '#fff',
+                  border: 'none',
+                  padding: '1rem 3rem',
+                  borderRadius: '12px',
+                  fontSize: '1.1rem',
+                  fontWeight: '700',
+                  cursor: 'pointer',
+                  transition: 'all 0.2s',
+                  boxShadow: '0 8px 20px rgba(59, 130, 246, 0.4)'
                 }}
                 onMouseOver={(e) => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 12px 25px rgba(59, 130, 246, 0.5)'; }}
                 onMouseOut={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 8px 20px rgba(59, 130, 246, 0.4)'; }}
               >
-                Let's Start Editing ✨
+                Let&apos;s Start Editing ✨
               </button>
             </div>
           </motion.div>
@@ -363,8 +402,11 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
         .sidebar-toggle-btn:hover { transform: scale(1.1); background: rgba(139, 92, 246, 0.8); }
         .mobile-menu-btn { display: none; position: fixed; bottom: 20px; right: 20px; z-index: 100; background: linear-gradient(135deg, #8b5cf6, #6d28d9); color: white; border: none; border-radius: 50%; width: 56px; height: 56px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); cursor: pointer; font-size: 24px; }
         .toolbar-row { display: flex; flex-wrap: wrap; gap: 3px; padding: 6px; background: rgba(0,0,0,0.4); border-radius: 10px; border: 1px solid rgba(255,255,255,0.06); margin-bottom: 4px; }
+        .toolbar-row button { background: rgba(255,255,255,0.06); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.1); cursor: pointer; padding: 6px 8px; border-radius: 6px; font-size: 13px; line-height: 1; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); display: flex; align-items: center; justify-content: center; min-width: 30px; position: relative; overflow: hidden; }
+        .toolbar-row button:hover { background: rgba(139, 92, 246, 0.3); border-color: rgba(139, 92, 246, 0.6); transform: translateY(-1px); box-shadow: 0 4px 10px rgba(139, 92, 246, 0.2); }
+        .toolbar-row button:active { transform: translateY(0); box-shadow: none; background: rgba(139, 92, 246, 0.5); }
         .toolbar-divider { width: 1px; background: rgba(255,255,255,0.12); margin: 2px 4px; align-self: stretch; }
-        .color-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 8px; background: rgba(15,23,42,0.95); border: 1px solid rgba(255,255,255,0.15); border-radius: 10px; position: absolute; top: 100%; left: 0; z-index: 100; box-shadow: 0 8px 25px rgba(0,0,0,0.5); }
+        .color-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 8px; background: rgba(15,23,42,0.95); border: 1px solid rgba(255,255,255,0.15); border-radius: 10px; position: absolute; top: 100%; right: -10px; z-index: 100; box-shadow: 0 8px 25px rgba(0,0,0,0.5); }
         .color-swatch { width: 26px; height: 26px; border-radius: 6px; border: 2px solid rgba(255,255,255,0.15); cursor: pointer; transition: transform 0.15s; }
         .color-swatch:hover { transform: scale(1.15); border-color: #8b5cf6; }
         .stat-item { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
@@ -375,19 +417,20 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
           .editor-sidebar { position: fixed; left: 0; top: 0; height: 100vh; transform: translateX(-100%); width: 300px; max-width: 85vw; }
           .editor-sidebar.open { transform: translateX(0); }
           .editor-canvas-container { padding: 1rem; align-items: flex-start; }
-          .dark-wrapper { padding: 1rem !important; margin: 0 auto; min-width: 210mm; }
+          .dark-wrapper { padding: 1rem !important; margin: 0 auto; min-width: unset; width: 100%; max-width: 210mm; transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+          .section-action-bar button { padding: 8px 12px !important; font-size: 1.2rem !important; }
           .mobile-menu-btn { display: flex; align-items: center; justify-content: center; }
         }
       `}</style>
-      
+
       {/* Mobile Toggle Button */}
       <button className="mobile-menu-btn" onClick={() => setShowSidebar(!showSidebar)}>
         {showSidebar ? '✕' : '⚙️'}
       </button>
 
       {/* Desktop Sidebar Toggle Button */}
-      <button 
-        className="sidebar-toggle-btn" 
+      <button
+        className="sidebar-toggle-btn"
         onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
         title={isSidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
       >
@@ -404,7 +447,7 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
             <span style={{ width: '5px', height: '5px', background: '#10b981', borderRadius: '50%', boxShadow: '0 0 5px #10b981' }} /> Saved
           </div>
         </div>
-        
+
         {/* ═══ EXPORT ═══ */}
         <h3 style={sectionLabel}>Export</h3>
         <button className="btn btn-primary" onClick={onDownloadPdf} style={{ marginBottom: '0.5rem', width: '100%', justifyContent: 'center', background: 'linear-gradient(135deg, #ef4444, #b91c1c)' }}>📕 Export as PDF</button>
@@ -430,7 +473,10 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
         <button className="btn btn-primary" onClick={() => setIsEditing(!isEditing)} style={{ marginBottom: '0.5rem', width: '100%', justifyContent: 'center', background: isEditing ? 'linear-gradient(135deg, #10b981, #059669)' : 'rgba(255,255,255,0.05)', border: isEditing ? 'none' : '1px solid rgba(255,255,255,0.2)', transition: 'all 0.3s' }}>
           {isEditing ? '✓ Done Editing' : '✏️ Live Edit'}
         </button>
-        
+        <button className="btn btn-secondary" onClick={handleRemoveBlankSpaces} style={{ marginBottom: '0.5rem', width: '100%', justifyContent: 'center', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.2)', color: '#fff' }}>
+          🧹 Remove Blank Spaces
+        </button>
+
         {!isEditing && onAnalyzeQuality && (
           <button className="btn btn-primary" onClick={onAnalyzeQuality} style={{ marginBottom: '0.5rem', width: '100%', justifyContent: 'center', background: 'linear-gradient(135deg, #ec4899, #be185d)', border: 'none', boxShadow: '0 4px 15px rgba(236, 72, 153, 0.3)' }}>
             ✨ AI Quality Analyzer
@@ -446,6 +492,11 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
               <button onClick={() => handleFormatText('italic')} style={tbBtn({ fontStyle: 'italic' })} title="Italic (Ctrl+I)">I</button>
               <button onClick={() => handleFormatText('underline')} style={tbBtn({ textDecoration: 'underline' })} title="Underline (Ctrl+U)">U</button>
               <button onClick={() => handleFormatText('strikeThrough')} style={tbBtn({ textDecoration: 'line-through' })} title="Strikethrough">S̶</button>
+              <div className="toolbar-divider" />
+              <button onClick={() => handleFormatText('formatBlock', 'H1')} style={tbBtn({ fontWeight: 'bold' })} title="Heading 1">H1</button>
+              <button onClick={() => handleFormatText('formatBlock', 'H2')} style={tbBtn({ fontWeight: 'bold' })} title="Heading 2">H2</button>
+              <button onClick={() => handleFormatText('formatBlock', 'H3')} style={tbBtn({ fontWeight: 'bold' })} title="Heading 3">H3</button>
+              <button onClick={() => handleFormatText('formatBlock', 'P')} style={tbBtn()} title="Paragraph">P</button>
               <div className="toolbar-divider" />
               <button onClick={() => handleFormatText('superscript')} style={tbBtn({ fontSize: '11px' })} title="Superscript">X²</button>
               <button onClick={() => handleFormatText('subscript')} style={tbBtn({ fontSize: '11px' })} title="Subscript">X₂</button>
@@ -526,7 +577,7 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
 
         {/* ═══ PAGE SETUP ═══ */}
         <h3 style={sectionLabel}>Page Setup</h3>
-        
+
         <label style={{ fontSize: '0.85rem', color: '#cbd5e1', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
           <input type="checkbox" checked={showHeadings} onChange={(e) => setShowHeadings(e.target.checked)} style={{ accentColor: '#8b5cf6', width: '16px', height: '16px', cursor: 'pointer' }} />
           Show Section Headings
@@ -537,7 +588,10 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
           <option value="Inter" style={optStyle}>Inter (Sans-serif)</option>
           <option value="'Times New Roman', serif" style={optStyle}>Times New Roman (Serif)</option>
           <option value="Georgia, serif" style={optStyle}>Georgia (Serif)</option>
+          <option value="'Garamond', serif" style={optStyle}>Garamond (Serif)</option>
+          <option value="'Merriweather', serif" style={optStyle}>Merriweather (Serif)</option>
           <option value="Arial, Helvetica, sans-serif" style={optStyle}>Arial (Sans-serif)</option>
+          <option value="'Roboto', sans-serif" style={optStyle}>Roboto (Sans-serif)</option>
           <option value="'Courier New', monospace" style={optStyle}>Courier New (Monospace)</option>
           <option value="'JetBrains Mono', monospace" style={optStyle}>JetBrains Mono (Monospace)</option>
         </select>
@@ -562,13 +616,14 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
         <label style={fieldLabel}>Line Spacing</label>
         <select className="form-control" value={lineSpacing} onChange={(e) => setLineSpacing(e.target.value)} style={selectStyle}>
           <option value="1" style={optStyle}>Single (1.0)</option>
-          <option value="1.15" style={optStyle}>1.15</option>
-          <option value="1.5" style={optStyle}>1.5</option>
+          <option value="1.15" style={optStyle}>1.15 (Comfortable)</option>
+          <option value="1.5" style={optStyle}>1.5 (Academic)</option>
           <option value="2" style={optStyle}>Double (2.0)</option>
+          <option value="2.5" style={optStyle}>Extra Wide (2.5)</option>
         </select>
 
         <label style={fieldLabel}>Page Border</label>
-        <select className="form-control" value={form.borderStyle || 'none'} onChange={(e) => setForm({...form, borderStyle: e.target.value})} style={selectStyle}>
+        <select className="form-control" value={form.borderStyle || 'none'} onChange={(e) => setForm({ ...form, borderStyle: e.target.value })} style={selectStyle}>
           <option value="none" style={optStyle}>None</option>
           <option value="solid" style={optStyle}>Solid (1px)</option>
           <option value="solid-thick" style={optStyle}>Thick Solid (2px)</option>
@@ -627,15 +682,47 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
         <hr style={{ margin: '1.5rem 0', borderColor: 'rgba(255,255,255,0.08)' }} />
 
         {/* ═══ HEADER / FOOTER EDIT ═══ */}
-        <h3 style={sectionLabel}>Header / Footer</h3>
-        <label style={fieldLabel}>Header Left</label>
-        <input type="text" value={form.headerLeft || ''} onChange={(e) => setForm({...form, headerLeft: e.target.value})} placeholder="e.g. Academic Year (Use [page] for numbering)" style={{ width: '100%', padding: '7px 10px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(0,0,0,0.3)', color: '#fff', marginBottom: '0.75rem', fontSize: '0.8rem' }} />
-        <label style={fieldLabel}>Header Right</label>
-        <input type="text" value={form.headerRight || ''} onChange={(e) => setForm({...form, headerRight: e.target.value})} placeholder="e.g. Subject Name" style={{ width: '100%', padding: '7px 10px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(0,0,0,0.3)', color: '#fff', marginBottom: '0.75rem', fontSize: '0.8rem' }} />
+        <h3 style={sectionLabel}>Header / Footer / Title</h3>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '1.2rem' }}>
+          <label style={{ fontSize: '0.85rem', color: '#cbd5e1', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+            <input type="checkbox" checked={form.showHeader ?? true} onChange={(e) => setForm({ ...form, showHeader: e.target.checked })} style={{ accentColor: '#8b5cf6', width: '16px', height: '16px', cursor: 'pointer' }} />
+            Show Header Document Line
+          </label>
+          <label style={{ fontSize: '0.85rem', color: '#cbd5e1', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+            <input type="checkbox" checked={form.showTitle ?? true} onChange={(e) => setForm({ ...form, showTitle: e.target.checked })} style={{ accentColor: '#8b5cf6', width: '16px', height: '16px', cursor: 'pointer' }} />
+            Show Document Main Title
+          </label>
+          <label style={{ fontSize: '0.85rem', color: '#cbd5e1', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+            <input type="checkbox" checked={form.coverPage ?? false} onChange={(e) => setForm({ ...form, coverPage: e.target.checked })} style={{ accentColor: '#8b5cf6', width: '16px', height: '16px', cursor: 'pointer' }} />
+            Make Title a Cover Page (Page Break after)
+          </label>
+        </div>
+
+        <h3 style={sectionLabel}>Formatting Options</h3>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '1.2rem' }}>
+          <label style={{ fontSize: '0.85rem', color: '#cbd5e1', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+            <input type="checkbox" checked={form.preventPageBreaks ?? true} onChange={(e) => setForm({ ...form, preventPageBreaks: e.target.checked })} style={{ accentColor: '#8b5cf6', width: '16px', height: '16px', cursor: 'pointer' }} />
+            Prevent sections splitting across pages
+          </label>
+          <label style={{ fontSize: '0.85rem', color: '#cbd5e1', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+            <input type="checkbox" checked={form.autoNumbering ?? false} onChange={(e) => setForm({ ...form, autoNumbering: e.target.checked })} style={{ accentColor: '#8b5cf6', width: '16px', height: '16px', cursor: 'pointer' }} />
+            Auto-number sections (1. 2. 3.)
+          </label>
+        </div>
+
+        {form.showHeader !== false && (
+          <>
+            <label style={fieldLabel}>Header Left</label>
+            <input type="text" value={form.headerLeft || ''} onChange={(e) => setForm({ ...form, headerLeft: e.target.value })} placeholder="e.g. Academic Year (Use [page] for numbering)" style={{ width: '100%', padding: '7px 10px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(0,0,0,0.3)', color: '#fff', marginBottom: '0.75rem', fontSize: '0.8rem' }} />
+            <label style={fieldLabel}>Header Right</label>
+            <input type="text" value={form.headerRight || ''} onChange={(e) => setForm({ ...form, headerRight: e.target.value })} placeholder="e.g. Subject Name" style={{ width: '100%', padding: '7px 10px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(0,0,0,0.3)', color: '#fff', marginBottom: '0.75rem', fontSize: '0.8rem' }} />
+          </>
+        )}
         <label style={fieldLabel}>Footer Left</label>
-        <input type="text" value={form.footerLeft || ''} onChange={(e) => setForm({...form, footerLeft: e.target.value})} placeholder="e.g. Dept of CSE, SIT" style={{ width: '100%', padding: '7px 10px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(0,0,0,0.3)', color: '#fff', marginBottom: '0.75rem', fontSize: '0.8rem' }} />
+        <input type="text" value={form.footerLeft || ''} onChange={(e) => setForm({ ...form, footerLeft: e.target.value })} placeholder="e.g. Dept of CSE, SIT" style={{ width: '100%', padding: '7px 10px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(0,0,0,0.3)', color: '#fff', marginBottom: '0.75rem', fontSize: '0.8rem' }} />
         <label style={fieldLabel}>Footer Right</label>
-        <input type="text" value={form.footerRight ?? 'Page [page]'} onChange={(e) => setForm({...form, footerRight: e.target.value})} placeholder="e.g. Page [page]" title="Use [page] to automatically number pages in PDF exports" style={{ width: '100%', padding: '7px 10px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(0,0,0,0.3)', color: '#fff', marginBottom: '1.5rem', fontSize: '0.8rem' }} />
+        <input type="text" value={form.footerRight ?? 'Page [page]'} onChange={(e) => setForm({ ...form, footerRight: e.target.value })} placeholder="e.g. Page [page]" title="Use [page] to automatically number pages in PDF exports" style={{ width: '100%', padding: '7px 10px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(0,0,0,0.3)', color: '#fff', marginBottom: '1.5rem', fontSize: '0.8rem' }} />
 
         <hr style={{ margin: '1rem 0', borderColor: 'rgba(255,255,255,0.08)' }} />
 
@@ -645,7 +732,7 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
           <button onClick={() => setCanvasTheme('light')} style={{ flex: 1, padding: '8px', borderRadius: '8px', border: canvasTheme === 'light' ? '2px solid #8b5cf6' : '1px solid rgba(255,255,255,0.1)', background: canvasTheme === 'light' ? 'rgba(139,92,246,0.15)' : 'rgba(255,255,255,0.03)', color: '#fff', cursor: 'pointer', fontSize: '0.8rem', transition: 'all 0.2s' }}>☀️ Light Paper</button>
           <button onClick={() => setCanvasTheme('dark')} style={{ flex: 1, padding: '8px', borderRadius: '8px', border: canvasTheme === 'dark' ? '2px solid #8b5cf6' : '1px solid rgba(255,255,255,0.1)', background: canvasTheme === 'dark' ? 'rgba(139,92,246,0.15)' : 'rgba(255,255,255,0.03)', color: '#fff', cursor: 'pointer', fontSize: '0.8rem', transition: 'all 0.2s' }}>🌙 Dark Paper</button>
         </div>
-        
+
         {/* ═══ STRUCTURE ═══ */}
         <h3 style={sectionLabel}>Structure</h3>
         <button className="btn btn-secondary" onClick={addPage} style={{ width: '100%', justifyContent: 'center', background: 'rgba(255,255,255,0.05)', border: '1px dashed rgba(255,255,255,0.3)', marginBottom: '2rem' }}>+ Add New Section</button>
@@ -653,10 +740,10 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
 
       {/* ─── RIGHT PANEL: A4 CANVAS ─── */}
       <div className="editor-canvas-container" ref={canvasContainerRef} style={{ overflowX: 'auto' }}>
-        
+
         {/* Premium Dark Wrapper for Canvas */}
         <div className="dark-wrapper" style={{
-          zoom: scale,
+          transform: `scale(${scale})`,
           background: canvasTheme === 'dark' ? 'rgba(30, 30, 40, 0.6)' : 'rgba(0, 0, 0, 0.3)',
           backdropFilter: 'blur(10px)',
           borderRadius: '16px',
@@ -668,14 +755,16 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
           transformOrigin: 'top center'
         }}>
           {/* A4 Document Paper */}
-          <div 
-            id="export-content" 
+          <div
+            id="export-content"
             ref={documentRef}
             style={{
-              width: '210mm',
+              maxWidth: '210mm',
+              width: '100%',
               minHeight: '297mm',
               background: canvasTheme === 'dark' ? '#1e1e2e' : '#ffffff',
               boxShadow: '0 25px 50px -12px rgba(0,0,0,0.5), 0 0 20px rgba(255,255,255,0.1)',
+              transition: 'all 0.6s cubic-bezier(0.16, 1, 0.3, 1)',
               padding: getMarginCSS(),
               fontFamily: fontFamily,
               fontSize: fontSize,
@@ -702,25 +791,40 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
             )}
 
             {/* Header Zone */}
-            <div className="report-header" style={{ display: 'flex', justifyContent: 'space-between', borderBottom: `1.5px solid ${canvasTheme === 'dark' ? '#94a3b8' : '#000000'}`, paddingBottom: '10px', marginBottom: headerGap, color: canvasTheme === 'dark' ? '#cbd5e1' : '#000000', fontSize: '10pt', fontFamily: 'sans-serif' }}>
-              <span contentEditable={isEditing} suppressContentEditableWarning onBlur={(e) => setForm({ ...form, headerLeft: e.target.innerText })}>{form.headerLeft || 'AssignAI Academic Document'}</span>
-              <span contentEditable={isEditing} suppressContentEditableWarning onBlur={(e) => setForm({ ...form, headerRight: e.target.innerText })}>{form.headerRight || form.subject || 'Assignment'}</span>
-            </div>
+            {form.showHeader !== false && (
+              <div className="report-header" style={{ display: 'flex', justifyContent: 'space-between', borderBottom: `1.5px solid ${canvasTheme === 'dark' ? '#94a3b8' : '#000000'}`, paddingBottom: '10px', marginBottom: headerGap, color: canvasTheme === 'dark' ? '#cbd5e1' : '#000000', fontSize: '10pt', fontFamily: 'sans-serif' }}>
+                <span contentEditable={isEditing} suppressContentEditableWarning onBlur={(e) => setForm({ ...form, headerLeft: e.target.innerText })}>{form.headerLeft || 'AssignAI Academic Document'}</span>
+                <span contentEditable={isEditing} suppressContentEditableWarning onBlur={(e) => setForm({ ...form, headerRight: e.target.innerText })}>{form.headerRight || form.subject || 'Assignment'}</span>
+              </div>
+            )}
 
-            <h1 
-              contentEditable={isEditing} 
-              suppressContentEditableWarning 
-              onBlur={(e) => setForm({ ...form, title: e.target.innerText })}
-              style={{ textAlign: 'center', fontSize: '24pt', fontWeight: '900', marginBottom: '2.5rem', color: canvasTheme === 'dark' ? '#f1f5f9' : '#000000', lineHeight: 1.3 }}
-            >
-              {form.title || 'Untitled Document'}
-            </h1>
+            {form.showTitle !== false && (
+              <h1
+                contentEditable={isEditing}
+                suppressContentEditableWarning
+                onBlur={(e) => setForm({ ...form, title: e.target.innerText })}
+                onKeyDown={(e) => {
+                  if (e.key === 'Backspace' && e.currentTarget.innerText.trim() === '') {
+                    e.preventDefault();
+                    setForm({ ...form, showTitle: false });
+                  }
+                }}
+                style={{ textAlign: 'center', fontSize: '24pt', fontWeight: '900', marginBottom: '2.5rem', color: canvasTheme === 'dark' ? '#f1f5f9' : '#000000', lineHeight: 1.3, minHeight: isEditing ? '35px' : '0' }}
+              >
+                {form.title || (isEditing ? '' : 'Untitled Document')}
+              </h1>
+            )}
+
+            {/* If Cover Page is checked, force a page break after the title block */}
+            {form.showTitle !== false && form.coverPage && (
+              <div className="visual-page-break" style={{ pageBreakAfter: 'always', breakAfter: 'page', marginBottom: '3rem', paddingBottom: '1rem', borderBottom: '2px dashed rgba(148, 163, 184, 0.4)' }}></div>
+            )}
 
             <style>{`
               .section-wrapper { position: relative; border-radius: 8px; transition: background 0.2s; }
               .section-wrapper:hover { background: ${isEditing ? (canvasTheme === 'dark' ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.02)') : 'transparent'}; }
-              .section-action-bar { opacity: 0; transition: all 0.2s ease-in-out; position: absolute; top: -35px; right: 0; display: flex; gap: 5px; zIndex: 50; }
-              .section-wrapper:hover .section-action-bar { opacity: 1; transform: translateY(-2px); }
+              .section-action-bar { opacity: 0; transition: all 0.2s ease-in-out; position: absolute; top: 10px; right: 10px; display: flex; gap: 5px; zIndex: 50; pointer-events: none; background: rgba(255,255,255,0.9); padding: 4px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+              .section-wrapper:focus-within .section-action-bar { opacity: 1; transform: translateY(0); pointer-events: auto; }
               .section-wrapper [contenteditable="true"] { outline: none !important; }
               .section-wrapper [contenteditable="true"]:focus { 
                 outline: 2px solid rgba(59,130,246,0.4) !important; 
@@ -728,58 +832,114 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
               }
               @media print {
                 .section-action-bar { display: none !important; }
-                .section-wrapper { background: transparent !important; }
+                .section-wrapper { background: transparent !important; border: none !important; margin-bottom: 0 !important; padding-bottom: 0 !important; }
+                .section-wrapper::after { display: none !important; }
                 [contenteditable="true"] { outline: none !important; background: transparent !important; padding: 0 !important; }
                 body { background: #fff !important; }
                 .editor-sidebar { display: none !important; }
               }
+              @media screen {
+                .visual-page-break {
+                  border-bottom: 2px dashed rgba(148, 163, 184, 0.4) !important;
+                  margin-bottom: 3rem !important;
+                  padding-bottom: 3rem !important;
+                  position: relative;
+                }
+                .visual-page-break::after {
+                  content: "✂️ Visual Section Break";
+                  position: absolute;
+                  bottom: -12px;
+                  left: 50%;
+                  transform: translateX(-50%);
+                  background: #f8fafc;
+                  padding: 4px 12px;
+                  color: #64748b;
+                  font-size: 11px;
+                  border-radius: 12px;
+                  border: 1px solid rgba(148, 163, 184, 0.4);
+                  font-family: sans-serif;
+                }
+              }
               #export-content p {
                 margin-top: ${paragraphSpacingBefore} !important;
                 margin-bottom: ${paragraphSpacingAfter} !important;
+                text-indent: ${paragraphIndent} !important;
               }
             `}</style>
 
             {/* Report Sections */}
-            {localReport.map((a, i) => (
-              <div key={i} className="section-wrapper" style={{ marginBottom: showHeadings ? '2.5rem' : '1rem', breakInside: 'avoid', pageBreakInside: 'avoid', padding: isEditing ? '10px' : '0' }}>
-                
-                {isEditing && (
-                  <div className="section-action-bar">
-                    <button onClick={() => movePage(i, 'up')} style={{ border: '1px solid #cbd5e1', background: '#fff', borderRadius: '6px', cursor: 'pointer', padding: '4px 8px', boxShadow: '0 2px 5px rgba(0,0,0,0.1)', color: '#000' }}>↑</button>
-                    <button onClick={() => movePage(i, 'down')} style={{ border: '1px solid #cbd5e1', background: '#fff', borderRadius: '6px', cursor: 'pointer', padding: '4px 8px', boxShadow: '0 2px 5px rgba(0,0,0,0.1)', color: '#000' }}>↓</button>
-                    <button onClick={() => removePage(i)} style={{ border: '1px solid #fca5a5', background: '#fee2e2', color: '#ef4444', borderRadius: '6px', cursor: 'pointer', padding: '4px 8px', boxShadow: '0 2px 5px rgba(0,0,0,0.1)' }}>✕</button>
-                    <button onClick={() => { setSelectedSectionIndex(i); setShowAI(true); }} style={{ border: '1px solid #a78bfa', background: '#ede9fe', color: '#8b5cf6', borderRadius: '6px', cursor: 'pointer', padding: '4px 8px', fontSize: '0.8rem', fontWeight: 'bold', boxShadow: '0 2px 5px rgba(0,0,0,0.1)' }}>AI ✨</button>
-                  </div>
-                )}
-                
-                {showHeadings && (
-                  <h3 
+            {localReport.map((a, i) => {
+              // Calculate section number (ignore TOC and un-numbered things)
+              const isStandardSection = a.wizardMode !== 'toc';
+              const sectionIndex = form.autoNumbering && isStandardSection
+                ? localReport.slice(0, i + 1).filter(s => s.wizardMode !== 'toc').length
+                : null;
+
+              const sectionTitle = form.autoNumbering && isStandardSection && a.heading
+                ? `${sectionIndex}. ${a.heading.replace(/^[\d\.]+\s*/, '')}`
+                : a.heading;
+
+              // Only apply pageBreakInside avoid if the global toggle is ON and it's NOT the TOC
+              const shouldAvoidBreak = (form.preventPageBreaks !== false) && (a.wizardMode !== 'toc');
+
+              return (
+                <div key={i} id={`section-${i}`} className={`section-wrapper ${i !== localReport.length - 1 && (!form.coverPage || i > 0) ? 'visual-page-break' : ''}`} style={{ marginBottom: showHeadings ? '2.5rem' : '1rem', breakInside: shouldAvoidBreak ? 'avoid' : 'auto', pageBreakInside: shouldAvoidBreak ? 'avoid' : 'auto', padding: isEditing ? '10px' : '0' }}>
+
+                  {isEditing && (
+                    <div className="section-action-bar">
+                      <button onClick={() => movePage(i, 'up')} style={{ border: '1px solid #cbd5e1', background: '#fff', borderRadius: '6px', cursor: 'pointer', padding: '4px 8px', boxShadow: '0 2px 5px rgba(0,0,0,0.1)', color: '#000' }}>↑</button>
+                      <button onClick={() => movePage(i, 'down')} style={{ border: '1px solid #cbd5e1', background: '#fff', borderRadius: '6px', cursor: 'pointer', padding: '4px 8px', boxShadow: '0 2px 5px rgba(0,0,0,0.1)', color: '#000' }}>↓</button>
+                      <button onClick={() => removePage(i)} style={{ border: '1px solid #fca5a5', background: '#fee2e2', color: '#ef4444', borderRadius: '6px', cursor: 'pointer', padding: '4px 8px', boxShadow: '0 2px 5px rgba(0,0,0,0.1)' }}>✕</button>
+                      <button onClick={() => { setSelectedSectionIndex(i); setShowAI(true); }} style={{ border: '1px solid #a78bfa', background: '#ede9fe', color: '#8b5cf6', borderRadius: '6px', cursor: 'pointer', padding: '4px 8px', fontSize: '0.8rem', fontWeight: 'bold', boxShadow: '0 2px 5px rgba(0,0,0,0.1)' }}>AI ✨</button>
+                    </div>
+                  )}
+
+                  {showHeadings && (
+                    <h3
+                      contentEditable={isEditing}
+                      suppressContentEditableWarning
+                      onBlur={(e) => {
+                        let newHeading = e.currentTarget.innerText;
+                        if (form.autoNumbering && isStandardSection) {
+                          newHeading = newHeading.replace(new RegExp(`^${sectionIndex}\\\\.?\\\\s*`), '');
+                        }
+                        updateSection(i, 'heading', newHeading);
+                        updateSection(i, 'text', newHeading);
+                      }}
+                      style={{ fontSize: '16pt', fontWeight: 'bold', marginBottom: '1rem', color: canvasTheme === 'dark' ? '#e2e8f0' : '#000000' }}
+                    >
+                      {form.autoNumbering && isStandardSection
+                        ? `${sectionIndex}. ${(a.text || `Section ${i + 1}`).replace(/^[\d\.]+\s*/, '')}`
+                        : (a.text || `Section ${i + 1}`)
+                      }
+                    </h3>
+                  )}
+
+                  <div
                     contentEditable={isEditing}
                     suppressContentEditableWarning
-                    style={{ fontSize: '16pt', fontWeight: 'bold', marginBottom: '1rem', color: canvasTheme === 'dark' ? '#e2e8f0' : '#000000' }}
-                  >
-                    {a.text || `Section ${i + 1}`}
-                  </h3>
-                )}
-                
-                <div 
-                  contentEditable={isEditing}
-                  suppressContentEditableWarning
-                  dangerouslySetInnerHTML={{ __html: a.answerHTML || '<p>Content will appear here...</p>' }}
-                  style={{
-                    textAlign: textAlign,
-                    textIndent: paragraphIndent,
-                    outline: 'none',
-                    padding: isEditing ? '1rem' : '0',
-                    background: isEditing ? (canvasTheme === 'dark' ? 'rgba(59,130,246,0.08)' : 'rgba(239,246,255,0.5)') : 'transparent',
-                    borderRadius: isEditing ? '8px' : '0',
-                    minHeight: isEditing ? '60px' : 'auto',
-                    transition: 'all 0.2s',
-                    color: canvasTheme === 'dark' ? '#e2e8f0' : '#000000'
-                  }}
-                />
-              </div>
-            ))}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Backspace' && e.currentTarget.innerText.trim() === '') {
+                        e.preventDefault();
+                        removePage(i);
+                      }
+                    }}
+                    onBlur={(e) => updateSection(i, 'answerHTML', e.currentTarget.innerHTML)}
+                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(a.answerHTML || '<p>Content will appear here...</p>') }}
+                    style={{
+                      textAlign: textAlign,
+                      outline: 'none',
+                      padding: isEditing ? '1rem' : '0',
+                      background: isEditing ? (canvasTheme === 'dark' ? 'rgba(59,130,246,0.08)' : 'rgba(239,246,255,0.5)') : 'transparent',
+                      borderRadius: isEditing ? '8px' : '0',
+                      minHeight: isEditing ? '60px' : 'auto',
+                      transition: 'all 0.2s',
+                      color: canvasTheme === 'dark' ? '#e2e8f0' : '#000000'
+                    }}
+                  />
+                </div>
+              );
+            })}
 
             {/* Footer Zone */}
             <div className="report-footer" style={{ marginTop: footerGap, display: 'flex', justifyContent: 'space-between', borderTop: `1px solid ${canvasTheme === 'dark' ? '#94a3b8' : '#000000'}`, paddingTop: '15px', color: canvasTheme === 'dark' ? '#cbd5e1' : '#000000', fontSize: '10pt', fontFamily: 'sans-serif' }}>
@@ -791,7 +951,7 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
       </div>
 
       {showAI && (
-        <AIAssistantModal 
+        <AIAssistantModal
           onClose={() => setShowAI(false)}
           onApply={(newHtml) => {
             const newDocs = [...localReport];
@@ -840,35 +1000,35 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
                       {qualityAnalysis.data?.match(/Quality Score.*?(\d+)/i)?.[1] || 'N/A'}/100
                     </div>
                   </div>
-                  
+
                   <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', padding: '1rem', borderRadius: '8px' }}>
                     <h4 style={{ color: '#0f172a', marginTop: 0, marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>👍 Strengths</h4>
-                    <div dangerouslySetInnerHTML={{ __html: (qualityAnalysis.data?.split(/Strengths/i)[1]?.split(/Areas for Improvement/i)[0] || '').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br/>') }} />
+                    <div dangerouslySetInnerHTML={{ __html: sanitizeHtml((qualityAnalysis.data?.split(/Strengths/i)[1]?.split(/Areas for Improvement/i)[0] || '').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br/>')) }} />
                   </div>
-                  
+
                   <div style={{ background: '#fff1f2', border: '1px solid #fecdd3', padding: '1rem', borderRadius: '8px' }}>
                     <h4 style={{ color: '#9f1239', marginTop: 0, marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>🔧 Areas for Improvement</h4>
-                    <div dangerouslySetInnerHTML={{ __html: (qualityAnalysis.data?.split(/Areas for Improvement/i)[1] || '').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br/>') }} />
+                    <div dangerouslySetInnerHTML={{ __html: sanitizeHtml((qualityAnalysis.data?.split(/Areas for Improvement/i)[1] || '').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br/>')) }} />
                   </div>
                 </>
               ) : (
                 <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', padding: '1rem', borderRadius: '8px' }}>
                   <h4 style={{ color: '#0f172a', marginTop: 0, marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>✨ Full Analysis</h4>
-                  <div dangerouslySetInnerHTML={{ __html: qualityAnalysis.data?.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br/>') || '' }} />
+                  <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(qualityAnalysis.data?.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br/>') || '') }} />
                 </div>
               )}
 
               {onOptimize && (
-                <button 
+                <button
                   onClick={onOptimize}
                   disabled={isOptimizing}
-                  style={{ 
+                  style={{
                     marginTop: '1rem',
-                    background: 'linear-gradient(135deg, #3b82f6, #2563eb)', 
-                    color: '#fff', 
-                    border: 'none', 
-                    padding: '1rem', 
-                    borderRadius: '8px', 
+                    background: 'linear-gradient(135deg, #3b82f6, #2563eb)',
+                    color: '#fff',
+                    border: 'none',
+                    padding: '1rem',
+                    borderRadius: '8px',
                     cursor: isOptimizing ? 'not-allowed' : 'pointer',
                     fontWeight: 'bold',
                     fontSize: '1rem',
@@ -893,25 +1053,25 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
       {/* FULL SCREEN PRINT PREVIEW MODAL */}
       <AnimatePresence>
         {previewPdfUrl && (
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.95 }} 
-            animate={{ opacity: 1, scale: 1 }} 
-            exit={{ opacity: 0, scale: 0.95 }} 
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
             style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%', background: 'rgba(15, 23, 42, 0.95)', backdropFilter: 'blur(10px)', zIndex: 99999, display: 'flex', flexDirection: 'column' }}
           >
             <div style={{ padding: '1rem 2rem', background: '#0f172a', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #334155', boxShadow: '0 4px 20px rgba(0,0,0,0.5)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                <button 
-                  onClick={() => setPreviewPdfUrl(null)} 
+                <button
+                  onClick={() => setPreviewPdfUrl(null)}
                   style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.2)', color: 'white', padding: '0.5rem 1rem', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '0.5rem', transition: 'all 0.2s' }}
                   onMouseOver={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.1)' }}
                   onMouseOut={(e) => { e.currentTarget.style.background = 'transparent' }}
                 >
                   ← Back to Editor
                 </button>
-                <h3 style={{ margin: 0, fontSize: '1.2rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>🖨️ Print Preview <span style={{fontSize: '0.8rem', background: '#3b82f6', padding: '0.2rem 0.5rem', borderRadius: '4px'}}>Exact PDF Fidelity</span></h3>
+                <h3 style={{ margin: 0, fontSize: '1.2rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>🖨️ Print Preview <span style={{ fontSize: '0.8rem', background: '#3b82f6', padding: '0.2rem 0.5rem', borderRadius: '4px' }}>Exact PDF Fidelity</span></h3>
               </div>
-              
+
               <div style={{ display: 'flex', gap: '1rem' }}>
                 {onDownloadDocx && (
                   <button onClick={() => onDownloadDocx(localReport)} style={{ background: 'linear-gradient(135deg, #2563eb, #1d4ed8)', border: 'none', color: 'white', padding: '0.6rem 1.5rem', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '0.5rem', boxShadow: '0 4px 15px rgba(37, 99, 235, 0.3)', transition: 'transform 0.2s' }}
@@ -935,9 +1095,9 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
               </div>
             </div>
             <div style={{ flex: 1, padding: '2rem', display: 'flex', justifyContent: 'center', background: '#1e293b', overflow: 'hidden' }}>
-              <iframe 
-                src={previewPdfUrl} 
-                style={{ width: '100%', maxWidth: '1200px', height: '100%', border: 'none', background: '#fff', borderRadius: '12px', boxShadow: '0 10px 40px rgba(0,0,0,0.5)' }} 
+              <iframe
+                src={previewPdfUrl}
+                style={{ width: '100%', maxWidth: '1200px', height: '100%', border: 'none', background: '#fff', borderRadius: '12px', boxShadow: '0 10px 40px rgba(0,0,0,0.5)' }}
                 title="PDF Preview"
               />
             </div>

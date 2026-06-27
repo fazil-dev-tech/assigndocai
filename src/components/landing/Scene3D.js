@@ -21,12 +21,12 @@ const MouseParallax = ({ children }) => {
 
   useFrame(() => {
     if (!groupRef.current) return;
-    smoothRef.current.x += (mouseRef.current.x - smoothRef.current.x) * 0.02;
-    smoothRef.current.y += (mouseRef.current.y - smoothRef.current.y) * 0.02;
-    groupRef.current.rotation.y = smoothRef.current.x * 0.05;
-    groupRef.current.rotation.x = smoothRef.current.y * 0.025;
-    groupRef.current.position.x = smoothRef.current.x * 0.3;
-    groupRef.current.position.y = -smoothRef.current.y * 0.2;
+    smoothRef.current.x += (mouseRef.current.x - smoothRef.current.x) * 0.04;
+    smoothRef.current.y += (mouseRef.current.y - smoothRef.current.y) * 0.04;
+    groupRef.current.rotation.y = smoothRef.current.x * 0.08;
+    groupRef.current.rotation.x = smoothRef.current.y * 0.04;
+    groupRef.current.position.x = smoothRef.current.x * 0.5;
+    groupRef.current.position.y = -smoothRef.current.y * 0.3;
   });
 
   return <group ref={groupRef}>{children}</group>;
@@ -213,18 +213,18 @@ const NeuralWave = ({ count }) => {
   const [positions, colors] = useMemo(() => {
     const positions = new Float32Array(count * 3);
     const colors = new Float32Array(count * 3);
-    const color1 = new THREE.Color('#ec4899');
-    const color2 = new THREE.Color('#a855f7');
-    const color3 = new THREE.Color('#00ffff');
+    const color1 = new THREE.Color('#38bdf8'); // Sky blue
+    const color2 = new THREE.Color('#818cf8'); // Indigo
+    const color3 = new THREE.Color('#c084fc'); // Purple
     const mixed = new THREE.Color();
 
     for (let i = 0; i < count; i++) {
-      positions[i * 3] = (Math.random() - 0.5) * 35;
+      positions[i * 3] = (Math.random() - 0.5) * 45;
       positions[i * 3 + 1] = 0;
-      positions[i * 3 + 2] = (Math.random() - 0.5) * 20;
+      positions[i * 3 + 2] = (Math.random() - 0.5) * 25;
 
-      const mixRatio = (positions[i * 3] + 17.5) / 35;
-      const jitter = Math.random() * 0.12 - 0.06;
+      const mixRatio = (positions[i * 3] + 22.5) / 45;
+      const jitter = Math.random() * 0.15 - 0.075;
       if (mixRatio < 0.5) {
         mixed.lerpColors(color1, color2, mixRatio * 2 + jitter);
       } else {
@@ -251,14 +251,15 @@ const NeuralWave = ({ count }) => {
 
   useFrame((state) => {
     if (!pointsRef.current) return;
-    const time = state.clock.elapsedTime * 0.3;
+    const time = state.clock.elapsedTime * 0.4;
     const pos = pointsRef.current.geometry.attributes.position.array;
 
     for (let i = 0; i < count; i++) {
-      pos[i * 3 + 1] = Math.sin(xCache[i] + time) * 1.0 + Math.cos(zCache[i] + time) * 1.0;
+      // Create a neural flow wave structure using multiple sines
+      pos[i * 3 + 1] = Math.sin(xCache[i] + time) * 1.5 + Math.cos(zCache[i] + time) * 1.0;
     }
     pointsRef.current.geometry.attributes.position.needsUpdate = true;
-    pointsRef.current.rotation.y = time * 0.03;
+    pointsRef.current.rotation.y = time * 0.05;
   });
 
   return (
@@ -316,15 +317,15 @@ const NebulaOrbs = () => {
 // ── Main Scene Export ──
 export default function Scene3D() {
   const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
-  const waveCount = isMobile ? 1000 : 2500;
-  const starCount = isMobile ? 400 : 800;
-  const twinkleCount = isMobile ? 80 : 200;
+  const waveCount = isMobile ? 1200 : 3500;
+  const starCount = isMobile ? 500 : 1200;
+  const twinkleCount = isMobile ? 100 : 300;
 
   return (
     <div style={{
       position: 'absolute', top: 0, left: 0, width: '100%', height: '100%',
       zIndex: -1, pointerEvents: 'none',
-      background: 'radial-gradient(ellipse at 50% 30%, rgba(10,5,30,1) 0%, rgba(2,2,8,1) 60%, rgba(0,0,0,1) 100%)',
+      background: 'radial-gradient(ellipse at 50% 30%, rgba(15,10,40,1) 0%, rgba(4,4,12,1) 50%, rgba(0,0,0,1) 100%)',
       willChange: 'transform',
     }}>
       <Canvas

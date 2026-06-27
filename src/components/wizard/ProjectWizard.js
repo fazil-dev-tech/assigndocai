@@ -231,7 +231,7 @@ Output the comma-separated list now:`;
         if (res.ok) {
           const data = await res.json();
           if (data.outline && data.outline.length > 0) {
-            setExtractedSections(data.outline.map((q, i) => ({ ...q, id: i, included: true })));
+            setExtractedSections((data.outline || []).map((q, i) => ({ ...q, id: i, included: true })));
           } else {
             throw new Error('Empty outline returned from API');
           }
@@ -252,7 +252,7 @@ Format: [{"unit": "Component Name", "num": 1, "text": "Detailed engineering impl
           const cleanJson = response.replace(/```json/gi, '').replace(/```/g, '').trim();
           const parsed = JSON.parse(cleanJson);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            setExtractedSections(parsed.map((q, i) => ({ ...q, id: i, included: true })));
+            setExtractedSections((parsed || []).map((q, i) => ({ ...q, id: i, included: true })));
             setIsExtracting(false);
             return;
           }
@@ -291,7 +291,7 @@ Format: [{"unit": "Component Name", "num": 1, "text": "Detailed engineering impl
       if (res.ok) {
         const data = await res.json();
         if (data.outline) {
-          setExtractedSections(data.outline.map((q, i) => ({ ...q, id: i, included: true })));
+          setExtractedSections((data.outline || []).map((q, i) => ({ ...q, id: i, included: true })));
           setRefineQuery('');
         }
       }
@@ -357,7 +357,7 @@ Format: [{"unit": "API Endpoints Specification", "text": "List of core endpoints
   };
 
   return (
-    <div className="liquid-glass-card" style={{ padding: '2.5rem', marginTop: '2rem', background: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(16px)', borderRadius: '24px', border: '1px solid rgba(255, 255, 255, 0.05)', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)' }}>
+    <div className="wizard-card">
       <AILoadingOverlay isVisible={isExtracting} message="AI Architect Analyzing Parameters..." />
 
       {/* Top Action Bar */}
@@ -374,7 +374,7 @@ Format: [{"unit": "API Endpoints Specification", "text": "List of core endpoints
       </div>
 
       {/* Stepper Header */}
-      <div style={{ display: 'flex', gap: '1rem', marginBottom: '3rem', position: 'relative' }}>
+      <div className="wizard-stepper">
         {[
           { num: 1, label: 'Project Config', icon: Settings },
           { num: 2, label: 'Architecture & Tech', icon: Code },
@@ -384,7 +384,7 @@ Format: [{"unit": "API Endpoints Specification", "text": "List of core endpoints
           const isActive = step === s.num;
           const isPast = step > s.num;
           return (
-            <div key={s.num} style={{ flex: 1, position: 'relative' }}>
+            <div key={s.num} className="wizard-step-item">
               <div style={{ 
                 padding: '1rem', 
                 borderRadius: '16px',
@@ -482,7 +482,7 @@ Format: [{"unit": "API Endpoints Specification", "text": "List of core endpoints
                 >
                   <div style={{ position: 'absolute', top: 0, right: 0, width: '150px', height: '150px', background: '#3b82f6', filter: 'blur(80px)', opacity: 0.2, borderRadius: '50%' }} />
                   <h4 style={{ margin: '0 0 1rem 0', color: '#bfdbfe', display: 'flex', alignItems: 'center', gap: '0.5rem' }}><Code size={18} /> AI Tech Stack Inference</h4>
-                  <TechStackChips stack={techStack} onAdd={(t) => setTechStack([...techStack, t])} onRemove={(t) => setTechStack(techStack.filter(x => x !== t))} />
+                  <TechStackChips selectedStack={techStack} onChange={setTechStack} />
                   <motion.button 
                     whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
                     onClick={detectTechStack} disabled={isDetectingStack} 
