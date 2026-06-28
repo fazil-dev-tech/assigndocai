@@ -33,24 +33,58 @@ export async function askAI(prompt, onChunk) {
         const reader = res.body.getReader();
         const decoder = new TextDecoder();
         let accumulatedText = '';
+        let buffer = '';
 
         while (true) {
           const { done, value } = await reader.read();
           if (done) break;
-          const chunkStr = decoder.decode(value);
-          const lines = chunkStr.split('\n');
+          
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop() || '';
+
           for (const line of lines) {
             const trimmed = line.trim();
             if (!trimmed) continue;
             if (trimmed === 'data: [DONE]') continue;
-            if (trimmed.startsWith('data: ')) {
+            if (trimmed.startsWith('data:')) {
               try {
-                const json = JSON.parse(trimmed.slice(6));
+                // Safely extract JSON whether there is a space after data: or not
+                const jsonStr = trimmed.substring(trimmed.indexOf(':') + 1).trim();
+                if (!jsonStr || jsonStr === '[DONE]') continue;
+                
+                const json = JSON.parse(jsonStr);
                 const content = json.choices?.[0]?.delta?.content || '';
-                accumulatedText += content;
-                onChunk(accumulatedText);
-              } catch {
-                // Ignore incomplete JSON chunks during streaming
+                if (content) {
+                  accumulatedText += content;
+                  onChunk(accumulatedText);
+                }
+              } catch (e) {
+                // Ignore parsing errors for incomplete chunks
+              }
+            }
+          }
+        }
+
+        // Process any remaining text in the buffer after the stream closes
+        if (buffer.trim()) {
+          const lines = buffer.split('\n');
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed || trimmed === 'data: [DONE]') continue;
+            if (trimmed.startsWith('data:')) {
+              try {
+                const jsonStr = trimmed.substring(trimmed.indexOf(':') + 1).trim();
+                if (!jsonStr || jsonStr === '[DONE]') continue;
+                
+                const json = JSON.parse(jsonStr);
+                const content = json.choices?.[0]?.delta?.content || '';
+                if (content) {
+                  accumulatedText += content;
+                  onChunk(accumulatedText);
+                }
+              } catch (e) {
+                // Ignore
               }
             }
           }

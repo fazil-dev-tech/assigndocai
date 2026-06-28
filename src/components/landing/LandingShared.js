@@ -177,7 +177,7 @@ export const HeroTerminal = () => {
         {/* Terminal Body */}
         <div style={{ padding: '24px 28px', fontFamily: "'JetBrains Mono', monospace", fontSize: 'clamp(0.8rem, 2vw, 0.95rem)', color: '#d1d5db', lineHeight: 1.8 }}>
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.8 }}>
-            <span style={{ color: '#a855f7', fontWeight: 700 }}>~</span> <span style={{ color: '#ec4899' }}>agent</span> initialize --topic "Quantum Computing" --depth "Advanced" --format "IEEE"<br/>
+            <span style={{ color: '#a855f7', fontWeight: 700 }}>~</span> <span style={{ color: '#ec4899' }}>agent</span> initialize --topic &quot;Quantum Computing&quot; --depth &quot;Advanced&quot; --format &quot;IEEE&quot;<br/>
           </motion.div>
           
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.8 }} style={{ marginTop: '12px' }}>
@@ -480,9 +480,9 @@ export const TestimonialCard = ({ quote, name, role, index }) => (
           </svg>
         ))}
       </div>
-      <p style={{ color: '#d1d5db', fontSize: '0.95rem', lineHeight: 1.7, marginBottom: '1.5rem', fontStyle: 'italic', paddingLeft: '0.5rem' }}>
+      <div style={{ color: '#fff', fontSize: '1rem', fontStyle: 'italic', marginBottom: '1rem', position: 'relative', zIndex: 1, letterSpacing: '0.3px', lineHeight: '1.6' }}>
         &quot;{quote}&quot;
-      </p>
+      </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
         <div style={{
           width: '38px', height: '38px', borderRadius: '50%',

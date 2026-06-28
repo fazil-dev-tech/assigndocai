@@ -4,6 +4,7 @@ import { z } from 'zod';
 import rateLimit from '@/utils/rateLimit';
 import nodemailer from 'nodemailer';
 import { generatePdfBuffer } from '@/utils/pdfGenerator';
+import { generateDocxBuffer } from '@/utils/docxGenerator';
 
 const limiter = rateLimit({
   interval: 60 * 1000, // 1 minute
@@ -33,7 +34,13 @@ const emailSchema = z.object({
     marginLeft: z.number().optional().default(15),
     marginRight: z.number().optional().default(15),
     fontSize: z.number().optional().default(12)
-  }).optional()
+  }).optional(),
+  
+  // DOCX Generation Config
+  reportData: z.any().optional(),
+  answers: z.array(z.any()).optional(),
+  lineSpacing: z.string().optional(),
+  margins: z.string().optional()
 });
 
 export async function POST(request) {
@@ -76,6 +83,21 @@ export async function POST(request) {
       }
     }
 
+    // Dynamically generate DOCX attachment
+    if (attachmentType === 'docx' || attachmentType === 'both') {
+      try {
+        const docxBuffer = await generateDocxBuffer(parsed.data);
+        attachments.push({
+          filename: `Report_${subject ? subject.replace(/[^a-zA-Z0-9]/g, '_') : 'Document'}.docx`,
+          content: docxBuffer,
+          contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        });
+      } catch (docxErr) {
+        console.error("DOCX Generation failed in Email Route:", docxErr);
+        return NextResponse.json({ error: "Failed to generate DOCX attachment" }, { status: 500 });
+      }
+    }
+
     const transporter = nodemailer.createTransport({
       service: 'gmail',
       auth: {
@@ -89,7 +111,7 @@ export async function POST(request) {
       to: recipient,
       subject: subject,
       text: message,
-      html: `<p>${message.replace(/\n/g, '<br>')}</p>`,
+      html: message.trim().startsWith('<') ? message : `<p>${message.replace(/\n/g, '<br>')}</p>`,
       attachments: attachments
     };
 

@@ -50,6 +50,25 @@ export default function TechStackChips({ selectedStack = [], onChange }) {
             </span>
           );
         })}
+        {/* Render custom technologies that are not in the COMMON_TECH list */}
+        {safeStack.filter(tech => !COMMON_TECH.includes(tech)).map(tech => (
+          <span 
+            key={tech} 
+            onClick={() => toggleTech(tech)}
+            style={{
+              padding: '0.4rem 0.8rem',
+              borderRadius: '100px',
+              fontSize: '0.85rem',
+              cursor: 'pointer',
+              background: 'rgba(236,72,153,0.2)',
+              border: '1px solid rgba(236,72,153,0.5)',
+              color: '#fbcfe8',
+              transition: 'all 0.2s'
+            }}
+          >
+            {tech}
+          </span>
+        ))}
       </div>
       <form onSubmit={handleAddCustom} style={{ display: 'flex', gap: '0.5rem' }}>
         <input 

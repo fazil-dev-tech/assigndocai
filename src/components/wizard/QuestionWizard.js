@@ -102,7 +102,7 @@ export default function QuestionWizard({ form, setForm, onComplete, onBack, askA
       headerLeft: prev.course ? `${prev.course} | AY ${year}-${nextYear}` : `AY ${year}-${nextYear}`,
       headerRight: prev.title ? (prev.title.length > 30 ? prev.title.substring(0, 30) + '...' : prev.title) : prev.subject || '',
       footerLeft: `Dept of ${prev.dept || 'Engineering'}, ${prev.inst || 'University'}`,
-      footerRight: 'Page <span class="pageNumber"></span>'
+      footerRight: ''
     }));
     if (toast) toast('✨ Academic headers & footers suggested!', 'success');
   };
@@ -157,7 +157,7 @@ ${rawText.substring(0, 8000)}`;
             headerLeft: prev.headerLeft || `${parsed.metadata.course || ''} - AY ${new Date().getFullYear()}`,
             headerRight: prev.headerRight || parsed.metadata.title || parsed.metadata.subject || '',
             footerLeft: prev.footerLeft || `Dept of ${parsed.metadata.dept || 'Engineering'}, ${parsed.metadata.inst || 'University'}`,
-            footerRight: prev.footerRight || 'Page <span class="pageNumber"></span>'
+            footerRight: prev.footerRight || ''
           }));
           toast('✨ AI automatically deduced and filled exam metadata!', { type: 'success' });
         }
@@ -409,19 +409,19 @@ ${rawText.substring(0, 8000)}`;
             <h4 style={{ marginTop: 0, marginBottom: '1rem', color: '#fbcfe8' }}>Generation Options</h4>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
               <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
-                <input type="checkbox" checked={form.markScaling !== false} onChange={e => setForm({...form, markScaling: e.target.checked})} />
+                <input type="checkbox" checked={form.markScaling === true} onChange={e => setForm({...form, markScaling: e.target.checked})} />
                 Mark-Wise Auto Scaling
               </label>
               <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
-                <input type="checkbox" checked={form.includeFormulaSheet !== false} onChange={e => setForm({...form, includeFormulaSheet: e.target.checked})} />
+                <input type="checkbox" checked={form.includeFormulaSheet === true} onChange={e => setForm({...form, includeFormulaSheet: e.target.checked})} />
                 Include Formula Sheet
               </label>
               <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
-                <input type="checkbox" checked={form.includeAnswerKey !== false} onChange={e => setForm({...form, includeAnswerKey: e.target.checked})} />
+                <input type="checkbox" checked={form.includeAnswerKey === true} onChange={e => setForm({...form, includeAnswerKey: e.target.checked})} />
                 Include Answer Key Table
               </label>
               <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
-                <input type="checkbox" checked={form.includeDiagrams !== false} onChange={e => setForm({...form, includeDiagrams: e.target.checked})} />
+                <input type="checkbox" checked={form.includeDiagrams === true} onChange={e => setForm({...form, includeDiagrams: e.target.checked})} />
                 AI Generated Diagrams
               </label>
             </div>
@@ -601,9 +601,9 @@ ${rawText.substring(0, 8000)}`;
             AssignAI will now act as a University Examiner to solve all selected questions step-by-step.
           </p>
           
-          <div style={{ background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', padding: '1.5rem', marginBottom: '2rem' }}>
+          <div style={{ background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', padding: 'clamp(1rem, 3vw, 1.5rem)', marginBottom: '2rem' }}>
             <h4 style={{ marginTop: 0, marginBottom: '1rem', color: '#fbcfe8' }}>Generation Summary</h4>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem', alignItems: 'center' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '2rem', alignItems: 'center' }}>
               <ul style={{ listStyleType: 'none', padding: 0, margin: 0, color: '#e2e8f0' }}>
                 <li style={{ padding: '0.5rem 0', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>📊 {extractedQuestions.filter(q => q.included).length} Questions to solve</li>
                 <li style={{ padding: '0.5rem 0', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>💯 Total Marks: {extractedQuestions.filter(q => q.included).reduce((sum, q) => sum + (q.marks || 0), 0)}</li>
@@ -658,11 +658,11 @@ ${rawText.substring(0, 8000)}`;
             </div>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '2rem' }}>
-            <button onClick={() => setStep(2)} style={{ background: 'rgba(255,255,255,0.1)', color: '#fff', padding: '0.8rem 2rem', borderRadius: '100px', border: 'none', cursor: 'pointer' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', justifyContent: 'space-between', marginTop: '2rem' }}>
+            <button onClick={() => setStep(2)} style={{ background: 'rgba(255,255,255,0.1)', color: '#fff', padding: '0.8rem 2rem', borderRadius: '100px', border: 'none', cursor: 'pointer', flex: '1 1 auto', maxWidth: 'max-content' }}>
               ← Back
             </button>
-            <button onClick={() => onComplete(extractedQuestions)} style={{ background: 'linear-gradient(135deg, #10b981, #059669)', color: 'white', padding: '0.8rem 2rem', borderRadius: '100px', border: 'none', cursor: 'pointer', fontWeight: 'bold', fontSize: '1.1rem', boxShadow: '0 4px 15px rgba(16, 185, 129, 0.4)' }}>
+            <button onClick={() => onComplete(extractedQuestions)} style={{ background: 'linear-gradient(135deg, #10b981, #059669)', color: 'white', padding: '0.8rem 2rem', borderRadius: '100px', border: 'none', cursor: 'pointer', fontWeight: 'bold', fontSize: 'clamp(0.9rem, 2.5vw, 1.1rem)', boxShadow: '0 4px 15px rgba(16, 185, 129, 0.4)', flex: '1 1 auto', textAlign: 'center' }}>
               ✨ Generate Step-by-Step Solutions
             </button>
           </div>

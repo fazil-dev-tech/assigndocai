@@ -3,16 +3,15 @@
  * AssignAI — Centralized AI Provider Router
  * ═══════════════════════════════════════════════════════════════
  * 
- * Priority chain:
- *   1. meta/llama-3.1-70b-instruct  (NVIDIA NIM — Primary)
- *   2. meta/llama-3.1-8b-instruct (NVIDIA NIM — Fallback)
+ * 3-Tier Fallback Cascade:
+ *   1. meta/llama-3.1-70b-instruct  (NVIDIA NIM — Primary API Key)
+ *   2. meta/llama-3.1-8b-instruct   (NVIDIA NIM — Fallback API Key)
+ *   3. google/gemma-4-31b-it        (NVIDIA NIM — Primary API Key)
  * 
  * All AI text generation routes MUST call this router.
- * Never call NVIDIA/OpenRouter/Gemini directly from route handlers.
  */
 
-import { callLlama70B } from './nvidiaGemmaProvider.js'; // Note: Kept filename for stability
-import { callLlama8B } from './nvidiaFallbackProvider.js';
+import { callNvidiaNIM } from './nvidiaProvider.js';
 import { createServerSupabaseClient } from '@/utils/supabaseServer';
 
 let cachedConfig = null;
@@ -38,70 +37,48 @@ async function getSystemConfig() {
  * Generate text using the provider priority chain.
  * @param {string} prompt - The user prompt
  * @param {object} [options] - Generation options
- * @param {number} [options.maxTokens=16384] - Max tokens to generate
- * @param {number} [options.temperature=0.7] - Sampling temperature
- * @param {number} [options.topP=0.95] - Top-p sampling
- * @param {boolean} [options.stream=false] - Enable streaming
- * @param {boolean} [options.enableThinking=false] - Enable thinking mode
  * @returns {Promise<{success: boolean, text: string, provider: string, model: string, fallbackUsed: boolean, latencyMs: number}>}
  */
 export async function generateText(prompt, options = {}) {
-  const {
-    maxTokens = 16384,
-    temperature = 0.7,
-    topP = 0.95,
-    stream = false,
-    enableThinking = false,
-  } = options;
-
+  const { maxTokens = 16384, temperature = 0.7, topP = 0.95, stream = false } = options;
   const config = await getSystemConfig();
   const effectiveTemp = config.global_temperature !== undefined ? config.global_temperature : temperature;
   const useSmartRouting = config.smart_routing !== undefined ? config.smart_routing : true;
-
-  const genOptions = { maxTokens, temperature: effectiveTemp, topP, stream, enableThinking };
+  
   const startTime = Date.now();
+  const apiKey1 = process.env.NVIDIA_API_KEY;
+  const apiKey2 = process.env.NVIDIA_FALLBACK_API_KEY;
 
-  // 1. Primary
-  try {
-    const result = await callLlama70B(prompt, genOptions);
-    if (result.success && result.text) {
-      return {
-        success: true,
-        text: result.text,
-        provider: 'nvidia-nim',
-        model: config.primary_text_engine,
-        fallbackUsed: false,
-        latencyMs: Date.now() - startTime,
-      };
+  const tiers = [
+    { model: 'meta/llama-3.1-70b-instruct', apiKey: apiKey1, label: 'Llama-70B', maxTokens: maxTokens },
+    { model: 'meta/llama-3.1-8b-instruct', apiKey: apiKey2, label: 'Llama-8B', maxTokens: Math.min(maxTokens, 4096) },
+    { model: 'google/gemma-4-31b-it', apiKey: apiKey1, label: 'Gemma-31B', maxTokens: Math.min(maxTokens, 8192) }
+  ];
+
+  for (let i = 0; i < tiers.length; i++) {
+    const tier = tiers[i];
+    if (!useSmartRouting && i > 0) break; // If smart routing is disabled, only try tier 1
+
+    try {
+      const genOptions = { maxTokens: tier.maxTokens, temperature: effectiveTemp, topP, stream: false };
+      const result = await callNvidiaNIM(prompt, genOptions, tier.model, tier.apiKey);
+      
+      if (result.success && result.text) {
+        return {
+          success: true,
+          text: result.text,
+          provider: 'nvidia-nim',
+          model: tier.model,
+          fallbackUsed: i > 0,
+          latencyMs: Date.now() - startTime,
+        };
+      }
+    } catch (err) {
+      console.warn(`[ProviderRouter] Tier ${i + 1} (${tier.label}) failed:`, err.message);
     }
-    if (!useSmartRouting) throw new Error('Primary failed and smart routing disabled');
-    console.warn('[ProviderRouter] Primary returned empty, trying fallback...');
-  } catch (err) {
-    if (!useSmartRouting) {
-      return { success: false, text: '', provider: 'none', model: 'none', fallbackUsed: false, latencyMs: Date.now() - startTime };
-    }
-    console.warn('[ProviderRouter] Primary failed:', err.message);
   }
 
-  // 2. Fallback
-  try {
-    const result = await callLlama8B(prompt, { ...genOptions, maxTokens: Math.min(maxTokens, 4096) });
-    if (result.success && result.text) {
-      return {
-        success: true,
-        text: result.text,
-        provider: 'nvidia-nim',
-        model: 'meta/llama-3.1-8b-instruct',
-        fallbackUsed: true,
-        latencyMs: Date.now() - startTime,
-      };
-    }
-    console.warn('[ProviderRouter] Llama-3.1-8B returned empty.');
-  } catch (err) {
-    console.warn('[ProviderRouter] Llama-3.1-8B failed:', err.message);
-  }
-
-  // 3. All providers failed
+  // All providers failed
   return {
     success: false,
     text: '',
@@ -120,48 +97,42 @@ export async function generateText(prompt, options = {}) {
  * @returns {Promise<{stream: ReadableStream|null, provider: string, model: string, error?: string}>}
  */
 export async function generateTextStream(prompt, options = {}) {
-  const {
-    maxTokens = 16384,
-    temperature = 0.7,
-    topP = 0.95,
-    enableThinking = false,
-  } = options;
+  const { maxTokens = 16384, temperature = 0.7, topP = 0.95 } = options;
+  let lastError = 'Unknown error';
 
-  const genOptions = { maxTokens, temperature, topP, stream: true, enableThinking };
+  const apiKey1 = process.env.NVIDIA_API_KEY;
+  const apiKey2 = process.env.NVIDIA_FALLBACK_API_KEY;
 
-  // 1. Primary: meta/llama-3.1-70b-instruct
-  try {
-    const result = await callLlama70B(prompt, genOptions);
-    if (result.success && result.stream) {
-      return {
-        stream: result.stream,
-        provider: 'nvidia-nim',
-        model: 'meta/llama-3.1-70b-instruct',
-      };
+  const tiers = [
+    { model: 'meta/llama-3.1-70b-instruct', apiKey: apiKey1, label: 'Llama-70B', maxTokens: maxTokens },
+    { model: 'meta/llama-3.1-8b-instruct', apiKey: apiKey2, label: 'Llama-8B', maxTokens: Math.min(maxTokens, 4096) },
+    { model: 'google/gemma-4-31b-it', apiKey: apiKey1, label: 'Gemma-31B', maxTokens: Math.min(maxTokens, 8192) }
+  ];
+
+  for (let i = 0; i < tiers.length; i++) {
+    const tier = tiers[i];
+    try {
+      const genOptions = { maxTokens: tier.maxTokens, temperature, topP, stream: true };
+      const result = await callNvidiaNIM(prompt, genOptions, tier.model, tier.apiKey);
+      
+      if (result.success && result.stream) {
+        return {
+          stream: result.stream,
+          provider: 'nvidia-nim',
+          model: tier.model,
+        };
+      }
+    } catch (err) {
+      lastError = err.message;
+      console.warn(`[ProviderRouter] Tier ${i + 1} (${tier.label}) stream failed:`, err.message);
     }
-  } catch (err) {
-    console.warn('[ProviderRouter] Llama-3.1-70B stream failed:', err.message);
-  }
-
-  // 2. Fallback: meta/llama-3.1-8b-instruct
-  try {
-    const fallbackOptions = { ...genOptions, maxTokens: Math.min(maxTokens, 4096) };
-    const result = await callLlama8B(prompt, fallbackOptions);
-    if (result.success && result.stream) {
-      return {
-        stream: result.stream,
-        provider: 'nvidia-nim',
-        model: 'meta/llama-3.1-8b-instruct',
-      };
-    }
-  } catch (err) {
-    console.warn('[ProviderRouter] Llama-3.1-8B stream failed:', err.message);
   }
 
   return {
     stream: null,
     provider: 'none',
     model: 'none',
-    error: 'All AI streaming providers failed.',
+    error: `All AI streaming providers failed. Reason: ${lastError}`,
   };
 }
+

@@ -22,8 +22,10 @@ export const CustomCursor = () => {
   useEffect(() => {
     // Detect if the device is touch-only (no fine pointer)
     const isTouch = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
-    setIsTouchDevice(isTouch);
-    setMounted(true);
+    Promise.resolve().then(() => {
+      setIsTouchDevice(isTouch);
+      setMounted(true);
+    });
     
     // If it's a touch device, completely disable the custom cursor logic
     if (isTouch) return;

@@ -173,14 +173,14 @@ export default function DashboardView({
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
                 <h3 style={{ margin: 0, fontSize: '1.2rem', color: '#f1f5f9', lineHeight: 1.3, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                  {rep.title || 'Untitled Document'}
+                  {(!rep.title || rep.title.trim() === 'Untitled Document') ? (rep.subject || 'Generated Report') : rep.title}
                 </h3>
                 <div style={{ padding: '0.25rem 0.5rem', background: 'rgba(139, 92, 246, 0.2)', color: '#c084fc', fontSize: '0.75rem', borderRadius: '4px', whiteSpace: 'nowrap', marginLeft: '1rem' }}>
                   {new Date(rep.created_at).toLocaleDateString()}
                 </div>
               </div>
-              <p style={{ color: '#94a3b8', fontSize: '0.9rem', margin: '0 0 1.5rem 0' }}>
-                {rep.subject || 'General Academic'}
+              <p style={{ color: '#94a3b8', fontSize: '0.9rem', margin: '0 0 1.5rem 0', textTransform: 'capitalize' }}>
+                {(!rep.title || rep.title.trim() === 'Untitled Document') ? (rep.topic || 'AI Document') : (rep.subject || 'General Academic')}
               </p>
               
               <div style={{ marginTop: 'auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '1rem' }}>

@@ -42,7 +42,7 @@ export async function generatePdfBuffer(parsedData) {
 
   let browser;
   try {
-    const isLocal = process.env.NODE_ENV === 'development';
+    const isLocal = process.env.NODE_ENV === 'development' || process.platform === 'win32';
     
     const executablePath = isLocal 
         ? process.env.CHROME_EXECUTABLE_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
@@ -111,9 +111,9 @@ export async function generatePdfBuffer(parsedData) {
           break-before: avoid;
         }
 
-        p, li {
-          orphans: 4;
-          widows: 4;
+        p, li, div, span {
+          orphans: 3;
+          widows: 3;
         }
 
         table, tr, img, figure, pre, .diagram-block, .answer-block, .figure-with-caption, .avoid-break {
@@ -194,15 +194,32 @@ export async function generatePdfBuffer(parsedData) {
     const fLeft = (footerLeft || `Dept of ${dept || 'Computer Science'}, ${inst || 'University'}`).replace(/\[page\]/gi, '<span class="pageNumber"></span>');
     const fRight = (footerRight || `Page <span class="pageNumber"></span>`).replace(/\[page\]/gi, '<span class="pageNumber"></span>');
 
+    // Dynamically calculate header/footer paddings to prevent overlap with content
+    // Header takes about 6mm of height. We want it to be above the content (mt).
+    // If mt is very small (e.g., 10mm), the header must be pushed up.
+    let safeMt = mt;
+    let headerPaddingTop = 8;
+    if (docConfig?.showHeader !== false) {
+      safeMt = Math.max(mt, 15); // Require at least 15mm margin if header is shown
+      headerPaddingTop = Math.max(2, safeMt - 10); // Positions header bottom edge ~4mm above content
+    }
+
+    let safeMb = mb;
+    let footerPaddingBottom = 4;
+    if (docConfig?.showFooter !== false) {
+      safeMb = Math.max(mb, 15); // Require at least 15mm margin if footer is shown
+      footerPaddingBottom = Math.max(2, safeMb - 10);
+    }
+
     const headerTemplate = `
-      <div style="width: 100%; font-size: 11pt; font-family: ${fontStack}; padding: 8mm ${mr}mm 5px ${ml}mm; display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1.5px solid ${accentColor}; box-sizing: border-box;">
+      <div style="width: 100%; font-size: 11pt; font-family: ${fontStack}; padding: ${headerPaddingTop}mm ${mr}mm 5px ${ml}mm; display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1.5px solid ${accentColor}; box-sizing: border-box;">
         <div style="color: #000;">${hLeft}</div>
         <div style="color: #000;">${hRight}</div>
       </div>
     `;
 
     const footerTemplate = `
-      <div style="width: 100%; font-size: 11pt; font-family: ${fontStack}; padding: 3px ${mr}mm 4mm ${ml}mm; display: flex; justify-content: space-between; align-items: flex-start; border-top: 1.5px solid ${accentColor}; box-sizing: border-box;">
+      <div style="width: 100%; font-size: 11pt; font-family: ${fontStack}; padding: 5px ${mr}mm ${footerPaddingBottom}mm ${ml}mm; display: flex; justify-content: space-between; align-items: flex-start; border-top: 1.5px solid ${accentColor}; box-sizing: border-box;">
         <div style="color: #000;">${fLeft}</div>
         <div style="color: #000;">${fRight}</div>
       </div>
@@ -216,9 +233,9 @@ export async function generatePdfBuffer(parsedData) {
       headerTemplate: headerTemplate,
       footerTemplate: footerTemplate,
       margin: {
-        top: `${mt}mm`,
+        top: `${safeMt}mm`,
         right: `${mr}mm`,
-        bottom: `${mb}mm`,
+        bottom: `${safeMb}mm`,
         left: `${ml}mm`
       }
     });

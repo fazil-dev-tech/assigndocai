@@ -332,12 +332,10 @@ Format: [{"unit": "Sub-topic name", "text": "Detailed description of the sub-top
                       btn.style.opacity = 0.8;
                       btn.disabled = true;
                       try {
-                        const res = await fetch('/api/copilot/magic-fill', {
+                        const res = await fetchSecure('/api/copilot/magic-fill', {
                           method: 'POST',
-                          headers: { 'Content-Type': 'application/json' },
                           body: JSON.stringify({ topic: input })
                         });
-                        if (!res.ok) throw new Error('API Error');
                         const data = await res.json();
                         if (data.metadata) {
                           setForm(prev => ({...prev, ...data.metadata}));

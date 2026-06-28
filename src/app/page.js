@@ -147,7 +147,7 @@ export default function Home() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          title: form.title || 'Untitled Document',
+          title: form.title || form.subject || 'AI Document',
           subject: form.subject || 'General',
           htmlContent: JSON.stringify((repData.answers || []).map((a, idx) => idx === 0 ? { ...a, wizardMode } : a)),
           wordCount: repData.answers?.reduce((sum, a) => sum + String(a.answerHTML || '').replace(/<[^>]+>/g, '').split(/\s+/).length, 0) || 0
@@ -387,7 +387,7 @@ export default function Home() {
     headerLeft: 'Academic year - 2025-26',
     headerRight: '',
     footerLeft: '',
-    footerRight: 'Page <span class="pageNumber"></span>',
+    footerRight: '',
     fontFamily: 'Times New Roman'
   };
   const [form, setForm] = useState(INITIAL_FORM);
@@ -1293,7 +1293,7 @@ At the very end of your answer, you MUST evaluate your own factual accuracy and 
 **AI Confidence Score: XX%** (where XX is between 80-100 based on certainty).
 YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_REPORT]".`;
               } else {
-                setGenLogs(l => [...l, { text: `⚠️ Generation failed for ${qStr}. Retrying (${attempts}/3)...`, status: 'active' }]);
+                setGenLogs(l => [...l, { text: `⚠️ Generation failed for ${qStr}: ${errMsg}. Retrying (${attempts}/3)...`, status: 'active' }]);
               }
               await new Promise(r => setTimeout(r, 2000));
             }
@@ -1397,7 +1397,7 @@ YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_
           },
           body: JSON.stringify({
             userId: finalUserId,
-            title: form.title || 'Untitled Document',
+            title: form.title || form.subject || 'AI Document',
             subject: finalSubject,
             htmlContent: JSON.stringify(answers.map((a, idx) => idx === 0 ? { ...a, wizardMode } : a)),
             wordCount: wordCount
@@ -1556,11 +1556,34 @@ YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_
       const screenFooter = clone.querySelector('.report-footer');
       if (screenFooter) screenFooter.remove();
 
+      const messageHtml = `
+<div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; background-color: #f8fafc; padding: 20px; border-radius: 12px; border: 1px solid #e2e8f0;">
+  <div style="text-align: center; margin-bottom: 20px;">
+    <h2 style="color: #1e293b; margin: 0;">AssignAI Report</h2>
+  </div>
+  <div style="background-color: white; padding: 25px; border-radius: 8px; border: 1px solid #e2e8f0;">
+    <p style="color: #334155; font-size: 16px; line-height: 1.6;">Hello,</p>
+    <p style="color: #334155; font-size: 16px; line-height: 1.6;">Please find attached (PFA) the <strong>${form.subject || form.title || 'Document'}</strong> report.</p>
+    <p style="color: #334155; font-size: 16px; line-height: 1.6;">This report was generated using AssignAI and is attached in both <strong>PDF</strong> and <strong>DOCX</strong> formats for your convenience.</p>
+    <br/>
+    <p style="color: #334155; font-size: 16px; line-height: 1.6;">Thank you,<br/><strong>AssignAI System</strong></p>
+  </div>
+</div>`;
+
+      // Infer margins key from padding for DOCX
+      const livePadding = el?.style?.padding || '25.4mm';
+      let marginsKey = 'normal';
+      if (livePadding.includes('12.7')) marginsKey = 'narrow';
+      else if (livePadding.includes('50.8')) marginsKey = 'wide';
+
+      const liveLineSpacing = el?.style?.lineHeight || '1.5';
+      const answersToExport = report?.answers || [];
+
       const payload = {
         recipient: emailTo,
         subject: `Assignment Report: ${form.subject || form.title || 'Document'}`,
-        message: `Your AI-generated report for "${form.title || 'the document'}" is attached.`,
-        attachmentType: 'pdf',
+        message: messageHtml,
+        attachmentType: 'both',
         htmlContent: clone.outerHTML,
         dept: form.dept,
         inst: form.inst,
@@ -1569,7 +1592,11 @@ YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_
         footerLeft: activeFooterLeft,
         footerRight: activeFooterRight,
         fontFamily: form.fontFamily,
-        wizardMode: wizardMode
+        wizardMode: wizardMode,
+        reportData: { ...form, wizardMode },
+        answers: answersToExport,
+        lineSpacing: liveLineSpacing,
+        margins: marginsKey
       };
 
       const res = await fetchSecure('/api/email', {
@@ -2036,6 +2063,8 @@ Return ONLY a valid JSON object:
                       report={report}
                       form={form}
                       setForm={setForm}
+                      docConfig={docConfig}
+                      setDocConfig={setDocConfig}
                       onBack={() => setView('dashboard')}
                       onDownloadPdf={() => handleDownload('pdf')}
                       onDownloadDocx={() => handleDownload('docx')}

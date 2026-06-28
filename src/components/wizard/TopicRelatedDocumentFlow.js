@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import AILoadingOverlay from './shared/AILoadingOverlay';
+import { fetchSecure } from '@/utils/fetchSecure';
 
 export default function TopicRelatedDocumentFlow({ form, setForm, askAI, onComplete, toast }) {
   const [topic, setTopic] = useState('');
@@ -15,20 +16,12 @@ export default function TopicRelatedDocumentFlow({ form, setForm, askAI, onCompl
     }
     setLoading(true);
     try {
-      const token = (() => {
-        try {
-          return JSON.parse(window.localStorage.getItem('assignai_user') || '{}')?.token || '';
-        } catch {
-          return '';
-        }
-      })();
-      const res = await fetch('/api/project-assignment/suggest-directions', {
+      const res = await fetchSecure('/api/project-assignment/suggest-directions', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({ topic })
       });
       const resData = await res.json();
-      if (!res.ok || !resData.success) throw new Error(resData.error || 'API failed');
+      if (!resData.success) throw new Error(resData.error || 'API failed');
       setSuggestions(resData.data);
     } catch (err) {
       toast('Failed to analyze topic. Please try again.', 'error');

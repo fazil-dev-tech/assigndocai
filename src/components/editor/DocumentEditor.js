@@ -6,7 +6,7 @@ import DOMPurify from 'dompurify';
 
 const sanitizeHtml = (html) => typeof window !== 'undefined' ? DOMPurify.sanitize(html) : html;
 
-export default function DocumentEditor({ form, setForm, report, onBack, onDownloadPdf, onDownloadDocx, onPrintPreview, onSendEmail, emailTo, setEmailTo, emailSending, onAnalyzeQuality, onOptimize, isOptimizing }) {
+export default function DocumentEditor({ form, setForm, docConfig, setDocConfig, report, onBack, onDownloadPdf, onDownloadDocx, onPrintPreview, onSendEmail, emailTo, setEmailTo, emailSending, onAnalyzeQuality, onOptimize, isOptimizing }) {
   const [localReport, setLocalReport] = useState(report?.answers || []);
   const [isEditing, setIsEditing] = useState(true);
   const [showAI, setShowAI] = useState(false);
@@ -36,7 +36,6 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
   const [showDisclaimer, setShowDisclaimer] = useState(true);
 
   // Page Setup State
-  const [margins, setMargins] = useState('normal'); // narrow, normal, wide
   const [fontFamily, setFontFamily] = useState('Inter');
   const [fontSize, setFontSize] = useState('12pt');
   const [lineSpacing, setLineSpacing] = useState('1.5');
@@ -267,11 +266,7 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
   };
 
   const getMarginCSS = () => {
-    switch (margins) {
-      case 'narrow': return '12.7mm';
-      case 'wide': return '50.8mm';
-      default: return '25.4mm'; // normal
-    }
+    return `${docConfig?.marginTop ?? 10}mm ${docConfig?.marginRight ?? 15}mm ${docConfig?.marginBottom ?? 10}mm ${docConfig?.marginLeft ?? 15}mm`;
   };
 
   const addPage = () => {
@@ -339,54 +334,70 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
       <AnimatePresence>
         {showDisclaimer && (
           <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', background: 'rgba(0,0,0,0.85)', zIndex: 99999, display: 'flex', justifyContent: 'center', alignItems: 'center' }}
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            transition={{ duration: 0.3, ease: 'easeOut' }}
+            style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', background: 'rgba(0,0,0,0.85)', zIndex: 99999, display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '1.5rem' }}
           >
             <div style={{
-              background: 'rgba(15, 23, 42, 0.8)',
-              backdropFilter: 'blur(25px)',
-              padding: '2.5rem',
-              borderRadius: '24px',
-              border: '1px solid rgba(59, 130, 246, 0.4)',
+              background: 'linear-gradient(145deg, rgba(30, 41, 59, 0.9) 0%, rgba(15, 23, 42, 0.95) 100%)',
+              backdropFilter: 'blur(30px)',
+              padding: 'clamp(2rem, 5vw, 3rem)',
+              borderRadius: '28px',
+              border: '1px solid rgba(139, 92, 246, 0.3)',
               maxWidth: '550px',
+              width: '100%',
               color: '#fff',
               textAlign: 'center',
-              boxShadow: '0 20px 50px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.05)'
+              boxShadow: '0 30px 60px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.1)'
             }}>
-              <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '60px', height: '60px', borderRadius: '50%', background: 'rgba(59, 130, 246, 0.2)', marginBottom: '1.5rem', border: '1px solid rgba(59, 130, 246, 0.4)' }}>
-                <span style={{ fontSize: '2rem' }}>💡</span>
+              <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '70px', height: '70px', borderRadius: '50%', background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.2), rgba(236, 72, 153, 0.2))', marginBottom: '1.5rem', border: '1px solid rgba(139, 92, 246, 0.4)', boxShadow: '0 0 20px rgba(139, 92, 246, 0.3)' }}>
+                <span style={{ fontSize: '2.5rem' }}>⚡</span>
               </div>
-              <h3 style={{ marginTop: 0, fontSize: '2rem', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', fontWeight: '900', letterSpacing: '-1px' }}>
-                Focus <span style={{ color: '#3b82f6' }}>Mode</span> Active
+              <h3 style={{ marginTop: 0, fontSize: '2.2rem', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', fontWeight: '900', letterSpacing: '-1px' }}>
+                Focus <span style={{ background: 'linear-gradient(to right, #a855f7, #ec4899)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Mode</span> Active
               </h3>
-              <p style={{ fontSize: '1.1rem', lineHeight: '1.8', color: '#cbd5e1', marginBottom: '1.5rem', fontWeight: '500' }}>
+              <p style={{ fontSize: '1.05rem', lineHeight: '1.7', color: '#cbd5e1', marginBottom: '1.5rem', fontWeight: '500' }}>
                 You are currently in a fluid environment optimized purely for <strong style={{ color: '#fff' }}>editing speed and efficiency</strong>. This is not the final layout.
               </p>
-              <div style={{ background: 'rgba(59, 130, 246, 0.1)', border: '1px solid rgba(59, 130, 246, 0.2)', padding: '1rem', borderRadius: '12px', marginBottom: '2.5rem' }}>
-                <p style={{ margin: 0, fontSize: '0.95rem', color: '#94a3b8', lineHeight: '1.6' }}>
-                  ✨ <strong>Rest assured:</strong> Your document is perfectly formatted in the background. Simply click <strong style={{ color: '#60a5fa' }}>Print Preview</strong> to view the exact, ultra-high-fidelity PDF layout at any time.
-                </p>
+              
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginBottom: '2.5rem' }}>
+                <div style={{ background: 'rgba(59, 130, 246, 0.1)', border: '1px solid rgba(59, 130, 246, 0.2)', padding: '1rem 1.2rem', borderRadius: '14px', display: 'flex', alignItems: 'flex-start', gap: '0.8rem', textAlign: 'left' }}>
+                  <span style={{ fontSize: '1.2rem', marginTop: '2px' }}>✨</span>
+                  <p style={{ margin: 0, fontSize: '0.95rem', color: '#94a3b8', lineHeight: '1.5' }}>
+                    <strong>Rest assured:</strong> Your document is perfectly formatted in the background. Click <strong style={{ color: '#60a5fa' }}>Print Preview</strong> to view the ultra-high-fidelity PDF layout at any time.
+                  </p>
+                </div>
+                
+                {/* Mobile Tips Box */}
+                <div style={{ background: 'rgba(245, 158, 11, 0.08)', border: '1px solid rgba(245, 158, 11, 0.2)', padding: '1rem 1.2rem', borderRadius: '14px', display: 'flex', alignItems: 'flex-start', gap: '0.8rem', textAlign: 'left' }}>
+                  <span style={{ fontSize: '1.2rem', marginTop: '2px' }}>📱</span>
+                  <p style={{ margin: 0, fontSize: '0.95rem', color: '#fbbf24', lineHeight: '1.5' }}>
+                    <strong>Mobile User?</strong> For the best editing experience, please rotate your phone to <strong>landscape mode</strong>.
+                  </p>
+                </div>
               </div>
+
               <button
                 onClick={() => setShowDisclaimer(false)}
                 style={{
-                  background: 'linear-gradient(135deg, #3b82f6, #2563eb)',
+                  background: 'linear-gradient(135deg, #ec4899, #8b5cf6)',
                   color: '#fff',
                   border: 'none',
-                  padding: '1rem 3rem',
-                  borderRadius: '12px',
-                  fontSize: '1.1rem',
-                  fontWeight: '700',
+                  padding: '1.2rem 3rem',
+                  borderRadius: '100px',
+                  fontSize: '1.15rem',
+                  fontWeight: '800',
                   cursor: 'pointer',
-                  transition: 'all 0.2s',
-                  boxShadow: '0 8px 20px rgba(59, 130, 246, 0.4)'
+                  transition: 'all 0.3s ease',
+                  boxShadow: '0 10px 25px rgba(236, 72, 153, 0.4)',
+                  width: '100%'
                 }}
-                onMouseOver={(e) => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 12px 25px rgba(59, 130, 246, 0.5)'; }}
-                onMouseOut={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 8px 20px rgba(59, 130, 246, 0.4)'; }}
+                onMouseOver={(e) => { e.currentTarget.style.transform = 'translateY(-3px)'; e.currentTarget.style.boxShadow = '0 15px 30px rgba(236, 72, 153, 0.6)'; }}
+                onMouseOut={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 10px 25px rgba(236, 72, 153, 0.4)'; }}
               >
-                Let&apos;s Start Editing ✨
+                Let&apos;s Start Editing 🚀
               </button>
             </div>
           </motion.div>
@@ -406,7 +417,7 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
         .toolbar-row button:hover { background: rgba(139, 92, 246, 0.3); border-color: rgba(139, 92, 246, 0.6); transform: translateY(-1px); box-shadow: 0 4px 10px rgba(139, 92, 246, 0.2); }
         .toolbar-row button:active { transform: translateY(0); box-shadow: none; background: rgba(139, 92, 246, 0.5); }
         .toolbar-divider { width: 1px; background: rgba(255,255,255,0.12); margin: 2px 4px; align-self: stretch; }
-        .color-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 8px; background: rgba(15,23,42,0.95); border: 1px solid rgba(255,255,255,0.15); border-radius: 10px; position: absolute; top: 100%; right: -10px; z-index: 100; box-shadow: 0 8px 25px rgba(0,0,0,0.5); }
+        .color-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 8px; background: rgba(15,23,42,0.95); border: 1px solid rgba(255,255,255,0.15); border-radius: 10px; position: absolute; top: calc(100% + 8px); left: 0; z-index: 100; box-shadow: 0 8px 25px rgba(0,0,0,0.5); }
         .color-swatch { width: 26px; height: 26px; border-radius: 6px; border: 2px solid rgba(255,255,255,0.15); cursor: pointer; transition: transform 0.15s; }
         .color-swatch:hover { transform: scale(1.15); border-color: #8b5cf6; }
         .stat-item { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
@@ -454,12 +465,7 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
         <button className="btn btn-primary" onClick={() => onDownloadDocx(localReport)} style={{ marginBottom: '0.5rem', width: '100%', justifyContent: 'center', background: 'linear-gradient(135deg, #2563eb, #1d4ed8)' }}>📝 Export as DOCX</button>
         <button className="btn btn-primary" onClick={handlePrintPreview} disabled={isPreviewLoading} style={{ marginBottom: '1.5rem', width: '100%', justifyContent: 'center', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.15)', color: '#cbd5e1' }}>{isPreviewLoading ? '⏳ Generating...' : '🖨️ Print Preview'}</button>
 
-        {/* ═══ STRUCTURE & ADD-ONS ═══ */}
-        <h3 style={sectionLabel}>Document Structure</h3>
-        <button className="btn btn-secondary" onClick={handleGenerateTOC} style={{ marginBottom: '0.5rem', width: '100%', justifyContent: 'center', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff' }}>📑 Generate TOC</button>
-        <button className="btn btn-secondary" onClick={handleGenerateBibliography} disabled={isGeneratingBib} style={{ marginBottom: '1.5rem', width: '100%', justifyContent: 'center', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff' }}>
-          {isGeneratingBib ? '⏳ Generating...' : '📚 Generate Bibliography'}
-        </button>
+
 
         {/* ═══ EMAIL ═══ */}
         <h3 style={sectionLabel}>Email Report</h3>
@@ -485,71 +491,92 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
 
         {/* ═══ RICH-TEXT TOOLBAR (visible when editing) ═══ */}
         {isEditing && (
-          <div style={{ marginBottom: '1.5rem' }}>
+          <div style={{ marginBottom: '1.5rem' }} onMouseDown={(e) => {
+            // Prevent focus loss so formatting commands work on the highlighted text
+            if (e.target.closest('button') || e.target.closest('.color-swatch')) {
+              e.preventDefault();
+            }
+          }}>
             {/* Row 1: Core formatting */}
             <div className="toolbar-row">
-              <button onClick={() => handleFormatText('bold')} style={tbBtn({ fontWeight: 'bold' })} title="Bold (Ctrl+B)">B</button>
-              <button onClick={() => handleFormatText('italic')} style={tbBtn({ fontStyle: 'italic' })} title="Italic (Ctrl+I)">I</button>
-              <button onClick={() => handleFormatText('underline')} style={tbBtn({ textDecoration: 'underline' })} title="Underline (Ctrl+U)">U</button>
-              <button onClick={() => handleFormatText('strikeThrough')} style={tbBtn({ textDecoration: 'line-through' })} title="Strikethrough">S̶</button>
-              <div className="toolbar-divider" />
-              <button onClick={() => handleFormatText('formatBlock', 'H1')} style={tbBtn({ fontWeight: 'bold' })} title="Heading 1">H1</button>
-              <button onClick={() => handleFormatText('formatBlock', 'H2')} style={tbBtn({ fontWeight: 'bold' })} title="Heading 2">H2</button>
-              <button onClick={() => handleFormatText('formatBlock', 'H3')} style={tbBtn({ fontWeight: 'bold' })} title="Heading 3">H3</button>
-              <button onClick={() => handleFormatText('formatBlock', 'P')} style={tbBtn()} title="Paragraph">P</button>
-              <div className="toolbar-divider" />
-              <button onClick={() => handleFormatText('superscript')} style={tbBtn({ fontSize: '11px' })} title="Superscript">X²</button>
-              <button onClick={() => handleFormatText('subscript')} style={tbBtn({ fontSize: '11px' })} title="Subscript">X₂</button>
-              <div className="toolbar-divider" />
-              {/* Text Color */}
-              <div style={{ position: 'relative' }}>
-                <button onClick={() => { setShowTextColorPicker(!showTextColorPicker); setShowHighlightPicker(false); }} style={tbBtn()} title="Text Color">
-                  <span style={{ borderBottom: '3px solid #ef4444' }}>A</span>
-                </button>
-                {showTextColorPicker && (
-                  <div className="color-grid">
-                    {textColors.map(c => (
-                      <div key={c} className="color-swatch" style={{ background: c }} onClick={() => { handleFormatText('foreColor', c); setShowTextColorPicker(false); }} />
-                    ))}
-                  </div>
-                )}
+              <div style={{ display: 'flex', gap: '3px' }}>
+                <button onClick={() => handleFormatText('bold')} style={tbBtn({ fontWeight: 'bold' })} title="Bold (Ctrl+B)">B</button>
+                <button onClick={() => handleFormatText('italic')} style={tbBtn({ fontStyle: 'italic' })} title="Italic (Ctrl+I)">I</button>
+                <button onClick={() => handleFormatText('underline')} style={tbBtn({ textDecoration: 'underline' })} title="Underline (Ctrl+U)">U</button>
+                <button onClick={() => handleFormatText('strikeThrough')} style={tbBtn({ textDecoration: 'line-through' })} title="Strikethrough">S̶</button>
               </div>
-              {/* Highlight Color */}
-              <div style={{ position: 'relative' }}>
-                <button onClick={() => { setShowHighlightPicker(!showHighlightPicker); setShowTextColorPicker(false); }} style={tbBtn()} title="Highlight">
-                  <span style={{ background: '#fef08a', color: '#000', padding: '0 3px', borderRadius: '2px' }}>H</span>
-                </button>
-                {showHighlightPicker && (
-                  <div className="color-grid">
-                    {highlightColors.map(c => (
-                      <div key={c} className="color-swatch" style={{ background: c === 'transparent' ? '#fff' : c, border: c === 'transparent' ? '2px dashed #ccc' : '2px solid rgba(255,255,255,0.15)' }} onClick={() => { handleFormatText('hiliteColor', c); setShowHighlightPicker(false); }} />
-                    ))}
-                  </div>
-                )}
+              <div className="toolbar-divider" />
+              <div style={{ display: 'flex', gap: '3px' }}>
+                <button onClick={() => handleFormatText('formatBlock', 'H1')} style={tbBtn({ fontWeight: 'bold' })} title="Heading 1">H1</button>
+                <button onClick={() => handleFormatText('formatBlock', 'H2')} style={tbBtn({ fontWeight: 'bold' })} title="Heading 2">H2</button>
+                <button onClick={() => handleFormatText('formatBlock', 'H3')} style={tbBtn({ fontWeight: 'bold' })} title="Heading 3">H3</button>
+                <button onClick={() => handleFormatText('formatBlock', 'P')} style={tbBtn()} title="Paragraph">P</button>
+              </div>
+              <div className="toolbar-divider" />
+              <div style={{ display: 'flex', gap: '3px' }}>
+                <button onClick={() => handleFormatText('superscript')} style={tbBtn({ fontSize: '11px' })} title="Superscript">X²</button>
+                <button onClick={() => handleFormatText('subscript')} style={tbBtn({ fontSize: '11px' })} title="Subscript">X₂</button>
+              </div>
+              <div className="toolbar-divider" />
+              <div style={{ display: 'flex', gap: '3px' }}>
+                {/* Text Color */}
+                <div style={{ position: 'relative' }}>
+                  <button onClick={() => { setShowTextColorPicker(!showTextColorPicker); setShowHighlightPicker(false); }} style={tbBtn()} title="Text Color">
+                    <span style={{ borderBottom: '3px solid #ef4444' }}>A</span>
+                  </button>
+                  {showTextColorPicker && (
+                    <div className="color-grid">
+                      {textColors.map(c => (
+                        <div key={c} className="color-swatch" style={{ background: c }} onClick={() => { handleFormatText('foreColor', c); setShowTextColorPicker(false); }} />
+                      ))}
+                    </div>
+                  )}
+                </div>
+                {/* Highlight Color */}
+                <div style={{ position: 'relative' }}>
+                  <button onClick={() => { setShowHighlightPicker(!showHighlightPicker); setShowTextColorPicker(false); }} style={tbBtn()} title="Highlight">
+                    <span style={{ background: '#fef08a', color: '#000', padding: '0 3px', borderRadius: '2px' }}>H</span>
+                  </button>
+                  {showHighlightPicker && (
+                    <div className="color-grid">
+                      {highlightColors.map(c => (
+                        <div key={c} className="color-swatch" style={{ background: c === 'transparent' ? '#fff' : c, border: c === 'transparent' ? '2px dashed #ccc' : '2px solid rgba(255,255,255,0.15)' }} onClick={() => { handleFormatText('hiliteColor', c); handleFormatText('backColor', c); setShowHighlightPicker(false); }} />
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
-
-            {/* Row 2: Alignment, Lists, Structure */}
             <div className="toolbar-row">
-              <button onClick={() => handleFormatText('justifyLeft')} style={tbBtn()} title="Align Left">⫷</button>
-              <button onClick={() => handleFormatText('justifyCenter')} style={tbBtn()} title="Align Center">⫸</button>
-              <button onClick={() => handleFormatText('justifyRight')} style={tbBtn()} title="Align Right">⫹</button>
-              <button onClick={() => handleFormatText('justifyFull')} style={tbBtn()} title="Justify">☰</button>
+              <div style={{ display: 'flex', gap: '3px' }}>
+                <button onClick={() => handleFormatText('justifyLeft')} style={tbBtn()} title="Align Left">⫷</button>
+                <button onClick={() => handleFormatText('justifyCenter')} style={tbBtn()} title="Align Center">⫸</button>
+                <button onClick={() => handleFormatText('justifyRight')} style={tbBtn()} title="Align Right">⫹</button>
+                <button onClick={() => handleFormatText('justifyFull')} style={tbBtn()} title="Justify">☰</button>
+              </div>
               <div className="toolbar-divider" />
-              <button onClick={() => handleFormatText('insertOrderedList')} style={tbBtn()} title="Numbered List">1.</button>
-              <button onClick={() => handleFormatText('insertUnorderedList')} style={tbBtn()} title="Bullet List">•</button>
+              <div style={{ display: 'flex', gap: '3px' }}>
+                <button onClick={() => handleFormatText('insertOrderedList')} style={tbBtn()} title="Numbered List">1.</button>
+                <button onClick={() => handleFormatText('insertUnorderedList')} style={tbBtn()} title="Bullet List">•</button>
+              </div>
               <div className="toolbar-divider" />
-              <button onClick={() => handleFormatText('indent')} style={tbBtn()} title="Indent">→|</button>
-              <button onClick={() => handleFormatText('outdent')} style={tbBtn()} title="Outdent">|←</button>
+              <div style={{ display: 'flex', gap: '3px' }}>
+                <button onClick={() => handleFormatText('indent')} style={tbBtn()} title="Indent">→|</button>
+                <button onClick={() => handleFormatText('outdent')} style={tbBtn()} title="Outdent">|←</button>
+              </div>
               <div className="toolbar-divider" />
-              <button onClick={() => handleFormatText('insertHorizontalRule')} style={tbBtn()} title="Horizontal Rule">─</button>
-              <button onClick={() => handleFormatText('removeFormat')} style={tbBtn()} title="Clear Formatting">✕</button>
+              <div style={{ display: 'flex', gap: '3px' }}>
+                <button onClick={() => handleFormatText('insertHorizontalRule')} style={tbBtn()} title="Horizontal Rule">─</button>
+                <button onClick={() => handleFormatText('removeFormat')} style={tbBtn()} title="Clear Formatting">✕</button>
+              </div>
             </div>
 
             {/* Row 3: Undo/Redo */}
             <div className="toolbar-row">
-              <button onClick={() => handleFormatText('undo')} style={tbBtn()} title="Undo (Ctrl+Z)">↶</button>
-              <button onClick={() => handleFormatText('redo')} style={tbBtn()} title="Redo (Ctrl+Y)">↷</button>
+              <div style={{ display: 'flex', gap: '3px' }}>
+                <button onClick={() => handleFormatText('undo')} style={tbBtn()} title="Undo (Ctrl+Z)">↶</button>
+                <button onClick={() => handleFormatText('redo')} style={tbBtn()} title="Redo (Ctrl+Y)">↷</button>
+              </div>
             </div>
           </div>
         )}
@@ -606,12 +633,25 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
           <option value="16pt" style={optStyle}>16pt</option>
         </select>
 
-        <label style={fieldLabel}>Margins</label>
-        <select className="form-control" value={margins} onChange={(e) => setMargins(e.target.value)} style={selectStyle}>
-          <option value="normal" style={optStyle}>Normal (1 inch)</option>
-          <option value="narrow" style={optStyle}>Narrow (0.5 inch)</option>
-          <option value="wide" style={optStyle}>Wide (2 inch)</option>
-        </select>
+        <label style={fieldLabel}>Margins (in mm)</label>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '1.25rem' }}>
+          <div>
+            <label style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Top</label>
+            <input type="number" className="form-control" style={{ ...selectStyle, marginBottom: 0, padding: '8px' }} value={docConfig?.marginTop ?? 10} onChange={e => setDocConfig && setDocConfig({ ...docConfig, marginTop: parseInt(e.target.value) || 0 })} />
+          </div>
+          <div>
+            <label style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Bottom</label>
+            <input type="number" className="form-control" style={{ ...selectStyle, marginBottom: 0, padding: '8px' }} value={docConfig?.marginBottom ?? 10} onChange={e => setDocConfig && setDocConfig({ ...docConfig, marginBottom: parseInt(e.target.value) || 0 })} />
+          </div>
+          <div>
+            <label style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Left</label>
+            <input type="number" className="form-control" style={{ ...selectStyle, marginBottom: 0, padding: '8px' }} value={docConfig?.marginLeft ?? 15} onChange={e => setDocConfig && setDocConfig({ ...docConfig, marginLeft: parseInt(e.target.value) || 0 })} />
+          </div>
+          <div>
+            <label style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Right</label>
+            <input type="number" className="form-control" style={{ ...selectStyle, marginBottom: 0, padding: '8px' }} value={docConfig?.marginRight ?? 15} onChange={e => setDocConfig && setDocConfig({ ...docConfig, marginRight: parseInt(e.target.value) || 0 })} />
+          </div>
+        </div>
 
         <label style={fieldLabel}>Line Spacing</label>
         <select className="form-control" value={lineSpacing} onChange={(e) => setLineSpacing(e.target.value)} style={selectStyle}>
@@ -811,7 +851,7 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
                 }}
                 style={{ textAlign: 'center', fontSize: '24pt', fontWeight: '900', marginBottom: '2.5rem', color: canvasTheme === 'dark' ? '#f1f5f9' : '#000000', lineHeight: 1.3, minHeight: isEditing ? '35px' : '0' }}
               >
-                {form.title || (isEditing ? '' : 'Untitled Document')}
+                {form.title || (isEditing ? '' : (form.subject || 'AI Document'))}
               </h1>
             )}
 
@@ -827,8 +867,7 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
               .section-wrapper:focus-within .section-action-bar { opacity: 1; transform: translateY(0); pointer-events: auto; }
               .section-wrapper [contenteditable="true"] { outline: none !important; }
               .section-wrapper [contenteditable="true"]:focus { 
-                outline: 2px solid rgba(59,130,246,0.4) !important; 
-                background: ${canvasTheme === 'dark' ? 'rgba(59,130,246,0.12)' : 'rgba(239,246,255,1)'} !important;
+                outline: none !important; 
               }
               @media print {
                 .section-action-bar { display: none !important; }
@@ -890,7 +929,6 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
                       <button onClick={() => movePage(i, 'up')} style={{ border: '1px solid #cbd5e1', background: '#fff', borderRadius: '6px', cursor: 'pointer', padding: '4px 8px', boxShadow: '0 2px 5px rgba(0,0,0,0.1)', color: '#000' }}>↑</button>
                       <button onClick={() => movePage(i, 'down')} style={{ border: '1px solid #cbd5e1', background: '#fff', borderRadius: '6px', cursor: 'pointer', padding: '4px 8px', boxShadow: '0 2px 5px rgba(0,0,0,0.1)', color: '#000' }}>↓</button>
                       <button onClick={() => removePage(i)} style={{ border: '1px solid #fca5a5', background: '#fee2e2', color: '#ef4444', borderRadius: '6px', cursor: 'pointer', padding: '4px 8px', boxShadow: '0 2px 5px rgba(0,0,0,0.1)' }}>✕</button>
-                      <button onClick={() => { setSelectedSectionIndex(i); setShowAI(true); }} style={{ border: '1px solid #a78bfa', background: '#ede9fe', color: '#8b5cf6', borderRadius: '6px', cursor: 'pointer', padding: '4px 8px', fontSize: '0.8rem', fontWeight: 'bold', boxShadow: '0 2px 5px rgba(0,0,0,0.1)' }}>AI ✨</button>
                     </div>
                   )}
 
@@ -930,7 +968,7 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
                       textAlign: textAlign,
                       outline: 'none',
                       padding: isEditing ? '1rem' : '0',
-                      background: isEditing ? (canvasTheme === 'dark' ? 'rgba(59,130,246,0.08)' : 'rgba(239,246,255,0.5)') : 'transparent',
+                      background: 'transparent',
                       borderRadius: isEditing ? '8px' : '0',
                       minHeight: isEditing ? '60px' : 'auto',
                       transition: 'all 0.2s',
@@ -942,10 +980,12 @@ export default function DocumentEditor({ form, setForm, report, onBack, onDownlo
             })}
 
             {/* Footer Zone */}
-            <div className="report-footer" style={{ marginTop: footerGap, display: 'flex', justifyContent: 'space-between', borderTop: `1px solid ${canvasTheme === 'dark' ? '#94a3b8' : '#000000'}`, paddingTop: '15px', color: canvasTheme === 'dark' ? '#cbd5e1' : '#000000', fontSize: '10pt', fontFamily: 'sans-serif' }}>
-              <span contentEditable={isEditing} suppressContentEditableWarning onBlur={(e) => setForm({ ...form, footerLeft: e.target.innerText })}>{form.footerLeft || 'Generated by AssignAI'}</span>
-              <span contentEditable={isEditing} suppressContentEditableWarning onBlur={(e) => setForm({ ...form, footerRight: e.target.innerText })}>{form.footerRight || ''}</span>
-            </div>
+            {form.showFooter !== false && (
+              <div className="report-footer" style={{ marginTop: footerGap, display: 'flex', justifyContent: 'space-between', borderTop: `1.5px solid ${canvasTheme === 'dark' ? '#94a3b8' : '#000000'}`, paddingTop: '10px', color: canvasTheme === 'dark' ? '#cbd5e1' : '#000000', fontSize: '10pt', fontFamily: 'sans-serif' }}>
+                <span contentEditable={isEditing} suppressContentEditableWarning onBlur={(e) => setForm({ ...form, footerLeft: e.target.innerText })}>{form.footerLeft || `Dept of ${form.dept || 'Computer Science'}, ${form.inst || 'University'}`}</span>
+                <span contentEditable={isEditing} suppressContentEditableWarning onBlur={(e) => setForm({ ...form, footerRight: e.target.innerText })}>{form.footerRight || 'Page 1'}</span>
+              </div>
+            )}
           </div>
         </div>
       </div>
