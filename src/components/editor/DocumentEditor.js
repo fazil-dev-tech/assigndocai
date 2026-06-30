@@ -339,27 +339,46 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
           >
             <motion.div
               initial={{ scale: 0.9, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.9, y: 20 }}
-              style={{ background: 'rgba(30, 41, 59, 0.9)', border: '1px solid rgba(139, 92, 246, 0.3)', borderRadius: '20px', padding: '2rem', maxWidth: '500px', textAlign: 'center', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)' }}
+              style={{ background: 'rgba(30, 41, 59, 0.95)', border: '1px solid rgba(139, 92, 246, 0.4)', borderRadius: '24px', padding: '2.5rem', maxWidth: '550px', textAlign: 'center', boxShadow: '0 30px 60px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255,255,255,0.05)', position: 'relative', overflow: 'hidden' }}
             >
-              <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>✨</div>
-              <h2 style={{ color: '#f8fafc', fontSize: '1.5rem', marginBottom: '1rem', fontWeight: 'bold' }}>Editor Mode Active</h2>
-              <p style={{ color: '#cbd5e1', fontSize: '1rem', lineHeight: '1.6', marginBottom: '1.5rem' }}>
-                This is the <strong>Live Editor</strong> where you can make changes to the text. It is optimized for editing speed, not pixel-perfect layout.
+              <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '4px', background: 'linear-gradient(90deg, #3b82f6, #8b5cf6, #ec4899)' }}></div>
+              <div style={{ fontSize: '3.5rem', marginBottom: '1rem', display: 'flex', justifyContent: 'center' }}>
+                <div style={{ background: 'rgba(139, 92, 246, 0.1)', padding: '1rem', borderRadius: '50%' }}>✨</div>
+              </div>
+              <h2 style={{ color: '#f8fafc', fontSize: '1.75rem', marginBottom: '0.5rem', fontWeight: '800', letterSpacing: '-0.02em' }}>Editor Mode Active</h2>
+              <p style={{ color: '#94a3b8', fontSize: '1.05rem', lineHeight: '1.6', marginBottom: '1.5rem', fontWeight: '500' }}>
+                You are viewing the <strong style={{color:'#f8fafc'}}>Live Editor</strong>. This view is optimized for quick text editing and is <strong style={{color:'#f8fafc'}}>NOT</strong> the final layout.
               </p>
-              <div style={{ background: 'rgba(139, 92, 246, 0.1)', border: '1px solid rgba(139, 92, 246, 0.2)', padding: '1rem', borderRadius: '12px', marginBottom: '1.5rem' }}>
-                <p style={{ color: '#c084fc', fontSize: '0.9rem', margin: 0 }}>
-                  <strong>To see the actual PDF format:</strong> Click "Print Preview" in the sidebar menu.
+              
+              <div style={{ background: 'linear-gradient(145deg, rgba(30, 64, 175, 0.2), rgba(139, 92, 246, 0.1))', border: '1px solid rgba(139, 92, 246, 0.3)', padding: '1.25rem', borderRadius: '16px', marginBottom: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', color: '#c084fc', fontWeight: '700', fontSize: '1.1rem' }}>
+                  <span style={{fontSize:'1.3rem'}}>📄</span> Professional PDF Output
+                </div>
+                <p style={{ color: '#e2e8f0', fontSize: '0.95rem', margin: 0, lineHeight: '1.5' }}>
+                  The backend automatically formats your document into a <strong>professionally styled PDF</strong>. Click <strong style={{color:'#fff', background:'rgba(255,255,255,0.1)', padding:'2px 6px', borderRadius:'4px'}}>"🖨️ Print Preview"</strong> in the sidebar to see the true result.
                 </p>
               </div>
-              <p className="mobile-only-text" style={{ color: '#ef4444', fontSize: '0.9rem', fontWeight: 'bold', marginBottom: '1.5rem', display: 'none' }}>
-                📱 Mobile Device Detected: Please rotate your phone to landscape for the best experience!
-              </p>
-              <style>{`@media (max-width: 768px) { .mobile-only-text { display: block !important; } }`}</style>
+              
+              <div className="mobile-rotation-banner" style={{ display: 'none', background: 'rgba(220, 38, 38, 0.15)', border: '1px solid rgba(220, 38, 38, 0.3)', padding: '1rem', borderRadius: '12px', marginBottom: '1.5rem', alignItems: 'center', gap: '12px', textAlign: 'left' }}>
+                <div style={{ fontSize: '2.5rem', animation: 'rotatePhone 2.5s infinite ease-in-out' }}>📱</div>
+                <div>
+                  <strong style={{ color: '#fca5a5', display: 'block', fontSize: '1.05rem', marginBottom: '4px' }}>Rotate Your Device</strong>
+                  <span style={{ color: '#fecaca', fontSize: '0.85rem', lineHeight: '1.4', display: 'block' }}>For the best editing experience on mobile, please rotate your phone to <strong>landscape mode</strong>.</span>
+                </div>
+              </div>
+              
+              <style>{`
+                @media (max-width: 768px) { .mobile-rotation-banner { display: flex !important; } }
+                @keyframes rotatePhone { 0% { transform: rotate(0deg); } 20% { transform: rotate(-90deg); } 80% { transform: rotate(-90deg); } 100% { transform: rotate(0deg); } }
+              `}</style>
+              
               <button
                 onClick={() => setShowDisclaimer(false)}
-                style={{ background: 'linear-gradient(135deg, #8b5cf6, #6d28d9)', color: 'white', border: 'none', padding: '0.75rem 2rem', borderRadius: '8px', fontSize: '1rem', fontWeight: 'bold', cursor: 'pointer', boxShadow: '0 4px 15px rgba(139, 92, 246, 0.4)' }}
+                style={{ width: '100%', background: 'linear-gradient(135deg, #8b5cf6, #6d28d9)', color: 'white', border: 'none', padding: '1rem 2rem', borderRadius: '12px', fontSize: '1.1rem', fontWeight: 'bold', cursor: 'pointer', boxShadow: '0 4px 15px rgba(139, 92, 246, 0.4)', transition: 'transform 0.2s, box-shadow 0.2s' }}
+                onMouseOver={e => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 6px 20px rgba(139, 92, 246, 0.6)'; }}
+                onMouseOut={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 15px rgba(139, 92, 246, 0.4)'; }}
               >
-                Got it, let's edit!
+                Understood, Let's Edit!
               </button>
             </motion.div>
           </motion.div>
