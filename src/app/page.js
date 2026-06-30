@@ -1994,12 +1994,12 @@ Return ONLY a valid JSON object:
                     </div>
                     {view === 'editor' && (
                       <button 
-                        className="btn btn-icon btn-secondary mobile-editor-toggle" 
+                        className="btn btn-secondary mobile-editor-toggle" 
                         onClick={() => window.dispatchEvent(new Event('toggle-editor-sidebar'))}
                         title="Editor Settings"
-                        style={{ padding: '6px' }}
+                        style={{ padding: '6px 12px', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 'bold' }}
                       >
-                        ⚙️
+                        ⚙️ Settings
                       </button>
                     )}
                     <button className="btn btn-sm btn-secondary" onClick={signOut}>Sign Out</button>
