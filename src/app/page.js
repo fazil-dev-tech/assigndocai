@@ -2061,16 +2061,7 @@ Return ONLY a valid JSON object:
                         logs={genLogs}
                         streamPreview={Object.values(streamPreviews).filter(Boolean).join('\n\n---\n\n')}
                         isComplete={genProgress === 100 && !generating}
-                        onFinish={() => {
-                          setView('editor');
-                          const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
-                          toast(
-                            isMobile
-                              ? '📱 This is the Editor tab. Rotate to landscape for best experience. Click "Print Preview" to see the actual PDF.'
-                              : '✨ This is the Editor — not the final document. Click "Print Preview" in the sidebar to see the actual PDF layout.',
-                            'info'
-                          );
-                        }}
+                        onFinish={() => setView('editor')}
                         onDownloadTemplate={() => window.location.href = '/SIT_Front_Page.docx'}
                       />
                     ) : (

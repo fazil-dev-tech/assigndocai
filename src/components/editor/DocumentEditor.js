@@ -33,7 +33,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   // Disclaimer
-  const [showDisclaimer, setShowDisclaimer] = useState(false);
+  const [showDisclaimer, setShowDisclaimer] = useState(true);
 
   // Page Setup State
   const [fontFamily, setFontFamily] = useState('Inter');
@@ -331,6 +331,40 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
   return (
     <div className="page active editor-layout">
       {/* DISCLAIMER MODAL */}
+      <AnimatePresence>
+        {showDisclaimer && (
+          <motion.div
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.95)', backdropFilter: 'blur(10px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}
+          >
+            <motion.div
+              initial={{ scale: 0.9, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.9, y: 20 }}
+              style={{ background: 'rgba(30, 41, 59, 0.9)', border: '1px solid rgba(139, 92, 246, 0.3)', borderRadius: '20px', padding: '2rem', maxWidth: '500px', textAlign: 'center', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)' }}
+            >
+              <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>✨</div>
+              <h2 style={{ color: '#f8fafc', fontSize: '1.5rem', marginBottom: '1rem', fontWeight: 'bold' }}>Editor Mode Active</h2>
+              <p style={{ color: '#cbd5e1', fontSize: '1rem', lineHeight: '1.6', marginBottom: '1.5rem' }}>
+                This is the <strong>Live Editor</strong> where you can make changes to the text. It is optimized for editing speed, not pixel-perfect layout.
+              </p>
+              <div style={{ background: 'rgba(139, 92, 246, 0.1)', border: '1px solid rgba(139, 92, 246, 0.2)', padding: '1rem', borderRadius: '12px', marginBottom: '1.5rem' }}>
+                <p style={{ color: '#c084fc', fontSize: '0.9rem', margin: 0 }}>
+                  <strong>To see the actual PDF format:</strong> Click "Print Preview" in the sidebar menu.
+                </p>
+              </div>
+              <p className="mobile-only-text" style={{ color: '#ef4444', fontSize: '0.9rem', fontWeight: 'bold', marginBottom: '1.5rem', display: 'none' }}>
+                📱 Mobile Device Detected: Please rotate your phone to landscape for the best experience!
+              </p>
+              <style>{`@media (max-width: 768px) { .mobile-only-text { display: block !important; } }`}</style>
+              <button
+                onClick={() => setShowDisclaimer(false)}
+                style={{ background: 'linear-gradient(135deg, #8b5cf6, #6d28d9)', color: 'white', border: 'none', padding: '0.75rem 2rem', borderRadius: '8px', fontSize: '1rem', fontWeight: 'bold', cursor: 'pointer', boxShadow: '0 4px 15px rgba(139, 92, 246, 0.4)' }}
+              >
+                Got it, let's edit!
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <style>{`
         .editor-layout { display: flex; flex-direction: row; height: 100vh; width: 100%; overflow: hidden; background: transparent; position: relative; }
