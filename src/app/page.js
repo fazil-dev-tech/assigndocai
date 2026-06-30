@@ -1969,6 +1969,16 @@ Return ONLY a valid JSON object:
                 <span className="badge badge-success" style={{ marginLeft: '0.5rem', fontSize: '0.6rem' }}>PRO</span>
               </div>
               <div className="topbar-actions">
+                {view === 'editor' && (
+                  <button 
+                    className="btn btn-icon btn-secondary mobile-editor-toggle" 
+                    onClick={() => window.dispatchEvent(new Event('toggle-editor-sidebar'))}
+                    title="Editor Settings"
+                    style={{ padding: '6px' }}
+                  >
+                    ⚙️
+                  </button>
+                )}
                 <button className="btn btn-icon btn-secondary" onClick={toggleTheme} title="Toggle theme">{theme === 'dark' ? '☀️' : '🌙'}</button>
                 {user && (
                   <>
@@ -2574,7 +2584,7 @@ Return ONLY a valid JSON object:
         ))}
       </div>
 
-      {isMounted && !!user && (
+      {isMounted && !!user && view !== 'landing' && view !== 'auth' && (
         <GuideBot
           onNavigate={(v) => setView(v)}
         />

@@ -33,7 +33,7 @@ const VisionVisual = ({ isHovered, accent }) => (
       <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
         <line x1="20" y1="4" x2="20" y2="36" stroke={`${accent}40`} strokeWidth="2" />
         <line x1="4" y1="20" x2="36" y2="20" stroke={`${accent}40`} strokeWidth="2" />
-        <motion.circle cx="20" cy="20" r="10" stroke={accent} strokeWidth="2" fill="none" animate={{ scale: isHovered ? [1, 1.4, 1] : 1, opacity: isHovered ? [1, 0, 1] : 0.2 }} transition={{ repeat: Infinity, duration: 2 }} />
+        <motion.circle initial={{ scale: 1, opacity: 0.2 }} cx="20" cy="20" r="10" stroke={accent} strokeWidth="2" fill="none" animate={{ scale: isHovered ? [1, 1.4, 1] : 1, opacity: isHovered ? [1, 0, 1] : 0.2 }} transition={{ repeat: Infinity, duration: 2 }} />
       </svg>
     </motion.div>
   </div>
@@ -45,6 +45,7 @@ const BatchVisual = ({ isHovered, accent }) => (
       {[0, 1, 2].map(i => (
         <motion.div
           key={i}
+          initial={{ z: i * 5, opacity: 1 - (i * 0.2), borderColor: 'rgba(255,255,255,0.2)' }}
           animate={{ 
             z: isHovered ? (i * 15) : (i * 5), 
             opacity: 1 - (i * 0.2),

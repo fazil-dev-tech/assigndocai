@@ -39,7 +39,7 @@
     "react-dom": "19.2.4",
     "recharts": "^3.8.1",
     "tesseract.js": "^7.0.0",
-    "three": "^0.184.0",
+    "three": "^0.183.0",
     "zod": "^4.4.3",
     "zustand": "^5.0.14"
   },

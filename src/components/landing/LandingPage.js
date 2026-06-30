@@ -216,71 +216,8 @@ export default function LandingPage({ onStart, isLoggedIn }) {
             </Link>
           </div>
           {/* Header CTA removed per request */}
-          {/* Mobile hamburger */}
-          <button
-            className={`hamburger-btn ${mobileNavOpen ? 'open' : ''}`}
-            onClick={() => setMobileNavOpen(!mobileNavOpen)}
-            aria-label={mobileNavOpen ? 'Close menu' : 'Open menu'}
-            aria-expanded={mobileNavOpen}
-          >
-            <span className="hamburger-line" />
-            <span className="hamburger-line" />
-            <span className="hamburger-line" />
-          </button>
         </nav>
       </header>
-
-      {/* ═══ MOBILE NAV OVERLAY ═══ */}
-      <AnimatePresence>
-        {mobileNavOpen && (
-          <motion.div 
-            className="mobile-nav-overlay open"
-            initial={{ opacity: 0, backdropFilter: 'blur(0px)' }}
-            animate={{ opacity: 1, backdropFilter: 'blur(20px)' }}
-            exit={{ opacity: 0, backdropFilter: 'blur(0px)' }}
-            transition={{ duration: 0.3 }}
-            style={{ position: 'fixed', inset: 0, zIndex: 999, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'rgba(3,1,6,0.95)' }}
-          >
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem', alignItems: 'center' }}>
-              {navItems.map((item, i) => (
-                <motion.div
-                  key={i}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -20 }}
-                  transition={{ delay: i * 0.1, duration: 0.4 }}
-                >
-                  <a href={item.href} className="mobile-nav-link" onClick={closeMobileNav} style={{ fontSize: '1.5rem', fontWeight: 600 }}>{item.label}</a>
-                </motion.div>
-              ))}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -20 }}
-                transition={{ delay: navItems.length * 0.1, duration: 0.4 }}
-              >
-                <Link href="/architecture" target="_blank" rel="noopener noreferrer" className="mobile-nav-link" onClick={closeMobileNav} style={{ fontSize: '1.5rem', fontWeight: 600 }}>
-                  Architecture
-                </Link>
-              </motion.div>
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -20 }}
-                transition={{ delay: (navItems.length + 1) * 0.1, duration: 0.4 }}
-              >
-                <button
-                  className="mobile-nav-link"
-                  onClick={() => { closeMobileNav(); onStart(); }}
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#c084fc', fontSize: '1.5rem', fontWeight: 700 }}
-                >
-                  {isLoggedIn ? 'Dashboard →' : 'Generate Report →'}
-                </button>
-              </motion.div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       {/* ═══ FOREGROUND CONTENT ═══ */}
       {/* Global Scroll Animation Overlay */}

@@ -208,7 +208,11 @@ export default function FuturisticAdminPortal() {
       }
 
       // Fetch System Config
-      const configRes = await fetch('/api/admin786/config');
+      const configRes = await fetch('/api/admin786/config', {
+        headers: {
+          'Authorization': `Bearer ${adminToken}`
+        }
+      });
       if (configRes.ok) {
         const configData = await configRes.json();
         if (configData.config) setSystemConfig(prev => ({ ...prev, ...configData.config }));
@@ -842,7 +846,7 @@ export default function FuturisticAdminPortal() {
                         </div>
                       </div>
                       <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '65%', opacity: 0.8, zIndex: 0 }}>
-                        <ResponsiveContainer width="100%" height="100%">
+                        <ResponsiveContainer width="100%" height={250}>
                           <AreaChart data={chartData}>
                             <defs>
                               <linearGradient id="colorReports" x1="0" y1="0" x2="0" y2="1">
@@ -1108,7 +1112,7 @@ export default function FuturisticAdminPortal() {
                         <span style={{ color: '#ffffff', fontWeight: 800, background: 'linear-gradient(135deg, #e11d48, #be123c)', padding: '6px 12px', borderRadius: '12px', boxShadow: '0 2px 8px rgba(225,29,72,0.2)' }}>Total: {dbUsers.length}</span>
                       </div>
                       <div style={{ height: '250px' }}>
-                        <ResponsiveContainer width="100%" height="100%">
+                        <ResponsiveContainer width="100%" height={250}>
                           <AreaChart data={userGrowthData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                             <defs>
                               <linearGradient id="colorUsers" x1="0" y1="0" x2="0" y2="1">
@@ -1133,7 +1137,7 @@ export default function FuturisticAdminPortal() {
                       </div>
                       <div style={{ height: '220px', display: 'flex', justifyContent: 'center' }}>
                         {subjectDistribution.length > 0 ? (
-                          <ResponsiveContainer width="100%" height="100%">
+                          <ResponsiveContainer width="100%" height={250}>
                             <PieChart>
                               <Tooltip contentStyle={{ background: 'rgba(255,255,255,0.9)', border: '1px solid rgba(226,232,240,1)', borderRadius: '12px', color: '#0f172a', fontWeight: 600, boxShadow: '0 4px 12px rgba(0,0,0,0.05)' }} itemStyle={{ color: '#0f172a' }} />
                               <Pie data={subjectDistribution} cx="50%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value" stroke="rgba(0,0,0,0)">
@@ -1163,7 +1167,7 @@ export default function FuturisticAdminPortal() {
                         <BarChart size={20} color="#e11d48" /> <span style={{ fontWeight: 800, fontSize: '1.1rem', color: '#0f172a' }}>Word/Token Generation Volume (Last 7 Days)</span>
                       </div>
                       <div style={{ height: '280px' }}>
-                        <ResponsiveContainer width="100%" height="100%">
+                        <ResponsiveContainer width="100%" height={250}>
                           <BarChart data={chartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
                             <defs>
                               <linearGradient id="colorWords" x1="0" y1="0" x2="0" y2="1">

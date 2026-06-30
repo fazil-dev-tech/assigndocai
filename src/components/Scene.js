@@ -152,6 +152,21 @@ class ErrorBoundary extends Component {
   }
 }
 
+function Post() {
+  const gl = useThree((state) => state.gl);
+  // Guard against HMR WebGL context loss crashing postprocessing
+  // getContextAttributes() returns null when the WebGL context is lost
+  if (!gl || !gl.getContext() || !gl.getContext().getContextAttributes()) return null;
+  
+  return (
+    <EffectComposer disableNormalPass multisampling={4}>
+      <Bloom luminanceThreshold={0.2} mipmapBlur luminanceSmoothing={0.9} intensity={2} />
+      <Noise opacity={0.03} blendFunction={BlendFunction.OVERLAY} />
+      <ChromaticAberration offset={[0.001, 0.001]} blendFunction={BlendFunction.NORMAL} />
+    </EffectComposer>
+  );
+}
+
 export default function Scene() {
   return (
     <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100vh', zIndex: -1, pointerEvents: 'none' }}>
@@ -175,11 +190,7 @@ export default function Scene() {
             </group>
           </Environment>
 
-          <EffectComposer disableNormalPass multisampling={4}>
-            <Bloom luminanceThreshold={0.2} mipmapBlur luminanceSmoothing={0.9} intensity={2} />
-            <Noise opacity={0.03} blendFunction={BlendFunction.OVERLAY} />
-            <ChromaticAberration offset={[0.001, 0.001]} blendFunction={BlendFunction.NORMAL} />
-          </EffectComposer>
+          <Post />
 
         </Canvas>
       </ErrorBoundary>

@@ -30,6 +30,12 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
 
   // Mobile sidebar toggle
   const [showSidebar, setShowSidebar] = useState(false);
+
+  useEffect(() => {
+    const handleToggle = () => setShowSidebar(prev => !prev);
+    window.addEventListener('toggle-editor-sidebar', handleToggle);
+    return () => window.removeEventListener('toggle-editor-sidebar', handleToggle);
+  }, []);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   // Disclaimer
@@ -406,7 +412,6 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
         .editor-canvas-container { flex: 1; overflow: auto; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: clamp(1rem, 5vw, 4rem) clamp(0.5rem, 3vw, 2rem); position: relative; box-sizing: border-box; }
         .sidebar-toggle-btn { position: absolute; left: ${isSidebarCollapsed ? '1rem' : '350px'}; top: 1.5rem; z-index: 60; background: rgba(15, 23, 42, 0.9); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.15); color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: left 0.4s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s; box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
         .sidebar-toggle-btn:hover { transform: scale(1.1); background: rgba(139, 92, 246, 0.8); }
-        .mobile-menu-btn { display: none; position: fixed; bottom: 20px; right: 20px; z-index: 100; background: linear-gradient(135deg, #8b5cf6, #6d28d9); color: white; border: none; border-radius: 50%; width: 56px; height: 56px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); cursor: pointer; font-size: 24px; }
         .toolbar-row { display: flex; flex-wrap: wrap; gap: 3px; padding: 6px; background: rgba(0,0,0,0.4); border-radius: 10px; border: 1px solid rgba(255,255,255,0.06); margin-bottom: 4px; }
         .toolbar-row button { background: rgba(255,255,255,0.06); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.1); cursor: pointer; padding: 6px 8px; border-radius: 6px; font-size: 13px; line-height: 1; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); display: flex; align-items: center; justify-content: center; min-width: 30px; position: relative; overflow: hidden; }
         .toolbar-row button:hover { background: rgba(139, 92, 246, 0.3); border-color: rgba(139, 92, 246, 0.6); transform: translateY(-1px); box-shadow: 0 4px 10px rgba(139, 92, 246, 0.2); }
@@ -422,10 +427,9 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
         @media (max-width: 768px) {
           .editor-sidebar { position: fixed; left: 0; top: 0; height: 100vh; transform: translateX(-100%); width: 300px; max-width: 85vw; z-index: 200; }
           .editor-sidebar.open { transform: translateX(0); box-shadow: 8px 0 40px rgba(0,0,0,0.7); }
-          .editor-canvas-container { padding: 0.75rem; align-items: flex-start; }
-          .dark-wrapper { padding: 0.75rem !important; margin: 0 auto; min-width: unset; width: 100%; max-width: 100%; transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+          .editor-canvas-container { padding: 0.75rem; align-items: flex-start; overflow-x: hidden; }
+          .dark-wrapper { padding: 0.75rem !important; margin: 0 auto; min-width: unset; transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1); transform-origin: top center; }
           .section-action-bar button { padding: 8px 12px !important; font-size: 1.2rem !important; }
-          .mobile-menu-btn { display: flex; align-items: center; justify-content: center; }
           .sidebar-toggle-btn { display: none !important; }
           .toolbar-row { gap: 2px; padding: 4px; }
           .toolbar-row button { min-width: 28px; padding: 5px 6px; font-size: 12px; }
@@ -438,14 +442,9 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
         @media (max-width: 480px) {
           .dark-wrapper { padding: 0.5rem !important; font-size: 14px !important; }
           .editor-canvas-container { padding: 0.5rem; }
-          .mobile-menu-btn { width: 48px; height: 48px; bottom: 16px; right: 16px; font-size: 20px; }
         }
       `}</style>
 
-      {/* Mobile Toggle Button */}
-      <button className="mobile-menu-btn" onClick={() => setShowSidebar(!showSidebar)}>
-        {showSidebar ? '✕' : '⚙️'}
-      </button>
 
       {/* Mobile Sidebar Backdrop Overlay */}
       {showSidebar && (

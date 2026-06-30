@@ -7,21 +7,24 @@
 /* ===== DESIGN TOKENS (DARK THEME) ===== */
 :root {
   --bg-color: #030107;
-  --bg-gradient: radial-gradient(circle at 80% 20%, rgba(217, 70, 239, 0.15), rgba(0, 255, 255, 0.08), #030107 70%);
-  --surface: rgba(8, 4, 18, 0.7);
-  --surface-hover: rgba(18, 8, 38, 0.85);
-  --border: rgba(236, 72, 153, 0.22);
-  --border-focus: rgba(0, 255, 255, 0.75);
+  --bg-gradient: radial-gradient(circle at 80% 20%, rgb(217 70 239 / 15%), rgb(0 255 255 / 8%), #030107 70%);
+  --surface: rgb(8 4 18 / 70%);
+  --surface-hover: rgb(18 8 38 / 85%);
+  --border: rgb(236 72 153 / 22%);
+  --border-focus: rgb(0 255 255 / 75%);
   --accent: #ec4899;
+
   /* Hot Pink */
-  --accent-glow: rgba(236, 72, 153, 0.45);
+  --accent-glow: rgb(236 72 153 / 45%);
   --accent2: #d946ef;
+
   /* Neon Magenta */
-  --accent-cyan: #00ffff;
+  --accent-cyan: #0ff;
+
   /* Neon Cyan */
-  --accent-cyan-glow: rgba(0, 255, 255, 0.45);
+  --accent-cyan-glow: rgb(0 255 255 / 45%);
   --gold: #fcd34d;
-  --text-primary: #ffffff;
+  --text-primary: #fff;
   --text-secondary: #94a3b8;
   --success: #10b981;
   --danger: #ef4444;
@@ -30,14 +33,14 @@
   --radius-md: 16px;
   --radius-lg: 24px;
   --radius-full: 9999px;
-  --shadow-sm: 0 4px 6px -1px rgba(236, 72, 153, 0.05), 0 2px 4px -1px rgba(236, 72, 153, 0.03);
-  --shadow-lg: 0 20px 50px -10px rgba(0, 0, 0, 0.85), 0 0 30px rgba(0, 255, 255, 0.08);
+  --shadow-sm: 0 4px 6px -1px rgb(236 72 153 / 5%), 0 2px 4px -1px rgb(236 72 153 / 3%);
+  --shadow-lg: 0 20px 50px -10px rgb(0 0 0 / 85%), 0 0 30px rgb(0 255 255 / 8%);
   --shadow-glow: 0 0 25px var(--accent-glow);
   --blur: blur(24px);
   --font-ui: 'Inter', sans-serif;
   --font-heading: 'Playfair Display', serif;
   --font-mono: 'JetBrains Mono', monospace;
-  --font-report: 'Times New Roman', Times, serif;
+  --font-report: 'Times New Roman', times, serif;
   --transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -46,12 +49,12 @@
 [data-theme="light"] {
   --bg-color: #fff0f6;
   --bg-gradient: radial-gradient(ellipse at top right, #ffe4e6, #fff0f6);
-  --surface: rgba(255, 255, 255, 0.7);
-  --surface-hover: rgba(255, 255, 255, 0.9);
-  --border: rgba(236, 72, 153, 0.3);
-  --border-focus: rgba(236, 72, 153, 0.8);
+  --surface: rgb(255 255 255 / 70%);
+  --surface-hover: rgb(255 255 255 / 90%);
+  --border: rgb(236 72 153 / 30%);
+  --border-focus: rgb(236 72 153 / 80%);
   --accent: #db2777;
-  --accent-glow: rgba(219, 39, 119, 0.3);
+  --accent-glow: rgb(219 39 119 / 30%);
   --accent2: #c026d3;
   --text-primary: #4a044e;
   --text-secondary: #86198f;
@@ -131,23 +134,24 @@ select:focus-visible {
   }
 
   /* ===== COMPONENTS ===== */
+
   /* Glassmorphism Card */
   .glass-card {
     background: var(--surface);
     backdrop-filter: var(--blur);
-    -webkit-backdrop-filter: var(--blur);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    border-top: 1px solid rgba(255, 255, 255, 0.15);
+    backdrop-filter: var(--blur);
+    border: 1px solid rgb(255 255 255 / 6%);
+    border-top: 1px solid rgb(255 255 255 / 15%);
     border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    box-shadow: var(--shadow-lg), inset 0 1px 0 rgb(255 255 255 / 5%);
     transition: var(--transition);
     position: relative;
     overflow: hidden;
   }
 
   .glass-card:hover {
-    border-color: rgba(236, 72, 153, 0.35);
-    box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.8), 0 0 30px rgba(236, 72, 153, 0.2);
+    border-color: rgb(236 72 153 / 35%);
+    box-shadow: 0 30px 60px -15px rgb(0 0 0 / 80%), 0 0 30px rgb(236 72 153 / 20%);
     transform: translateY(-4px);
   }
 
@@ -175,7 +179,7 @@ select:focus-visible {
     content: '';
     position: absolute;
     inset: 0;
-    background: rgba(255, 255, 255, 0.1);
+    background: rgb(255 255 255 / 10%);
     opacity: 0;
     transition: opacity 0.2s;
   }
@@ -243,27 +247,28 @@ select:focus-visible {
 
   .form-control {
     width: 100%;
-    background: rgba(5, 2, 10, 0.6);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgb(5 2 10 / 60%);
+    border: 1px solid rgb(255 255 255 / 8%);
     border-radius: var(--radius-md);
     padding: 1rem 1.25rem;
+
     /* Ultra Max 44px minimum touch target */
     color: var(--text-primary);
     font-family: var(--font-ui);
     font-size: 0.95rem;
     transition: var(--transition);
-    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / 50%);
   }
 
   [data-theme="light"] .form-control {
-    background: rgba(255, 255, 255, 0.5);
+    background: rgb(255 255 255 / 50%);
   }
 
   .form-control:focus {
     outline: none;
     border-color: var(--accent);
-    background: rgba(5, 2, 10, 0.95);
-    box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.15), inset 0 2px 4px rgba(0, 0, 0, 0.5);
+    background: rgb(5 2 10 / 95%);
+    box-shadow: 0 0 0 3px rgb(236 72 153 / 15%), inset 0 2px 4px rgb(0 0 0 / 50%);
   }
 
   .form-control::placeholder {
@@ -280,8 +285,8 @@ select:focus-visible {
   }
 
   select.form-control option {
-    background: #ffffff;
-    color: #000000;
+    background: #fff;
+    color: #000;
   }
 
   /* Layouts */
@@ -334,9 +339,9 @@ select:focus-visible {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    border-top: 1px solid rgba(236, 72, 153, 0.5);
-    background: radial-gradient(circle at 10% 50%, rgba(236, 72, 153, 0.1), transparent 60%), var(--surface);
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    border-top: 1px solid rgb(236 72 153 / 50%);
+    background: radial-gradient(circle at 10% 50%, rgb(236 72 153 / 10%), transparent 60%), var(--surface);
+    box-shadow: 0 10px 40px rgb(0 0 0 / 50%), inset 0 1px 0 rgb(255 255 255 / 10%);
   }
 
   .hero-content {
@@ -368,16 +373,16 @@ select:focus-visible {
     position: relative;
     overflow: hidden;
     transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    background: rgba(15, 10, 25, 0.6);
+    background: rgb(15 10 25 / 60%);
     backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    border: 1px solid rgb(255 255 255 / 5%);
     border-radius: var(--radius-lg);
   }
 
   .stat-card:hover {
     transform: translateY(-5px) scale(1.02);
-    background: rgba(20, 15, 30, 0.8);
-    box-shadow: 0 15px 30px rgba(0, 0, 0, 0.6);
+    background: rgb(20 15 30 / 80%);
+    box-shadow: 0 15px 30px rgb(0 0 0 / 60%);
   }
 
   .stat-card::before {
@@ -411,15 +416,15 @@ select:focus-visible {
     width: 40px;
     height: 40px;
     border-radius: 10px;
-    background: rgba(255, 255, 255, 0.05);
+    background: rgb(255 255 255 / 5%);
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 1.5rem;
     margin-bottom: 1rem;
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    border: 1px solid rgb(255 255 255 / 5%);
     color: var(--stat-color, var(--accent));
-    box-shadow: inset 0 2px 5px rgba(255, 255, 255, 0.1);
+    box-shadow: inset 0 2px 5px rgb(255 255 255 / 10%);
   }
 
   .report-grid {
@@ -453,12 +458,12 @@ select:focus-visible {
   }
 
   .badge-success {
-    background: rgba(16, 185, 129, 0.15);
+    background: rgb(16 185 129 / 15%);
     color: var(--success);
   }
 
   .badge-warning {
-    background: rgba(245, 158, 11, 0.15);
+    background: rgb(245 158 11 / 15%);
     color: var(--warning);
   }
 
@@ -470,16 +475,17 @@ select:focus-visible {
     margin-bottom: 4rem;
     max-width: 800px;
     width: 100%;
+
     /* Force stretch to prevent overlapping/collapsing */
     margin-inline: auto;
     position: relative;
     padding: 1.25rem 2rem;
-    background: rgba(15, 5, 25, 0.45);
+    background: rgb(15 5 25 / 45%);
     backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(236, 72, 153, 0.2);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgb(236 72 153 / 20%);
     border-radius: 20px;
-    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4), inset 0 0 15px rgba(236, 72, 153, 0.05);
+    box-shadow: 0 8px 32px 0 rgb(0 0 0 / 40%), inset 0 0 15px rgb(236 72 153 / 5%);
   }
 
   .step {
@@ -498,7 +504,7 @@ select:focus-visible {
     height: 44px;
     border-radius: 50%;
     background: #09030c;
-    border: 2px solid rgba(236, 72, 153, 0.35);
+    border: 2px solid rgb(236 72 153 / 35%);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -507,29 +513,29 @@ select:focus-visible {
     color: var(--text-secondary);
     transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
     flex-shrink: 0;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.6);
+    box-shadow: 0 4px 15px rgb(0 0 0 / 60%);
   }
 
   .step.active .step-dot {
     background: var(--accent);
-    border-color: #ffffff;
+    border-color: #fff;
     color: white;
-    box-shadow: 0 0 25px var(--accent-glow), inset 0 0 8px rgba(255, 255, 255, 0.6);
+    box-shadow: 0 0 25px var(--accent-glow), inset 0 0 8px rgb(255 255 255 / 60%);
     transform: scale(1.15);
     animation: pulse-glow-ring 2.5s infinite ease-in-out;
   }
 
   @keyframes pulse-glow-ring {
     0% {
-      box-shadow: 0 0 15px var(--accent-glow), inset 0 0 8px rgba(255, 255, 255, 0.6);
+      box-shadow: 0 0 15px var(--accent-glow), inset 0 0 8px rgb(255 255 255 / 60%);
     }
 
     50% {
-      box-shadow: 0 0 30px rgba(236, 72, 153, 0.95), inset 0 0 12px rgba(255, 255, 255, 0.8);
+      box-shadow: 0 0 30px rgb(236 72 153 / 95%), inset 0 0 12px rgb(255 255 255 / 80%);
     }
 
     100% {
-      box-shadow: 0 0 15px var(--accent-glow), inset 0 0 8px rgba(255, 255, 255, 0.6);
+      box-shadow: 0 0 15px var(--accent-glow), inset 0 0 8px rgb(255 255 255 / 60%);
     }
   }
 
@@ -537,13 +543,13 @@ select:focus-visible {
     background: var(--success);
     border-color: var(--success);
     color: white;
-    box-shadow: 0 0 15px rgba(16, 185, 129, 0.4);
+    box-shadow: 0 0 15px rgb(16 185 129 / 40%);
   }
 
   .step-label {
     font-size: 0.8rem;
     font-weight: 600;
-    color: rgba(255, 255, 255, 0.5);
+    color: rgb(255 255 255 / 50%);
     letter-spacing: 1.5px;
     text-transform: uppercase;
     font-family: var(--font-mono);
@@ -551,8 +557,8 @@ select:focus-visible {
   }
 
   .step.active .step-label {
-    color: #ffffff;
-    text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+    color: #fff;
+    text-shadow: 0 0 10px rgb(255 255 255 / 50%);
   }
 
   .step.done .step-label {
@@ -567,7 +573,7 @@ select:focus-visible {
     left: 12%;
     right: 12%;
     height: 3px;
-    background: rgba(236, 72, 153, 0.12);
+    background: rgb(236 72 153 / 12%);
     z-index: 1;
     border-radius: 10px;
   }
@@ -581,7 +587,7 @@ select:focus-visible {
     box-shadow: 0 0 12px var(--accent-glow);
   }
 
-  @media (max-width: 768px) {
+  @media (width <= 768px) {
     .stepper {
       flex-direction: row;
       padding: 1rem 0.5rem;
@@ -613,7 +619,7 @@ select:focus-visible {
     text-align: center;
     cursor: pointer;
     transition: var(--transition);
-    background: rgba(0, 0, 0, 0.1);
+    background: rgb(0 0 0 / 10%);
     position: relative;
   }
 
@@ -694,7 +700,7 @@ select:focus-visible {
   .q-textarea:focus {
     border-color: var(--accent);
     outline: none;
-    background: rgba(0, 0, 0, 0.2);
+    background: rgb(0 0 0 / 20%);
   }
 
   /* Multi-Student Form */
@@ -704,7 +710,7 @@ select:focus-visible {
     gap: 1.5rem;
   }
 
-  @media (max-width: 600px) {
+  @media (width <= 600px) {
     .form-grid {
       grid-template-columns: 1fr;
     }
@@ -719,7 +725,7 @@ select:focus-visible {
   }
 
   .student-entry {
-    background: rgba(0, 0, 0, 0.2);
+    background: rgb(0 0 0 / 20%);
     padding: 1.5rem;
     border-radius: var(--radius-md);
     border: 1px solid var(--border);
@@ -728,7 +734,7 @@ select:focus-visible {
   }
 
   [data-theme="light"] .student-entry {
-    background: rgba(255, 255, 255, 0.5);
+    background: rgb(255 255 255 / 50%);
   }
 
   .remove-student {
@@ -840,7 +846,7 @@ select:focus-visible {
     background: #94a3b8;
   }
 
-  @media (max-width: 768px) {
+  @media (width <= 768px) {
     .preview-layout {
       flex-direction: column;
       height: auto;
@@ -887,8 +893,7 @@ select:focus-visible {
     background: #94a3b8;
     padding: 2rem;
     border-radius: var(--radius-lg);
-    overflow-x: auto;
-    overflow-y: auto;
+    overflow: auto;
     flex: 1;
     display: block;
     container-type: inline-size;
@@ -903,7 +908,7 @@ select:focus-visible {
     min-height: 297mm;
     background: white;
     color: black;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 30%);
     margin: 0 auto;
     font-family: var(--font-report);
     position: relative;
@@ -916,24 +921,26 @@ select:focus-visible {
   }
 
   /* Responsive scaling for screens smaller than A4 width (approx 800px) */
-  @media screen and (max-width: 850px) {
+  @media screen and (width <= 850px) {
     .a4-container {
       width: 210mm;
+
       /* Keep physical width to prevent text reflow */
       transform: scale(0.85);
       margin-bottom: -15%;
+
       /* Compensate for scaled height */
     }
   }
 
-  @media screen and (max-width: 650px) {
+  @media screen and (width <= 650px) {
     .a4-container {
       transform: scale(0.65);
       margin-bottom: -35%;
     }
   }
 
-  @media screen and (max-width: 450px) {
+  @media screen and (width <= 450px) {
     .a4-container {
       transform: scale(0.45);
       margin-bottom: -55%;
@@ -943,11 +950,11 @@ select:focus-visible {
   /* Base Report Typography */
   .report-content {
     font-family: "Times New Roman", Times, serif;
-    color: #000000 !important;
+    color: #000 !important;
   }
 
   .report-content * {
-    color: #000000 !important;
+    color: #000 !important;
   }
 
   .report-content h1,
@@ -958,12 +965,12 @@ select:focus-visible {
   .report-content h6,
   .report-content .q-heading {
     font-family: 'Times New Roman', serif !important;
-    color: #000000 !important;
+    color: #000 !important;
     margin-top: 2rem !important;
     margin-bottom: 1rem !important;
     line-height: 1.3 !important;
     text-decoration: none !important;
-    page-break-after: avoid;
+    break-after: avoid;
     break-after: avoid;
   }
 
@@ -1052,6 +1059,7 @@ select:focus-visible {
 
   .cover-border {
     border: 4px solid #000;
+
     /* Outer thick border */
     padding: 2px;
     height: 100%;
@@ -1060,6 +1068,7 @@ select:focus-visible {
 
   .cover-inner-border {
     border: 1px solid #000;
+
     /* Inner thin border */
     height: 100%;
     padding: 25mm 15mm;
@@ -1096,7 +1105,8 @@ select:focus-visible {
   .cover-title {
     font-size: 16pt;
     font-weight: bold;
-    color: #ff0000;
+    color: #f00;
+
     /* The target red text */
     margin-bottom: 15mm;
     text-transform: uppercase;
@@ -1136,6 +1146,7 @@ select:focus-visible {
     font-size: 12pt;
     font-weight: bold;
     color: #216bb5;
+
     /* Target blue text */
     text-transform: uppercase;
     text-align: left;
@@ -1177,6 +1188,7 @@ select:focus-visible {
   }
 
   /* --- PAGE LAYOUT (CONTINUOUS DOCUMENT) --- */
+
   /*
  * A4 Standard: 210mm width.
  * Height is continuous on screen to allow natural flow without forced blank gaps.
@@ -1197,7 +1209,7 @@ select:focus-visible {
     display: flex;
     justify-content: space-between;
     align-items: flex-end;
-    padding: 8mm 25.4mm 5px 25.4mm;
+    padding: 8mm 25.4mm 5px;
     font-size: 11pt;
     font-family: "Times New Roman", Times, serif;
     color: #000;
@@ -1207,26 +1219,28 @@ select:focus-visible {
   /* Content body */
   .report-body {
     flex: 1;
-    padding: 10mm 25.4mm 10mm 25.4mm;
+    padding: 10mm 25.4mm;
   }
 
   .report-content.is-editing {
     outline: none;
     caret-color: #ec4899;
+
     /* Smooth pink caret */
     transition: all 0.3s ease;
     border-radius: 4px;
   }
 
   .report-content.is-editing:hover {
-    background-color: rgba(0, 0, 0, 0.02);
+    background-color: rgb(0 0 0 / 2%);
+
     /* Very subtle hover to indicate editability */
-    box-shadow: inset 0 0 0 1px rgba(236, 72, 153, 0.2);
+    box-shadow: inset 0 0 0 1px rgb(236 72 153 / 20%);
   }
 
   .report-content.is-editing:focus {
-    background-color: rgba(0, 0, 0, 0.04);
-    box-shadow: inset 0 0 0 2px rgba(236, 72, 153, 0.5);
+    background-color: rgb(0 0 0 / 4%);
+    box-shadow: inset 0 0 0 2px rgb(236 72 153 / 50%);
   }
 
   .report-footer {
@@ -1234,12 +1248,13 @@ select:focus-visible {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    padding: 3px 25.4mm 4mm 25.4mm;
+    padding: 3px 25.4mm 4mm;
     font-size: 11pt;
     font-family: "Times New Roman", Times, serif;
     color: #000;
     border-top: 1.5px solid #8B0000;
     margin-top: auto;
+
     /* Pushes footer to bottom of page */
   }
 
@@ -1414,25 +1429,27 @@ select:focus-visible {
   }
 
   .new-unit-break {
-    page-break-before: always;
+    break-before: page;
     break-before: page;
     margin-top: 15mm;
   }
 
   .question-block {
     margin-bottom: 12mm;
-    page-break-inside: auto;
+    break-inside: auto;
+
     /* Allows long answers to break naturally across A4 pages */
   }
 
   /* Force every question to start on a new page (except the first one to prevent leading blank page) */
   .question-block:not(:first-child) {
-    page-break-before: always;
+    break-before: page;
     break-before: page;
   }
 
   .question-label {
-    page-break-after: avoid;
+    break-after: avoid;
+
     /* Prevents question title from being left at bottom of page alone */
     break-after: avoid;
   }
@@ -1628,11 +1645,11 @@ select:focus-visible {
     }
 
     .report-page {
-      page-break-after: always;
+      break-after: page;
     }
 
     @page {
-      size: A4 portrait;
+      size: a4 portrait;
       margin: 0;
     }
   }
@@ -1641,7 +1658,7 @@ select:focus-visible {
   .modal-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.7);
+    background: rgb(0 0 0 / 70%);
     backdrop-filter: blur(8px);
     display: flex;
     align-items: center;
@@ -1658,9 +1675,9 @@ select:focus-visible {
   }
 
   .modal {
-    background: rgba(10, 5, 20, 0.85);
+    background: rgb(10 5 20 / 85%);
     backdrop-filter: blur(20px);
-    border: 1px solid rgba(236, 72, 153, 0.3);
+    border: 1px solid rgb(236 72 153 / 30%);
     border-radius: var(--radius-lg);
     width: 100%;
     max-width: 600px;
@@ -1668,7 +1685,7 @@ select:focus-visible {
     overflow-y: auto;
     transform: scale(0.95) translateY(20px);
     transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8), 0 0 40px rgba(236, 72, 153, 0.15);
+    box-shadow: 0 25px 50px -12px rgb(0 0 0 / 80%), 0 0 40px rgb(236 72 153 / 15%);
     position: relative;
     overflow: hidden;
   }
@@ -1690,11 +1707,11 @@ select:focus-visible {
 
   .modal-header {
     padding: 1.5rem 2rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    border-bottom: 1px solid rgb(255 255 255 / 5%);
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: rgba(0, 0, 0, 0.2);
+    background: rgb(0 0 0 / 20%);
   }
 
   .modal-body {
@@ -1703,11 +1720,11 @@ select:focus-visible {
 
   .modal-footer {
     padding: 1.5rem 2rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    border-top: 1px solid rgb(255 255 255 / 5%);
     display: flex;
     justify-content: flex-end;
     gap: 1rem;
-    background: rgba(0, 0, 0, 0.2);
+    background: rgb(0 0 0 / 20%);
   }
 
   /* Premium Scanner Modal */
@@ -1721,12 +1738,11 @@ select:focus-visible {
   .scanner-modal-icon {
     font-size: 3.5rem;
     margin: 0 auto;
-    filter: drop-shadow(0 0 15px rgba(236, 72, 153, 0.5));
+    filter: drop-shadow(0 0 15px rgb(236 72 153 / 50%));
     animation: float 3s ease-in-out infinite;
   }
 
   @keyframes float {
-
     0%,
     100% {
       transform: translateY(0);
@@ -1742,7 +1758,7 @@ select:focus-visible {
     padding: 1.5rem;
     border-radius: 20px;
     display: inline-block;
-    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.1);
+    box-shadow: 0 15px 35px rgb(0 0 0 / 50%), 0 0 0 1px rgb(255 255 255 / 10%);
     margin: 0 auto;
     position: relative;
   }
@@ -1820,7 +1836,7 @@ select:focus-visible {
   .report-page h2,
   .report-page h3,
   .report-page h4 {
-    page-break-inside: avoid;
+    break-inside: avoid;
     break-inside: avoid;
   }
 
@@ -1829,6 +1845,15 @@ select:focus-visible {
     display: flex;
     gap: 0.75rem;
     align-items: center;
+  }
+
+  .mobile-editor-toggle {
+    display: none;
+  }
+  @media (max-width: 768px) {
+    .mobile-editor-toggle {
+      display: inline-flex !important;
+    }
   }
 
   .user-pill {
@@ -1876,13 +1901,14 @@ select:focus-visible {
     align-items: center;
     flex-wrap: wrap;
     gap: 1rem;
-    background: rgba(15, 5, 20, 0.85);
+    background: rgb(15 5 20 / 85%);
+
     /* Solid enough to obscure orbits */
     backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    border: 1px solid rgba(236, 72, 153, 0.3);
+    backdrop-filter: blur(24px);
+    border: 1px solid rgb(236 72 153 / 30%);
     border-radius: 16px;
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    box-shadow: 0 20px 40px rgb(0 0 0 / 60%), inset 0 1px 0 rgb(255 255 255 / 10%);
     flex-shrink: 0;
   }
 
@@ -1912,18 +1938,20 @@ select:focus-visible {
   .report-page-container {
     padding: 2rem;
     border-radius: var(--radius-lg);
-    overflow-x: auto;
-    overflow-y: auto;
+    overflow: auto;
+
     /* Enable vertical scroll */
     -webkit-overflow-scrolling: touch;
     flex: 1;
+
     /* Take remaining space */
     min-height: 0;
+
     /* Allow container to flex shrink */
   }
 
   /* ── Tablet (≤768px) ── */
-  @media screen and (max-width: 768px) {
+  @media screen and (width <= 768px) {
     .container {
       padding: 1rem;
     }
@@ -1948,20 +1976,22 @@ select:focus-visible {
 
     /* Topbar */
     .topbar {
-      flex-direction: column;
+      flex-direction: row;
+      justify-content: space-between;
       padding: 0.75rem 1rem;
-      gap: 0.75rem;
+      gap: 0.5rem;
       align-items: center;
     }
 
     .brand {
-      justify-content: center;
+      justify-content: flex-start;
+      font-size: 0.9rem;
     }
 
     .topbar-actions {
-      flex-wrap: wrap;
-      justify-content: center;
-      width: 100%;
+      flex-wrap: nowrap;
+      justify-content: flex-end;
+      width: auto;
       gap: 0.5rem;
     }
 
@@ -2046,6 +2076,7 @@ select:focus-visible {
 
     .preview-email-group {
       flex-direction: row;
+
       /* keep input + button side by side */
     }
 
@@ -2069,8 +2100,7 @@ select:focus-visible {
 
     body:not(.exporting-pdf) .preview-layout-wrapper {
       flex-direction: column;
-      overflow-y: auto;
-      overflow-x: hidden;
+      overflow: hidden auto;
     }
 
     body:not(.exporting-pdf) .preview-main-area {
@@ -2087,7 +2117,7 @@ select:focus-visible {
   }
 
   /* ── Phone (≤480px) ── */
-  @media screen and (max-width: 480px) {
+  @media screen and (width <= 480px) {
     .user-email {
       display: none;
     }
@@ -2129,24 +2159,24 @@ select:focus-visible {
   .loader-ring-outer {
     border-top-color: var(--accent);
     border-bottom-color: var(--accent2);
-    box-shadow: 0 0 20px rgba(236, 72, 153, 0.45);
+    box-shadow: 0 0 20px rgb(236 72 153 / 45%);
   }
 
   .loader-ring-inner {
     inset: 10px;
-    border-left-color: #00ffff;
-    border-right-color: #00ffff;
+    border-left-color: #0ff;
+    border-right-color: #0ff;
     animation: spin-counter-clockwise 1.6s linear infinite;
-    box-shadow: 0 0 15px rgba(0, 255, 255, 0.3);
+    box-shadow: 0 0 15px rgb(0 255 255 / 30%);
   }
 
   .loader-core {
     position: absolute;
     inset: 26px;
-    background: radial-gradient(circle, #ffffff 0%, rgba(236, 72, 153, 0.3) 70%, transparent 100%);
+    background: radial-gradient(circle, #fff 0%, rgb(236 72 153 / 30%) 70%, transparent 100%);
     border-radius: 50%;
     animation: pulse-core 1.6s ease-in-out infinite;
-    box-shadow: 0 0 20px #ffffff;
+    box-shadow: 0 0 20px #fff;
   }
 
   @keyframes spin-clockwise {
@@ -2162,7 +2192,6 @@ select:focus-visible {
   }
 
   @keyframes pulse-core {
-
     0%,
     100% {
       transform: scale(0.85);
@@ -2182,8 +2211,8 @@ select:focus-visible {
     position: relative;
     width: 100%;
     background: #040207 !important;
-    border: 1px solid rgba(236, 72, 153, 0.25) !important;
-    box-shadow: 0 0 25px rgba(236, 72, 153, 0.08), inset 0 0 20px rgba(0, 0, 0, 0.95) !important;
+    border: 1px solid rgb(236 72 153 / 25%) !important;
+    box-shadow: 0 0 25px rgb(236 72 153 / 8%), inset 0 0 20px rgb(0 0 0 / 95%) !important;
     border-radius: 16px !important;
     overflow: hidden;
   }
@@ -2193,11 +2222,8 @@ select:focus-visible {
     content: " ";
     display: block;
     position: absolute;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    right: 0;
-    background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.3) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.05), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.05));
+    inset: 0;
+    background: linear-gradient(rgb(18 16 16 / 0%) 50%, rgb(0 0 0 / 30%) 50%), linear-gradient(90deg, rgb(255 0 0 / 5%), rgb(0 255 0 / 2%), rgb(0 0 255 / 5%));
     z-index: 5;
     background-size: 100% 3px, 3px 100%;
     pointer-events: none;
@@ -2208,7 +2234,7 @@ select:focus-visible {
     position: absolute;
     width: 100%;
     height: 5px;
-    background: linear-gradient(to bottom, transparent, rgba(236, 72, 153, 0.15) 50%, transparent);
+    background: linear-gradient(to bottom, transparent, rgb(236 72 153 / 15%) 50%, transparent);
     animation: scanline 8s linear infinite;
     z-index: 6;
     pointer-events: none;
@@ -2230,7 +2256,7 @@ select:focus-visible {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin: 2rem auto 3rem auto;
+    margin: 2rem auto 3rem;
     max-width: 700px;
     position: relative;
     padding: 0 20px;
@@ -2317,9 +2343,9 @@ select:focus-visible {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: rgba(0, 0, 0, 0.4);
+    background: rgb(0 0 0 / 40%);
     backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    border: 1px solid rgb(255 255 255 / 5%);
     border-left: 4px solid var(--border);
     border-radius: var(--radius-sm);
     padding: 1rem 1.5rem;
@@ -2328,13 +2354,13 @@ select:focus-visible {
 
   .gen-queue-card.active {
     border-left-color: var(--accent);
-    background: rgba(236, 72, 153, 0.05);
-    box-shadow: 0 0 20px rgba(236, 72, 153, 0.1);
+    background: rgb(236 72 153 / 5%);
+    box-shadow: 0 0 20px rgb(236 72 153 / 10%);
   }
 
   .gen-queue-card.completed {
     border-left-color: var(--success);
-    background: rgba(16, 185, 129, 0.05);
+    background: rgb(16 185 129 / 5%);
   }
 
   .gen-queue-card h4 {
@@ -2356,17 +2382,17 @@ select:focus-visible {
 
   /* Premium AI Module Cards */
   .premium-module-card {
-    background: rgba(20, 20, 25, 0.6);
+    background: rgb(20 20 25 / 60%);
     backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgb(255 255 255 / 8%);
     border-radius: 16px;
     padding: 2rem;
     cursor: pointer;
     transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
     position: relative;
     overflow: hidden;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 4px 20px rgb(0 0 0 / 30%);
     display: flex;
     flex-direction: column;
     height: 100%;
@@ -2379,7 +2405,7 @@ select:focus-visible {
     left: 0;
     width: 100%;
     height: 100%;
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 100%);
+    background: linear-gradient(135deg, rgb(255 255 255 / 5%) 0%, rgb(255 255 255 / 0%) 100%);
     z-index: 1;
     pointer-events: none;
   }
@@ -2390,9 +2416,10 @@ select:focus-visible {
     inset: 0;
     border-radius: 16px;
     padding: 1px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0));
-    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
+    background: linear-gradient(180deg, rgb(255 255 255 / 15%), rgb(255 255 255 / 0%));
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: xor;
     mask-composite: exclude;
     pointer-events: none;
     opacity: 0.5;
@@ -2401,12 +2428,12 @@ select:focus-visible {
 
   .premium-module-card:hover {
     transform: translateY(-8px) scale(1.02);
-    background: rgba(30, 30, 35, 0.8);
+    background: rgb(30 30 35 / 80%);
   }
 
   .premium-module-card:hover::after {
     opacity: 1;
-    background: linear-gradient(180deg, var(--card-glow-color, rgba(255, 255, 255, 0.5)), rgba(255, 255, 255, 0));
+    background: linear-gradient(180deg, var(--card-glow-color, rgb(255 255 255 / 50%)), rgb(255 255 255 / 0%));
   }
 
   .premium-module-card .icon-wrapper {
@@ -2418,9 +2445,9 @@ select:focus-visible {
     justify-content: center;
     font-size: 1.8rem;
     margin-bottom: 1.5rem;
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02));
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2), inset 0 2px 4px rgba(255, 255, 255, 0.1);
+    background: linear-gradient(135deg, rgb(255 255 255 / 10%), rgb(255 255 255 / 2%));
+    border: 1px solid rgb(255 255 255 / 10%);
+    box-shadow: 0 8px 16px rgb(0 0 0 / 20%), inset 0 2px 4px rgb(255 255 255 / 10%);
     position: relative;
     z-index: 2;
     transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
@@ -2436,7 +2463,7 @@ select:focus-visible {
     right: -50px;
     width: 150px;
     height: 150px;
-    background: radial-gradient(circle, var(--card-glow-color, rgba(255, 255, 255, 0.1)) 0%, rgba(0, 0, 0, 0) 70%);
+    background: radial-gradient(circle, var(--card-glow-color, rgb(255 255 255 / 10%)) 0%, rgb(0 0 0 / 0%) 70%);
     border-radius: 50%;
     opacity: 0.5;
     transition: opacity 0.4s ease, transform 0.4s ease;
@@ -2452,7 +2479,7 @@ select:focus-visible {
     font-size: 1.25rem;
     font-weight: 600;
     margin-bottom: 0.75rem;
-    color: #ffffff;
+    color: #fff;
     z-index: 2;
     position: relative;
     letter-spacing: -0.02em;
@@ -2482,21 +2509,21 @@ select:focus-visible {
     width: 100%;
     padding: 0.8rem 1rem;
     border-radius: 12px;
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgb(255 255 255 / 3%);
+    border: 1px solid rgb(255 255 255 / 8%);
     color: #fff;
     font-size: 0.95rem;
     font-weight: 600;
-    font-family: 'Inter', sans-serif;
+    font-family: Inter, sans-serif;
     transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 4px 15px rgb(0 0 0 / 20%);
   }
 
   .premium-module-card:hover .premium-module-btn {
     background: var(--card-glow-color);
-    border-color: rgba(255, 255, 255, 0.4);
+    border-color: rgb(255 255 255 / 40%);
     transform: translateY(-4px);
-    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4), 0 0 20px var(--card-glow-color);
+    box-shadow: 0 8px 25px rgb(0 0 0 / 40%), 0 0 20px var(--card-glow-color);
     color: #fff;
   }
 
@@ -2505,14 +2532,14 @@ select:focus-visible {
    ========================================================= */
 
   .liquid-glass-card {
-    background: rgba(10, 5, 20, 0.4);
+    background: rgb(10 5 20 / 40%);
     backdrop-filter: blur(28px) saturate(180%);
-    -webkit-backdrop-filter: blur(28px) saturate(180%);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-top: 1px solid rgba(255, 255, 255, 0.2);
-    border-left: 1px solid rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(28px) saturate(180%);
+    border: 1px solid rgb(255 255 255 / 8%);
+    border-top: 1px solid rgb(255 255 255 / 20%);
+    border-left: 1px solid rgb(255 255 255 / 15%);
     border-radius: var(--radius-lg);
-    box-shadow: 0 30px 60px -12px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    box-shadow: 0 30px 60px -12px rgb(0 0 0 / 80%), inset 0 1px 0 rgb(255 255 255 / 10%);
     transition: all 0.5s cubic-bezier(0.25, 1, 0.5, 1);
     position: relative;
     overflow: hidden;
@@ -2522,8 +2549,8 @@ select:focus-visible {
 
   .liquid-glass-card:hover {
     transform: translateY(-5px) scale(1.01);
-    box-shadow: 0 40px 80px -15px rgba(0, 0, 0, 0.9), 0 0 40px rgba(236, 72, 153, 0.15);
-    background: rgba(15, 8, 25, 0.55);
+    box-shadow: 0 40px 80px -15px rgb(0 0 0 / 90%), 0 0 40px rgb(236 72 153 / 15%);
+    background: rgb(15 8 25 / 55%);
   }
 
   /* Enhanced Staggered Animation for elements */
@@ -2545,15 +2572,15 @@ select:focus-visible {
     width: 50px;
     height: 50px;
     border-radius: 50%;
-    background: rgba(10, 5, 20, 0.8);
-    border: 2px solid rgba(255, 255, 255, 0.1);
+    background: rgb(10 5 20 / 80%);
+    border: 2px solid rgb(255 255 255 / 10%);
     display: flex;
     align-items: center;
     justify-content: center;
     font-weight: 800;
     color: var(--text-secondary);
     transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
-    box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.8);
+    box-shadow: inset 0 0 10px rgb(0 0 0 / 80%);
     position: relative;
     z-index: 2;
   }
@@ -2561,9 +2588,9 @@ select:focus-visible {
   .liquid-node.active {
     background: linear-gradient(135deg, var(--accent), var(--accent-cyan));
     color: white;
-    border-color: rgba(255, 255, 255, 0.8);
+    border-color: rgb(255 255 255 / 80%);
     transform: scale(1.2);
-    box-shadow: 0 0 30px var(--accent-glow), inset 0 0 15px rgba(255, 255, 255, 0.5);
+    box-shadow: 0 0 30px var(--accent-glow), inset 0 0 15px rgb(255 255 255 / 50%);
     animation: pulse-liquid 2s infinite ease-in-out;
   }
 
@@ -2571,20 +2598,20 @@ select:focus-visible {
     background: var(--success);
     color: white;
     border-color: var(--success);
-    box-shadow: 0 0 20px rgba(16, 185, 129, 0.5);
+    box-shadow: 0 0 20px rgb(16 185 129 / 50%);
   }
 
   @keyframes pulse-liquid {
     0% {
-      box-shadow: 0 0 20px var(--accent-glow), inset 0 0 10px rgba(255, 255, 255, 0.4);
+      box-shadow: 0 0 20px var(--accent-glow), inset 0 0 10px rgb(255 255 255 / 40%);
     }
 
     50% {
-      box-shadow: 0 0 40px rgba(0, 255, 255, 0.4), inset 0 0 20px rgba(255, 255, 255, 0.8);
+      box-shadow: 0 0 40px rgb(0 255 255 / 40%), inset 0 0 20px rgb(255 255 255 / 80%);
     }
 
     100% {
-      box-shadow: 0 0 20px var(--accent-glow), inset 0 0 10px rgba(255, 255, 255, 0.4);
+      box-shadow: 0 0 20px var(--accent-glow), inset 0 0 10px rgb(255 255 255 / 40%);
     }
   }
 
@@ -2604,18 +2631,18 @@ select:focus-visible {
 
   /* ── CRYSTAL DESIGN TOKENS ── */
   :root {
-    --crystal-bg: rgba(8, 4, 18, 0.35);
-    --crystal-bg-hover: rgba(15, 8, 30, 0.55);
-    --crystal-border: rgba(255, 255, 255, 0.08);
-    --crystal-border-top: rgba(255, 255, 255, 0.18);
-    --crystal-border-left: rgba(255, 255, 255, 0.12);
+    --crystal-bg: rgb(8 4 18 / 35%);
+    --crystal-bg-hover: rgb(15 8 30 / 55%);
+    --crystal-border: rgb(255 255 255 / 8%);
+    --crystal-border-top: rgb(255 255 255 / 18%);
+    --crystal-border-left: rgb(255 255 255 / 12%);
     --crystal-blur: blur(28px) saturate(180%);
-    --crystal-shadow: 0 30px 60px -12px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-    --crystal-shadow-hover: 0 40px 80px -15px rgba(0, 0, 0, 0.85), 0 0 60px rgba(168, 85, 247, 0.12);
+    --crystal-shadow: 0 30px 60px -12px rgb(0 0 0 / 70%), inset 0 1px 0 rgb(255 255 255 / 8%);
+    --crystal-shadow-hover: 0 40px 80px -15px rgb(0 0 0 / 85%), 0 0 60px rgb(168 85 247 / 12%);
     --aurora-1: #a855f7;
     --aurora-2: #ec4899;
     --aurora-3: #06b6d4;
-    --aurora-4: #00ffff;
+    --aurora-4: #0ff;
     --crystal-transition: all 0.5s cubic-bezier(0.25, 1, 0.5, 1);
   }
 
@@ -2626,9 +2653,9 @@ select:focus-visible {
     z-index: 1;
     pointer-events: none;
     background:
-      radial-gradient(ellipse 80% 60% at 20% 30%, rgba(168, 85, 247, 0.12), transparent),
-      radial-gradient(ellipse 60% 50% at 75% 60%, rgba(236, 72, 153, 0.08), transparent),
-      radial-gradient(ellipse 70% 40% at 50% 80%, rgba(6, 182, 212, 0.06), transparent);
+      radial-gradient(ellipse 80% 60% at 20% 30%, rgb(168 85 247 / 12%), transparent),
+      radial-gradient(ellipse 60% 50% at 75% 60%, rgb(236 72 153 / 8%), transparent),
+      radial-gradient(ellipse 70% 40% at 50% 80%, rgb(6 182 212 / 6%), transparent);
     animation: aurora-breathe 8s ease-in-out infinite alternate;
     will-change: opacity;
   }
@@ -2648,7 +2675,7 @@ select:focus-visible {
     position: relative;
     background: var(--crystal-bg);
     backdrop-filter: var(--crystal-blur);
-    -webkit-backdrop-filter: var(--crystal-blur);
+    backdrop-filter: var(--crystal-blur);
     border: 1px solid var(--crystal-border);
     border-top: 1px solid var(--crystal-border-top);
     border-left: 1px solid var(--crystal-border-left);
@@ -2666,7 +2693,7 @@ select:focus-visible {
     left: 0;
     right: 0;
     height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.25), rgba(168, 85, 247, 0.3), rgba(255, 255, 255, 0.25), transparent);
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 25%), rgb(168 85 247 / 30%), rgb(255 255 255 / 25%), transparent);
     opacity: 0.6;
     transition: opacity 0.5s;
   }
@@ -2676,7 +2703,7 @@ select:focus-visible {
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.03), transparent 50%, rgba(168, 85, 247, 0.02));
+    background: linear-gradient(135deg, rgb(255 255 255 / 3%), transparent 50%, rgb(168 85 247 / 2%));
     pointer-events: none;
     z-index: 0;
   }
@@ -2685,7 +2712,7 @@ select:focus-visible {
     background: var(--crystal-bg-hover);
     box-shadow: var(--crystal-shadow-hover);
     transform: translateY(-6px) scale(1.01);
-    border-color: rgba(168, 85, 247, 0.2);
+    border-color: rgb(168 85 247 / 20%);
   }
 
   .crystal-card:hover::before {
@@ -2705,7 +2732,7 @@ select:focus-visible {
     left: -100%;
     width: 50%;
     height: 100%;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 6%), transparent);
     transition: none;
     z-index: 2;
     pointer-events: none;
@@ -2732,20 +2759,20 @@ select:focus-visible {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: rgba(3, 1, 6, 0.3);
+    background: rgb(3 1 6 / 30%);
     backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
     border-bottom: 1px solid transparent;
     transition: all 0.45s cubic-bezier(0.25, 1, 0.5, 1);
   }
 
   .landing-header.scrolled {
     padding: 0.65rem 3rem;
-    background: rgba(3, 1, 6, 0.75);
+    background: rgb(3 1 6 / 75%);
     backdrop-filter: blur(20px) saturate(180%);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), 0 0 40px rgba(168, 85, 247, 0.05);
+    backdrop-filter: blur(20px) saturate(180%);
+    border-bottom: 1px solid rgb(255 255 255 / 6%);
+    box-shadow: 0 8px 32px rgb(0 0 0 / 40%), 0 0 40px rgb(168 85 247 / 5%);
   }
 
   /* ── NAV LINKS (Replace inline JS hover) ── */
@@ -2783,8 +2810,8 @@ select:focus-visible {
 
   /* ── HEADER CTA BUTTON ── */
   .landing-header-cta {
-    background: linear-gradient(135deg, rgba(168, 85, 247, 0.2), rgba(236, 72, 153, 0.15));
-    border: 1px solid rgba(168, 85, 247, 0.3);
+    background: linear-gradient(135deg, rgb(168 85 247 / 20%), rgb(236 72 153 / 15%));
+    border: 1px solid rgb(168 85 247 / 30%);
     color: #e0d0ff;
     font-size: 0.82rem;
     font-weight: 600;
@@ -2795,14 +2822,14 @@ select:focus-visible {
     transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
     backdrop-filter: blur(12px);
     letter-spacing: 0.3px;
-    box-shadow: 0 2px 12px rgba(168, 85, 247, 0.15);
+    box-shadow: 0 2px 12px rgb(168 85 247 / 15%);
   }
 
   .landing-header-cta:hover,
   .landing-header-cta:focus-visible {
-    background: linear-gradient(135deg, rgba(168, 85, 247, 0.4), rgba(236, 72, 153, 0.3));
-    border-color: rgba(168, 85, 247, 0.55);
-    box-shadow: 0 4px 20px rgba(168, 85, 247, 0.25);
+    background: linear-gradient(135deg, rgb(168 85 247 / 40%), rgb(236 72 153 / 30%));
+    border-color: rgb(168 85 247 / 55%);
+    box-shadow: 0 4px 20px rgb(168 85 247 / 25%);
     transform: translateY(-1px);
   }
 
@@ -2821,7 +2848,6 @@ select:focus-visible {
 
   .hamburger-line {
     display: block;
-    width: 100%;
     height: 2px;
     background: #e0d0ff;
     border-radius: 2px;
@@ -2863,9 +2889,9 @@ select:focus-visible {
     position: fixed;
     inset: 0;
     z-index: 99998;
-    background: rgba(3, 1, 6, 0.92);
+    background: rgb(3 1 6 / 92%);
     backdrop-filter: blur(30px) saturate(150%);
-    -webkit-backdrop-filter: blur(30px) saturate(150%);
+    backdrop-filter: blur(30px) saturate(150%);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -2902,7 +2928,7 @@ select:focus-visible {
     position: relative;
     overflow: hidden;
     mask-image: linear-gradient(90deg, transparent 0%, black 10%, black 90%, transparent 100%);
-    -webkit-mask-image: linear-gradient(90deg, transparent 0%, black 10%, black 90%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, black 10%, black 90%, transparent 100%);
   }
 
   .marquee-track {
@@ -2993,7 +3019,6 @@ select:focus-visible {
   }
 
   @keyframes glow-breathe {
-
     0%,
     100% {
       opacity: 0.4;
@@ -3007,10 +3032,9 @@ select:focus-visible {
   }
 
   @keyframes float-gentle {
-
     0%,
     100% {
-      transform: translateY(0px);
+      transform: translateY(0);
     }
 
     50% {
@@ -3020,23 +3044,23 @@ select:focus-visible {
 
   @keyframes border-refraction {
     0% {
-      border-color: rgba(168, 85, 247, 0.15);
+      border-color: rgb(168 85 247 / 15%);
     }
 
     25% {
-      border-color: rgba(236, 72, 153, 0.2);
+      border-color: rgb(236 72 153 / 20%);
     }
 
     50% {
-      border-color: rgba(6, 182, 212, 0.18);
+      border-color: rgb(6 182 212 / 18%);
     }
 
     75% {
-      border-color: rgba(0, 255, 255, 0.15);
+      border-color: rgb(0 255 255 / 15%);
     }
 
     100% {
-      border-color: rgba(168, 85, 247, 0.15);
+      border-color: rgb(168 85 247 / 15%);
     }
   }
 
@@ -3051,7 +3075,6 @@ select:focus-visible {
   }
 
   @keyframes sparkle-float {
-
     0%,
     100% {
       transform: translateY(0) scale(1);
@@ -3075,7 +3098,7 @@ select:focus-visible {
   }
 
   /* ── RESPONSIVE LANDING PAGE BREAKPOINTS ── */
-  @media (max-width: 1024px) {
+  @media (width <= 1024px) {
     .landing-header {
       padding: 0.9rem 2rem;
     }
@@ -3085,7 +3108,7 @@ select:focus-visible {
     }
   }
 
-  @media (max-width: 768px) {
+  @media (width <= 768px) {
     .landing-header {
       padding: 0.8rem 1.5rem;
     }
@@ -3148,11 +3171,11 @@ select:focus-visible {
   .wizard-card {
     padding: 2.5rem;
     margin-top: 2rem;
-    background: rgba(15, 23, 42, 0.6);
+    background: rgb(15 23 42 / 60%);
     backdrop-filter: blur(16px);
     border-radius: 24px;
-    border: 1px solid rgba(255, 255, 255, 0.05);
-    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+    border: 1px solid rgb(255 255 255 / 5%);
+    box-shadow: 0 25px 50px -12px rgb(0 0 0 / 50%);
   }
 
   .wizard-stepper {
@@ -3168,7 +3191,7 @@ select:focus-visible {
     min-width: 150px;
   }
 
-  @media (max-width: 480px) {
+  @media (width <= 480px) {
     .landing-header {
       padding: 0.7rem 1rem;
     }
@@ -3180,7 +3203,7 @@ select:focus-visible {
 
   /* ── MAGNETIC BUTTON CSS HOVER STATES ── */
   .magnetic-btn-primary:hover {
-    box-shadow: 0 0 50px rgba(168, 85, 247, 0.5), 0 8px 32px rgba(168, 85, 247, 0.3) !important;
+    box-shadow: 0 0 50px rgb(168 85 247 / 50%), 0 8px 32px rgb(168 85 247 / 30%) !important;
   }
 
   .magnetic-btn-primary:active {
@@ -3188,10 +3211,10 @@ select:focus-visible {
   }
 
   .magnetic-btn-secondary:hover {
-    background: rgba(168, 85, 247, 0.08) !important;
-    border-color: rgba(168, 85, 247, 0.5) !important;
+    background: rgb(168 85 247 / 8%) !important;
+    border-color: rgb(168 85 247 / 50%) !important;
     color: #e0d0ff !important;
-    box-shadow: 0 0 20px rgba(168, 85, 247, 0.15) !important;
+    box-shadow: 0 0 20px rgb(168 85 247 / 15%) !important;
   }
 
   /* ── GPU HINTS FOR SMOOTH HOVER ── */
@@ -3201,7 +3224,6 @@ select:focus-visible {
 
   /* ── ADDITIONAL GALAXY ANIMATIONS ── */
   @keyframes sparkle-float {
-
     0%,
     100% {
       transform: translateY(0) scale(1);
@@ -3285,6 +3307,7 @@ select:focus-visible {
     0% {
       transform: translateX(0);
     }
+
     100% {
       transform: translateX(-100%);
     }
@@ -3308,7 +3331,7 @@ select:focus-visible {
       white,
       transparent
     );
-    -webkit-mask-image: radial-gradient(
+    mask-image: radial-gradient(
       600px circle at var(--mouse-x) var(--mouse-y),
       white,
       transparent
@@ -3321,32 +3344,37 @@ select:focus-visible {
     stroke-dasharray: 15, 30;
     animation: neural-flow 2s linear infinite;
   }
+
   .neural-line-reverse {
     stroke-dasharray: 15, 30;
     animation: neural-flow-reverse 2.5s linear infinite;
   }
+
   @keyframes neural-flow {
     from { stroke-dashoffset: 45; }
     to { stroke-dashoffset: 0; }
   }
+
   @keyframes neural-flow-reverse {
     from { stroke-dashoffset: -45; }
     to { stroke-dashoffset: 0; }
   }
+
   .neural-node {
     animation: neural-pulse 2s ease-in-out infinite alternate;
   }
+
   @keyframes neural-pulse {
     0% { transform: scale(0.8); opacity: 0.5; }
     100% { transform: scale(1.3); opacity: 1; }
   }
 
   .ultra-glass {
-    background: rgba(15, 10, 25, 0.4);
+    background: rgb(15 10 25 / 40%);
     backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: 0 30px 60px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgb(255 255 255 / 8%);
+    box-shadow: 0 30px 60px rgb(0 0 0 / 40%), inset 0 1px 0 rgb(255 255 255 / 10%);
   }
 
   .glitch-card {
@@ -3358,7 +3386,7 @@ select:focus-visible {
     content: "";
     position: absolute;
     inset: 0;
-    background: repeating-linear-gradient(transparent, transparent 2px, rgba(239, 68, 68, 0.05) 3px, rgba(239, 68, 68, 0.05) 3px);
+    background: repeating-linear-gradient(transparent, transparent 2px, rgb(239 68 68 / 5%) 3px, rgb(239 68 68 / 5%) 3px);
     pointer-events: none;
     opacity: 0.3;
   }
@@ -3402,17 +3430,20 @@ select:focus-visible {
     }
   }
 
-  @media (max-width: 768px) {
+  @media (width <= 768px) {
     /* Larger touch targets for mobile */
     .btn, .form-control, select.form-control, .magnetic-btn-primary, .magnetic-btn-secondary {
       min-height: 48px;
     }
+
     .container {
       padding: 1rem;
     }
+
     .hero-section {
       padding: 1.5rem;
     }
+
     .stat-card {
       padding: 1rem;
     }
@@ -3441,8 +3472,8 @@ select:focus-visible {
 }
 
 @keyframes pulse-node {
-  0%, 100% { box-shadow: 0 0 6px currentColor; transform: translate(-50%, -50%) scale(1); }
-  50% { box-shadow: 0 0 20px currentColor, 0 0 40px currentColor; transform: translate(-50%, -50%) scale(1.4); }
+  0%, 100% { box-shadow: 0 0 6px currentcolor; transform: translate(-50%, -50%) scale(1); }
+  50% { box-shadow: 0 0 20px currentcolor, 0 0 40px currentcolor; transform: translate(-50%, -50%) scale(1.4); }
 }
 
 @keyframes data-stream-down {
@@ -3485,6 +3516,6 @@ select:focus-visible {
 }
 
 @keyframes pulse-glow {
-  0%, 100% { box-shadow: 0 0 20px rgba(168, 85, 247, 0.4), inset 0 2px 4px rgba(255,255,255,0.4); }
-  50% { box-shadow: 0 0 40px rgba(236, 72, 153, 0.7), inset 0 2px 8px rgba(255,255,255,0.6); }
+  0%, 100% { box-shadow: 0 0 20px rgb(168 85 247 / 40%), inset 0 2px 4px rgb(255 255 255 / 40%); }
+  50% { box-shadow: 0 0 40px rgb(236 72 153 / 70%), inset 0 2px 8px rgb(255 255 255 / 60%); }
 }

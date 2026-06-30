@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom';
 
 export const CustomCursor = () => {
   const [isHovering, setIsHovering] = useState(false);
-  const [isVisible, setIsVisible] = useState(false);
+  const [isVisible, setIsVisible] = useState(true);
   const [mounted, setMounted] = useState(false);
   const [isTouchDevice, setIsTouchDevice] = useState(false);
 
@@ -50,7 +50,11 @@ export const CustomCursor = () => {
       }
     };
 
-    const handleMouseLeaveWindow = () => setIsVisible(false);
+    const handleMouseLeaveWindow = (e) => {
+      if (e.clientY <= 0 || e.clientX <= 0 || (e.clientX >= window.innerWidth || e.clientY >= window.innerHeight)) {
+        setIsVisible(false);
+      }
+    };
     const handleMouseEnterWindow = () => setIsVisible(true);
 
     window.addEventListener('mousemove', moveCursor);
@@ -67,7 +71,7 @@ export const CustomCursor = () => {
   }, [cursorX, cursorY, isVisible]);
 
   // Completely disable custom cursor rendering on mobile/touch devices or before mount
-  if (!mounted || isTouchDevice || !isVisible || typeof document === 'undefined') return null;
+  if (!mounted || isTouchDevice || typeof document === 'undefined') return null;
 
   return createPortal(
     <>
@@ -97,7 +101,7 @@ export const CustomCursor = () => {
           zIndex: 2147483647,
         }}
         animate={{
-          opacity: isHovering ? 0 : 1,
+          opacity: !isVisible ? 0 : isHovering ? 0 : 1,
           scale: isHovering ? 0 : 1,
         }}
         transition={{ duration: 0.15 }}
@@ -124,6 +128,7 @@ export const CustomCursor = () => {
           zIndex: 2147483646,
         }}
         animate={{
+          opacity: !isVisible ? 0 : 1,
           width: isHovering ? '70px' : '40px',
           height: isHovering ? '70px' : '40px',
           marginLeft: isHovering ? '-35px' : '-20px',

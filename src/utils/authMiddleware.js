@@ -16,6 +16,14 @@ import { createClient } from '@/utils/supabase/server';
  * @throws {Response} 401 if unauthorized
  */
 export async function requireAuth(request) {
+  // 0. Explicit Authorization Header (Highest Priority - e.g. for Admin Portal)
+  const authHeader = request.headers?.get('authorization');
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    const explicitToken = authHeader.substring(7);
+    const email = verifyToken(explicitToken);
+    if (email) return { email };
+  }
+
   // 1. Try Supabase HttpOnly Secure Cookies first (The Lockdown Path)
   try {
     const supabase = await createClient();
@@ -52,13 +60,7 @@ export async function requireAuth(request) {
   }
   
   if (!token) {
-    // Provide a fallback for legacy Bearer token during transition
-    const authHeader = request.headers.get('authorization');
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      const fallbackToken = authHeader.substring(7);
-      const email = verifyToken(fallbackToken);
-      if (email) return { email };
-    }
+
     throw new AuthError('Missing or invalid authorization cookie', 401);
   }
 
