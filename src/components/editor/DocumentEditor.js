@@ -353,12 +353,25 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
         .stat-value { font-size: 1.1rem; font-weight: 700; color: #c084fc; }
         .stat-label { font-size: 0.8rem; color: #94a3b8; }
         @media (max-width: 768px) {
-          .editor-sidebar { position: fixed; left: 0; top: 0; height: 100vh; transform: translateX(-100%); width: 300px; max-width: 85vw; }
-          .editor-sidebar.open { transform: translateX(0); }
-          .editor-canvas-container { padding: 1rem; align-items: flex-start; }
-          .dark-wrapper { padding: 1rem !important; margin: 0 auto; min-width: unset; width: 100%; max-width: 210mm; transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+          .editor-sidebar { position: fixed; left: 0; top: 0; height: 100vh; transform: translateX(-100%); width: 300px; max-width: 85vw; z-index: 200; }
+          .editor-sidebar.open { transform: translateX(0); box-shadow: 8px 0 40px rgba(0,0,0,0.7); }
+          .editor-canvas-container { padding: 0.75rem; align-items: flex-start; }
+          .dark-wrapper { padding: 0.75rem !important; margin: 0 auto; min-width: unset; width: 100%; max-width: 100%; transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
           .section-action-bar button { padding: 8px 12px !important; font-size: 1.2rem !important; }
           .mobile-menu-btn { display: flex; align-items: center; justify-content: center; }
+          .sidebar-toggle-btn { display: none !important; }
+          .toolbar-row { gap: 2px; padding: 4px; }
+          .toolbar-row button { min-width: 28px; padding: 5px 6px; font-size: 12px; }
+        }
+        @media (max-width: 768px) and (orientation: landscape) {
+          .editor-sidebar { width: 280px; max-width: 45vw; }
+          .dark-wrapper { max-width: 100%; }
+          .editor-canvas-container { padding: 0.5rem; }
+        }
+        @media (max-width: 480px) {
+          .dark-wrapper { padding: 0.5rem !important; font-size: 14px !important; }
+          .editor-canvas-container { padding: 0.5rem; }
+          .mobile-menu-btn { width: 48px; height: 48px; bottom: 16px; right: 16px; font-size: 20px; }
         }
       `}</style>
 
@@ -366,6 +379,19 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
       <button className="mobile-menu-btn" onClick={() => setShowSidebar(!showSidebar)}>
         {showSidebar ? '✕' : '⚙️'}
       </button>
+
+      {/* Mobile Sidebar Backdrop Overlay */}
+      {showSidebar && (
+        <div
+          onClick={() => setShowSidebar(false)}
+          style={{
+            position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)',
+            zIndex: 199, display: 'none'
+          }}
+          className="mobile-backdrop"
+        />
+      )}
+      <style>{`@media (max-width: 768px) { .mobile-backdrop { display: block !important; } }`}</style>
 
       {/* Desktop Sidebar Toggle Button */}
       <button

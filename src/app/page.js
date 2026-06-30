@@ -225,7 +225,7 @@ export default function Home() {
   const toast = useCallback((msg, type = 'info') => {
     const id = Date.now() + Math.random().toString(36).substring(2, 9);
     setToasts(t => [...t, { id, msg, type }]);
-    setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 4000);
+    setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 6000);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -2061,7 +2061,16 @@ Return ONLY a valid JSON object:
                         logs={genLogs}
                         streamPreview={Object.values(streamPreviews).filter(Boolean).join('\n\n---\n\n')}
                         isComplete={genProgress === 100 && !generating}
-                        onFinish={() => setView('editor')}
+                        onFinish={() => {
+                          setView('editor');
+                          const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+                          toast(
+                            isMobile
+                              ? '📱 This is the Editor tab. Rotate to landscape for best experience. Click "Print Preview" to see the actual PDF.'
+                              : '✨ This is the Editor — not the final document. Click "Print Preview" in the sidebar to see the actual PDF layout.',
+                            'info'
+                          );
+                        }}
                         onDownloadTemplate={() => window.location.href = '/SIT_Front_Page.docx'}
                       />
                     ) : (
