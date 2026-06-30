@@ -923,31 +923,7 @@ select:focus-visible {
   }
 
   /* Responsive scaling for screens smaller than A4 width (approx 800px) */
-  @media screen and (width <= 850px) {
-    .a4-container {
-      width: 210mm;
-
-      /* Keep physical width to prevent text reflow */
-      transform: scale(0.85);
-      margin-bottom: -15%;
-
-      /* Compensate for scaled height */
-    }
-  }
-
-  @media screen and (width <= 650px) {
-    .a4-container {
-      transform: scale(0.65);
-      margin-bottom: -35%;
-    }
-  }
-
-  @media screen and (width <= 450px) {
-    .a4-container {
-      transform: scale(0.45);
-      margin-bottom: -55%;
-    }
-  }
+  /* Responsive scaling for screens smaller than A4 width (approx 800px) handled via JS in PreviewView */
 
   /* Base Report Typography */
   .report-content {

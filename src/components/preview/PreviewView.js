@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export default function PreviewView({
@@ -28,6 +28,28 @@ export default function PreviewView({
   toast,
   handleFormatText
 }) {
+  const [mobileScale, setMobileScale] = useState(1);
+  const containerRef = useRef(null);
+
+  useEffect(() => {
+    const calculateScale = () => {
+      if (!containerRef.current) return;
+      const width = window.innerWidth;
+      if (width <= 850) {
+        // Adjust for padding (e.g. 16px to 32px depending on screen)
+        const padding = width <= 480 ? 16 : 32;
+        const availableWidth = width - padding;
+        setMobileScale(Math.min(1, availableWidth / 794));
+      } else {
+        setMobileScale(1);
+      }
+    };
+
+    calculateScale();
+    window.addEventListener('resize', calculateScale);
+    return () => window.removeEventListener('resize', calculateScale);
+  }, []);
+
   return (
     <>
       <motion.div className="page active" key={view} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ duration: 0.5, ease: "easeOut" }} style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', padding: '2rem', boxSizing: 'border-box', overflow: 'visible' }}>
@@ -153,7 +175,7 @@ export default function PreviewView({
                       overflow: 'visible',
                       WebkitOverflowScrolling: 'touch',
                       flex: 1
-                    }}>
+                    }} ref={containerRef}>
                       <div className="preview-container-inner" style={{ display: 'flex', width: '100%', justifyContent: 'center', padding: '2rem 0.5rem 5rem 0.5rem' }}>
                         <div id="report-preview-content" className={`a4-container ${layoutDensity === 'compact' ? 'compact-density' : ''}`} style={{
                           margin: 0,
@@ -161,6 +183,8 @@ export default function PreviewView({
                           borderRadius: '4px',
                           border: '1px solid #e2e8f0',
                           transformOrigin: 'top center',
+                          transform: mobileScale !== 1 ? `scale(${mobileScale})` : undefined,
+                          marginBottom: mobileScale !== 1 ? `-${1122.5 * (1 - mobileScale)}px` : undefined,
                           position: 'relative',
                           fontFamily: form.fontFamily === 'Handwritten' ? "'Caveat', cursive" : (form.fontFamily === 'Architects Daughter' ? "'Architects Daughter', cursive" : form.fontFamily || '"Times New Roman", Times, serif')
                         }}>

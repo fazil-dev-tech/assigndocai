@@ -1515,6 +1515,17 @@ YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_
       const screenFooter = clone.querySelector('.report-footer');
       if (screenFooter) screenFooter.remove();
 
+      // Strip dynamic mobile scaling inline styles before export so the PDF is 100% full scale
+      if (clone.style) {
+        clone.style.transform = '';
+        clone.style.marginBottom = '';
+      }
+      const a4Containers = clone.querySelectorAll('.a4-container');
+      a4Containers.forEach(container => {
+        container.style.transform = '';
+        container.style.marginBottom = '';
+      });
+
       // Read live editor settings from the DOM for WYSIWYG fidelity
       const liveLineSpacing = el?.style?.lineHeight || '1.5';
       const liveFontFamily = el?.style?.fontFamily || form.fontFamily || 'Times New Roman';
@@ -1969,16 +1980,6 @@ Return ONLY a valid JSON object:
                 <span className="badge badge-success" style={{ marginLeft: '0.5rem', fontSize: '0.6rem' }}>PRO</span>
               </div>
               <div className="topbar-actions">
-                {view === 'editor' && (
-                  <button 
-                    className="btn btn-icon btn-secondary mobile-editor-toggle" 
-                    onClick={() => window.dispatchEvent(new Event('toggle-editor-sidebar'))}
-                    title="Editor Settings"
-                    style={{ padding: '6px' }}
-                  >
-                    ⚙️
-                  </button>
-                )}
                 <button className="btn btn-icon btn-secondary" onClick={toggleTheme} title="Toggle theme">{theme === 'dark' ? '☀️' : '🌙'}</button>
                 {user && (
                   <>
@@ -1988,6 +1989,16 @@ Return ONLY a valid JSON object:
                       </div>
                       <span className="user-email">{user.email?.split('@')[0]}</span>
                     </div>
+                    {view === 'editor' && (
+                      <button 
+                        className="btn btn-icon btn-secondary mobile-editor-toggle" 
+                        onClick={() => window.dispatchEvent(new Event('toggle-editor-sidebar'))}
+                        title="Editor Settings"
+                        style={{ padding: '6px' }}
+                      >
+                        ⚙️
+                      </button>
+                    )}
                     <button className="btn btn-sm btn-secondary" onClick={signOut}>Sign Out</button>
                   </>
                 )}

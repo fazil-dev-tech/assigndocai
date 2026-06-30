@@ -211,10 +211,10 @@ export default function LandingPage({ onStart, isLoggedIn }) {
             {navItems.map((item, i) => (
               <a key={i} href={item.href} className="landing-nav-link">{item.label}</a>
             ))}
-            <Link href="/architecture" target="_blank" rel="noopener noreferrer" className="landing-nav-link">
-              Architecture
-            </Link>
           </div>
+          <Link href="/architecture" target="_blank" rel="noopener noreferrer" className="landing-nav-link" style={{ fontSize: '0.9rem', fontWeight: 600, color: '#00ffff' }}>
+            Architecture
+          </Link>
           {/* Header CTA removed per request */}
         </nav>
       </header>
