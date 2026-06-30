@@ -13,35 +13,25 @@ const limiter = rateLimit({
 
 const emailSchema = z.object({
   recipient: z.string().email("Invalid recipient email"),
-  subject: z.string().min(1, "Subject is required"),
-  message: z.string().min(1, "Message body is required"),
-  attachmentType: z.enum(['pdf', 'docx', 'both', 'none']).optional().default('none'),
-  reportId: z.string().optional(),
-  
-  // PDF Generation Config
-  htmlContent: z.string().optional(),
-  dept: z.string().optional(),
-  inst: z.string().optional(),
-  headerLeft: z.string().optional(),
-  headerRight: z.string().optional(),
-  footerLeft: z.string().optional(),
-  footerRight: z.string().optional(),
-  fontFamily: z.string().optional(),
-  wizardMode: z.string().optional().default('professional_report'),
-  docConfig: z.object({
-    marginTop: z.number().optional().default(35),
-    marginBottom: z.number().optional().default(35),
-    marginLeft: z.number().optional().default(15),
-    marginRight: z.number().optional().default(15),
-    fontSize: z.number().optional().default(12)
-  }).optional(),
-  
-  // DOCX Generation Config
+  subject: z.any().optional(),
+  message: z.any().optional(),
+  attachmentType: z.any().optional(),
+  reportId: z.any().optional(),
+  htmlContent: z.any().optional(),
+  dept: z.any().optional(),
+  inst: z.any().optional(),
+  headerLeft: z.any().optional(),
+  headerRight: z.any().optional(),
+  footerLeft: z.any().optional(),
+  footerRight: z.any().optional(),
+  fontFamily: z.any().optional(),
+  wizardMode: z.any().optional(),
+  docConfig: z.any().optional(),
   reportData: z.any().optional(),
-  answers: z.array(z.any()).optional(),
-  lineSpacing: z.string().optional(),
-  margins: z.string().optional()
-});
+  answers: z.any().optional(),
+  lineSpacing: z.any().optional(),
+  margins: z.any().optional()
+}).passthrough();
 
 export async function POST(request) {
   try {
@@ -110,7 +100,7 @@ export async function POST(request) {
       from: `"AssignAI" <${process.env.EMAIL_USER || process.env.SMTP_USER}>`,
       to: recipient,
       subject: subject,
-      text: message,
+      text: message.replace(/<[^>]+>/g, '').trim(),
       html: message.trim().startsWith('<') ? message : `<p>${message.replace(/\n/g, '<br>')}</p>`,
       attachments: attachments
     };

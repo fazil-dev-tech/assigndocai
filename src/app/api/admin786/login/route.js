@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { generateToken } from '@/utils/token';
+import crypto from 'crypto';
 
 /**
  * ═══════════════════════════════════════════════════════════════
@@ -23,21 +24,36 @@ export async function POST(request) {
     }
 
     const adminEmail = process.env.ADMIN_EMAIL;
-    const adminPass = process.env.ADMIN_PASS;
+    const adminPassHash = process.env.ADMIN_PASS_HASH; // Assume this is a scrypt hash or SHA-256 for now, or just a simple SHA-256 for ease of setup
 
     // Fail closed — if admin credentials aren't configured, deny access
-    if (!adminEmail || !adminPass) {
-      console.error('[Admin Login] ADMIN_EMAIL or ADMIN_PASS not configured');
+    if (!adminEmail || !adminPassHash) {
+      console.error('[Admin Login] ADMIN_EMAIL or ADMIN_PASS_HASH not configured');
       return NextResponse.json({ error: 'Access Denied' }, { status: 401 });
     }
 
     // Check email match (case-insensitive)
-    if (email.trim().toLowerCase() !== adminEmail.trim().toLowerCase()) {
+    const emailTrimmed = email.trim().toLowerCase();
+    const adminEmailTrimmed = adminEmail.trim().toLowerCase();
+    if (emailTrimmed !== adminEmailTrimmed) {
       return NextResponse.json({ error: 'Access Denied: Invalid Credentials' }, { status: 401 });
     }
 
     // Compare password securely
-    if (password !== adminPass) {
+    let isValid = false;
+    if (adminPassHash.includes(':')) {
+      // Scrypt hash validation
+      const [salt, key] = adminPassHash.split(':');
+      const hashedBuffer = crypto.scryptSync(password, salt, 64);
+      const keyBuffer = Buffer.from(key, 'hex');
+      isValid = crypto.timingSafeEqual(hashedBuffer, keyBuffer);
+    } else {
+      // Fallback simple SHA-256 validation
+      const inputHash = crypto.createHash('sha256').update(password).digest('hex');
+      isValid = inputHash === adminPassHash;
+    }
+    
+    if (!isValid) {
       return NextResponse.json({ error: 'Access Denied: Invalid Credentials' }, { status: 401 });
     }
 

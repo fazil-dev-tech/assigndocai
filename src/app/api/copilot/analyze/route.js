@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireAuth } from '@/utils/authMiddleware';
 import { askServerAI } from '@/utils/aiServer';
 import rateLimit from '@/utils/rateLimit';
 import { verifyToken } from '@/utils/token';
@@ -7,6 +8,7 @@ const limiter = rateLimit({ interval: 60000 });
 
 export async function POST(req) {
   try {
+    await requireAuth(req);
     const authHeader = req.headers.get('authorization');
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       return NextResponse.json({ error: "Unauthorized: Missing token" }, { status: 401 });

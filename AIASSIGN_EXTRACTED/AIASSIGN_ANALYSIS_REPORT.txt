@@ -1,0 +1,434 @@
+﻿# AssignAI Source Code Analysis
+
+## Executive Summary
+This folder is a feature-rich Next.js application for AI-assisted academic document generation. The product vision is clear and the app already covers a lot of workflow surface area: OTP login, report/project/question-paper generation, OCR, AI prompting, PDF/DOCX export, email delivery, admin analytics, and batch generation.
+
+The biggest problem is not missing features. It is trustworthiness of the implementation. The codebase contains multiple critical security gaps, several broken or partially broken execution paths, and documentation that overstates the project's production readiness. The app can compile, but it is not currently "enterprise ready" in the way the bundled audit documents claim.
+
+## Project Snapshot
+- Folder inspected: `C:\Users\moham\OneDrive\Desktop\AIASSIGN SOURCE CODE - Copy (2)`
+- Total files in the folder: `197`
+- App files excluding generated/vendor-heavy folders: `185`
+- Files under `src`: `122`
+- API route handlers: `35`
+- Main stack: Next.js `16.2.6`, React `19.2.4`, Supabase, Upstash Redis/QStash, Puppeteer, `docx`, NVIDIA-backed AI routing
+
+## What The App Is Trying To Do
+At a product level, the app is an "academic automation suite" with three primary flows:
+
+- `professional_report`: generate long-form academic reports with outline creation, grounding, citations, formatting, editing, export, and email.
+- `project_assignment`: generate software/project architecture style documents and related scaffolding.
+- `question_paper`: extract questions from PDF/image/text, solve them, and optionally append formula sheets and diagrams.
+
+The backend also includes:
+
+- OTP-based custom auth using email + signed token cookie.
+- A report archive backed by Supabase.
+- Admin endpoints for reports, users, and system AI config.
+- Batch generation using Upstash Redis + QStash worker orchestration.
+- Export endpoints for PDF and DOCX.
+
+## Architecture Map
+
+### 1. Frontend structure
+The app is not actually thin-client or cleanly modular. Most orchestration lives in a single giant client page:
+
+- `src/app/page.js`: `2314` lines
+- `src/app/admin/page.js`: `1776` lines
+- `src/components/editor/DocumentEditor.js`: `1052` lines
+- `src/components/landing/LandingPage.js`: `1173` lines
+
+`src/app/page.js` acts as the real application controller. It manages:
+
+- authentication state
+- view routing through local state
+- wizard state
+- question extraction
+- report generation
+- batch generation
+- report saving
+- export/email
+- AI analysis and optimization
+
+This means the app behaves more like a monolithic client-side state machine than a layered React application.
+
+### 2. State management
+There are signs of a refactor in progress, but not completion:
+
+- `src/store/useAppStore.js`
+- `src/features/auth/useAuthSession.js`
+- `src/features/generation/useReportGeneration.js`
+- `src/features/reports/useReportForm.js`
+
+These abstractions exist, but searches show they are not actually consumed by the running app. The active logic is still mostly in `src/app/page.js`.
+
+### 3. AI pipeline
+The AI flow is split across:
+
+- `src/utils/aiClient.js`
+- `src/utils/aiServer.js`
+- `src/services/ai/providerRouter.js`
+- `src/services/ai/nvidiaProvider.js`
+- `src/services/ai/imageProvider.js`
+
+The intended flow is:
+
+- client calls `/api/nvidia`
+- route delegates to `providerRouter`
+- router tries NVIDIA models in fallback order
+- generated text is then post-processed, formatted, verified, and optionally illustrated
+
+The pipeline is ambitious, but some supporting routes around it are either open or broken.
+
+### 4. Persistence and auth
+The real auth model is custom OTP + HMAC token cookie, not pure Supabase Auth.
+
+Key files:
+
+- `src/app/api/auth/send-otp/route.js`
+- `src/app/api/auth/verify-otp/route.js`
+- `src/utils/token.js`
+- `src/utils/authMiddleware.js`
+
+Supabase is used more like a database/service-role backend than as a fully consistent identity system. The schema in `supabase/migrations/001_initial_schema.sql` is also aligned with this custom flow: `users`, `otps`, `reports`, `system_config`.
+
+### 5. Export pipeline
+Exports are one of the stronger parts of the app conceptually:
+
+- PDF via `src/app/api/export/pdf/route.js` and `src/utils/pdfGenerator.js`
+- DOCX via `src/app/api/export/docx/route.js` and `src/utils/docxGenerator.js`
+- Email via `src/app/api/email/route.js`
+
+The PDF/DOCX logic is reasonably separated from route handlers, which is a good design decision.
+
+### 6. Batch pipeline
+Batch mode uses:
+
+- `src/app/api/batch/queue/route.js`
+- `src/app/api/batch/status/route.js`
+- `src/app/api/batch/worker/route.js`
+
+This is architecturally the right direction, but the current implementation has serious auth and execution issues.
+
+## Verification Work I Ran
+
+### Lint
+`npm run lint` completed successfully with warnings, not errors.
+
+Observed warnings included:
+
+- missing React hook dependencies in `src/app/page.js`
+- missing React hook dependencies in `src/app/admin/page.js`
+- unused ESLint disable directives in a few files
+
+So the app is lintable, but not particularly clean.
+
+### Tests
+The only test file is `tests/planConfig.test.js`. Running it with Node's built-in test runner failed because the file uses Jest-style globals:
+
+- `describe`
+- `it`
+- `expect`
+
+There is no `test` script in `package.json` and no Jest/Vitest setup in the project. So the current test suite is effectively not wired up.
+
+### Build
+I could not build directly inside the original desktop folder because it is mounted read-only in this analysis session and `next build` needs to write `.next`.
+
+I verified buildability in a disposable workspace copy:
+
+- `next build` via Turbopack was not fully verifiable in the copied/symlinked sandbox because Turbopack rejected the symlinked `node_modules`
+- `npx next build --webpack` succeeded
+
+So the project is buildable under webpack in a writable environment, but that is weaker evidence than the included docs suggest.
+
+## Highest-Risk Findings
+
+### 1. Critical: rate limiting is globally disabled
+The project repeatedly claims to enforce rate limits, but `src/utils/rateLimit.js` is a full bypass:
+
+- `src/utils/rateLimit.js:1-10`
+
+The file literally returns a `check()` function that always resolves. That means every route importing `rateLimit` is effectively unlimited:
+
+- OTP send/verify
+- exports
+- email
+- AI routes
+- batch routes
+- admin helpers
+
+This directly contradicts the bundled docs:
+
+- `docs/SECURITY.md:11-15`
+- `docs/PRODUCTION_READINESS_CHECKLIST.md:4`
+
+Severity: critical, because multiple billable or abuse-prone routes depend on this protection.
+
+### 2. Critical: `/api/admin/config` is unauthenticated and writes with service-role privileges
+The config route has no auth guard:
+
+- `src/app/api/admin/config/route.js:4-57`
+
+It reads and writes `system_config` using the server-side service-role client:
+
+- `src/utils/supabaseServer.js:18-25`
+
+An unauthenticated caller can change global AI config for the whole platform, including temperature and routing settings.
+
+Severity: critical, because this is effectively public write access to platform-wide configuration.
+
+### 3. Critical: `/api/nvidia` has a prompt-string auth bypass
+The main AI route skips auth if the prompt contains a specific string:
+
+- `src/app/api/nvidia/route.js:21-27`
+
+The exact string is the GuideBot system prompt:
+
+- `src/components/GuideBot.js:116-119`
+
+That means any caller who includes `You are AssignAI GuideBot` in the prompt can bypass `requireAuth()` and access the main text generation path without being logged in.
+
+Severity: critical, because it exposes the main AI spend path to unauthenticated use.
+
+### 4. Critical: several AI/admin helper routes are public and can spend credits
+The following routes do not enforce `requireAuth()` or admin auth:
+
+- `src/app/api/copilot/magic-fill/route.js`
+- `src/app/api/copilot/citations/route.js`
+- `src/app/api/copilot/erdiagram/route.js`
+- `src/app/api/copilot/formulas/route.js`
+- `src/app/api/copilot/translate/route.js`
+- `src/app/api/copilot/apidocs/route.js`
+- `src/app/api/copilot/verify/route.js`
+- `src/app/api/admin/copilot/route.js`
+
+Because rate limiting is also disabled, these public routes are not meaningfully protected from abuse.
+
+Severity: critical.
+
+### 5. High: batch pipeline is both insecure and likely broken
+There are three separate problems:
+
+- The batch queue, status, and worker routes have no auth guard:
+  - `src/app/api/batch/queue/route.js:10-66`
+  - `src/app/api/batch/status/route.js:6-50`
+  - `src/app/api/batch/worker/route.js:8-105`
+- The client passes `user?.token` into the queue payload:
+  - `src/app/page.js:570-580`
+- But the verified OTP user object does not contain a `token` field:
+  - `src/app/api/auth/verify-otp/route.js:81-90`
+
+That means the worker typically receives an empty token and then calls internal protected APIs with:
+
+- `src/app/api/batch/worker/route.js:21-29`
+
+There is also a protocol mismatch:
+
+- `src/app/api/copilot/batch-generate/route.js:74-84` may return an SSE stream
+- `src/app/api/batch/worker/route.js:28` assumes `res.json()`
+
+If streaming is available, the worker will not parse that response correctly.
+
+Severity: high, because the whole batch feature is both exposed and unstable.
+
+### 6. High: admin login uses plaintext comparison, despite claiming hashed auth
+The comments say the route uses hashed password comparison, but the code compares the raw password directly:
+
+- `src/app/api/admin/login/route.js:9-15`
+- `src/app/api/admin/login/route.js:25-45`
+
+The comment says:
+
+- "Uses scrypt hashed password comparison"
+
+The code does:
+
+- `if (password !== adminPass)`
+
+Severity: high, because the implementation is weaker than documented and encourages storing a plaintext admin password in environment configuration.
+
+### 7. High: OTPs are leaked into server logs and magic links expose raw OTP in the URL
+The OTP send route logs the generated OTP in plaintext:
+
+- `src/app/api/auth/send-otp/route.js:64-67`
+
+It also builds a magic link containing the raw code in the query string:
+
+- `src/app/api/auth/send-otp/route.js:101-105`
+
+The frontend auto-consumes that query-string code:
+
+- `src/app/page.js:258-309`
+
+This is risky because URLs are copied, logged, cached, and retained in browser history far more often than secure one-time tokens should be.
+
+Severity: high.
+
+### 8. High: SSRF protection exists on paper, but the DOCX exporter does not use it
+The project includes a dedicated SSRF helper:
+
+- `src/utils/ssrfProtection.js:1-32`
+
+Docs claim this protection is active:
+
+- `docs/SECURITY.md:7-9`
+- `docs/PRODUCTION_READINESS_CHECKLIST.md:7`
+
+But the DOCX exporter still fetches arbitrary HTTP image URLs directly:
+
+- `src/utils/docxGenerator.js:112-118`
+
+There is no `isSafeUrl()` check around that fetch.
+
+Severity: high, because authenticated users can potentially make the server fetch attacker-controlled URLs during export.
+
+### 9. Medium: report generation appears to save the same report twice
+Inside `handleGenerate()` the app posts directly to `/api/reports`:
+
+- `src/app/page.js:1391-1405`
+
+Then immediately afterward it calls `saveReportToDB()`:
+
+- `src/app/page.js:1419-1420`
+
+And `saveReportToDB()` posts to `/api/reports` again:
+
+- `src/app/page.js:144-163`
+
+Unless the first save failed, this likely creates duplicate report records.
+
+Severity: medium, but it affects data integrity and analytics.
+
+### 10. Medium: `/api/copilot/verify` is almost certainly broken at runtime
+The route does this:
+
+- `const verifiedHtml = await generateText(prompt, { maxTokens: 4000 });`
+- `const cleanHtml = verifiedHtml.replace(...)`
+
+Reference:
+
+- `src/app/api/copilot/verify/route.js:25-30`
+
+But `generateText()` returns an object with `.success`, `.text`, `.provider`, etc:
+
+- `src/services/ai/providerRouter.js:40-90`
+
+So `verifiedHtml.replace(...)` should throw because `verifiedHtml` is not a string.
+
+Severity: medium. The frontend catches verification failures and continues, so the route may fail silently from the user perspective.
+
+### 11. Medium: the codebase is much more monolithic than the docs claim
+The included audits describe a decoupled architecture, but the real shape is still heavily monolithic:
+
+- `src/app/page.js` controls most user flows
+- `src/app/admin/page.js` is another very large monolith
+- the extracted hooks/store are unused
+- there are duplicated or leftover files such as `src/app/page.js.bak`
+
+This is not immediately catastrophic, but it raises maintenance risk significantly.
+
+### 12. Medium: the test setup is not real yet
+There is one test file:
+
+- `tests/planConfig.test.js`
+
+But:
+
+- no `test` script exists in `package.json`
+- no Jest or Vitest dependency is configured
+- the file fails under `node --test`
+
+So the project currently has near-zero executable test coverage.
+
+### 13. Medium: the bundled audit and readiness docs are materially inaccurate
+Examples:
+
+- docs say rate limiting is configured, but it is bypassed
+- docs say admin auth is securely hashed, but the route uses plaintext compare
+- docs say documents are never stored, but the app stores reports in Supabase and loads them in dashboards
+- docs say all major routes enforce auth, but several do not
+
+Reference for the "never stored" marketing claim:
+
+- `src/constants/landingData.js:46`
+
+This matters because it makes internal project documentation unreliable as a source of truth.
+
+### 14. Low-to-medium: a real `.env.local` file is present in the shared source folder
+The folder contains:
+
+- `.env.local`
+
+I did not inspect or reproduce its values, but its presence means this copy should be treated carefully if it is shared outside a trusted machine or repo boundary.
+
+## Functional Strengths
+Despite the problems above, there is real substance here:
+
+- The product vision is coherent and ambitious.
+- Export logic is sensibly isolated into utilities.
+- Input validation with `zod` is used in many important routes.
+- The PDF generator contains thoughtful pagination and print styling work.
+- The build can succeed in a writable environment.
+- The app already has a full end-to-end flow from input to editing to export to email.
+
+This is not a toy project. It is a serious prototype that needs a disciplined hardening pass.
+
+## Design And Maintainability Observations
+
+### The frontend is trying to be too many apps at once
+`src/app/page.js` currently contains:
+
+- landing app
+- auth app
+- wizard app
+- report generator
+- batch generator
+- analyzer
+- export center
+- editor shell
+
+This creates heavy coupling between UI state and backend workflows.
+
+### There are signs of parallel architectures
+The codebase contains both:
+
+- old monolithic page logic
+- newer extracted hooks/store/modules
+
+That usually means refactoring stopped halfway. It is a common source of bugs because the "official" architecture and the "actually running" architecture diverge.
+
+### The route surface is too large for the current governance level
+There are `35` API routes. That would be fine in a well-governed codebase, but here:
+
+- auth patterns are inconsistent
+- some routes use `requireAuth`
+- some manually parse Bearer headers
+- some are open
+- some service-role routes have no protection
+
+That inconsistency is itself a risk.
+
+## What I Would Fix First
+
+### Immediate 24-hour priorities
+1. Replace `src/utils/rateLimit.js` with a real limiter and verify every import path.
+2. Lock down `src/app/api/admin/config/route.js` and `src/app/api/admin/copilot/route.js`.
+3. Remove the GuideBot prompt-string auth bypass from `src/app/api/nvidia/route.js`.
+4. Add auth to all public AI helper routes that spend tokens.
+5. Stop logging OTPs and stop putting OTP codes in query strings.
+6. Fix batch auth/token propagation and the stream-vs-JSON mismatch.
+7. Fix `src/app/api/copilot/verify/route.js` to use `result.text`.
+
+### Next refactor priorities
+1. Split `src/app/page.js` into feature-specific coordinators.
+2. Decide on one auth model: custom token, Supabase session, or a clean hybrid.
+3. Make the extracted hooks/store real or delete them.
+4. Add a real test runner and at least route-level smoke tests.
+5. Rewrite the project docs after code hardening so they match reality.
+
+## Bottom Line
+This project is promising and more substantial than a typical student prototype, but it is not currently aligned with its own "enterprise" documentation. The app compiles, the feature ideas are strong, and the export pipeline is meaningful. The main blockers are security posture, consistency of auth/rate-limit enforcement, and a few important broken flows.
+
+If you want, the next best step is a focused hardening sprint around the top 7 issues above. That would give this codebase a much stronger foundation before any feature expansion.
+

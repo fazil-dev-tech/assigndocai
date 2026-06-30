@@ -1,7 +1,13 @@
 import { NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/utils/supabaseServer';
+import { requireAdmin } from '@/utils/authMiddleware';
 
-export async function GET() {
+export async function GET(req) {
+  try {
+    await requireAdmin(req);
+  } catch (error) {
+    return NextResponse.json({ error: error.message }, { status: error.status || 401 });
+  }
   const supabase = createServerSupabaseClient();
   try {
     const { data, error } = await supabase
@@ -31,6 +37,11 @@ export async function GET() {
 }
 
 export async function POST(req) {
+  try {
+    await requireAdmin(req);
+  } catch (error) {
+    return NextResponse.json({ error: error.message }, { status: error.status || 401 });
+  }
   const supabase = createServerSupabaseClient();
   try {
     const { config } = await req.json();

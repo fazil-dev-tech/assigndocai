@@ -201,29 +201,19 @@ Output the comma-separated list now:`;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleStep1Next = async () => {
-    if (!form.title || !form.subject) {
-      typeof toast === 'function' ? toast("Please enter title and subject.", 'error') : console.error("Please enter title and subject.");
-      return;
-    }
-    
-    // Save tech stack back to form so generation logic can use it
-    setForm(prev => ({ ...prev, techStack }));
-    
-    setStep(2);
+  const handleBuildOutline = async () => {
+    setStep(3);
     
     if (extractedSections.length === 0) {
       setIsExtracting(true);
       try {
-        // We'll use the same outline endpoint but prompt it differently based on type
-        // Wait, we need to create an architecture logic or use existing outline endpoint with specific prompt
         const res = await fetchSecure('/api/copilot/outline', {
           method: 'POST',
           body: JSON.stringify({ 
             title: form.title, 
             subject: form.subject, 
             type: form.projectType || 'Full Stack Web App',
-            chapters: '6', // 6 standard architecture sections
+            chapters: '6',
             instructions: `Technology Stack: ${techStack.join(', ')}. Architecture Style: ${form.architectureStyle || 'MVC'}. Ensure sections cover Architecture, Database, API, Frontend, and Deployment.`
           })
         }, 1);
@@ -378,7 +368,8 @@ Format: [{"unit": "API Endpoints Specification", "text": "List of core endpoints
         {[
           { num: 1, label: 'Project Config', icon: Settings },
           { num: 2, label: 'Architecture & Tech', icon: Code },
-          { num: 3, label: 'Review & Generate', icon: Sparkles }
+          { num: 3, label: 'Blueprint Review', icon: Layers },
+          { num: 4, label: 'Generate', icon: Sparkles }
         ].map((s, idx) => {
           const Icon = s.icon;
           const isActive = step === s.num;
@@ -475,10 +466,10 @@ Format: [{"unit": "API Endpoints Specification", "text": "List of core endpoints
           {step === 2 && (
             <div style={{ minHeight: '400px' }}>
               
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem', marginBottom: '2rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '2rem', marginBottom: '2rem' }}>
                 <motion.div 
                   whileHover={{ scale: 1.01 }}
-                  style={{ background: 'linear-gradient(145deg, rgba(59, 130, 246, 0.1), rgba(16, 185, 129, 0.05))', padding: '1.5rem', borderRadius: '16px', border: '1px solid rgba(59, 130, 246, 0.2)', position: 'relative', overflow: 'hidden' }}
+                  style={{ background: 'linear-gradient(145deg, rgba(59, 130, 246, 0.15), rgba(16, 185, 129, 0.1))', padding: '1.5rem', borderRadius: '16px', border: '1px solid rgba(59, 130, 246, 0.3)', position: 'relative', overflow: 'hidden', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)', zIndex: 5 }}
                 >
                   <div style={{ position: 'absolute', top: 0, right: 0, width: '150px', height: '150px', background: '#3b82f6', filter: 'blur(80px)', opacity: 0.2, borderRadius: '50%' }} />
                   <h4 style={{ margin: '0 0 1rem 0', color: '#bfdbfe', display: 'flex', alignItems: 'center', gap: '0.5rem' }}><Code size={18} /> AI Tech Stack Inference</h4>
@@ -494,7 +485,7 @@ Format: [{"unit": "API Endpoints Specification", "text": "List of core endpoints
 
                 <motion.div 
                   whileHover={{ scale: 1.01 }}
-                  style={{ background: 'linear-gradient(145deg, rgba(139, 92, 246, 0.1), rgba(236, 72, 153, 0.05))', padding: '1.5rem', borderRadius: '16px', border: '1px solid rgba(139, 92, 246, 0.2)', position: 'relative', overflow: 'hidden' }}
+                  style={{ background: 'linear-gradient(145deg, rgba(139, 92, 246, 0.15), rgba(236, 72, 153, 0.1))', padding: '1.5rem', borderRadius: '16px', border: '1px solid rgba(139, 92, 246, 0.3)', position: 'relative', overflow: 'hidden', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)', zIndex: 5 }}
                 >
                   <h4 style={{ margin: '0 0 1rem 0', color: '#ddd6fe', display: 'flex', alignItems: 'center', gap: '0.5rem' }}><Layers size={18} /> Architecture Blueprint</h4>
                   <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Architectural Pattern</label>
@@ -513,25 +504,111 @@ Format: [{"unit": "API Endpoints Specification", "text": "List of core endpoints
                 </motion.div>
               </div>
 
+              <div style={{ marginTop: '2rem', background: 'rgba(255,255,255,0.02)', padding: '1.5rem', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)' }}>
+                <h4 style={{ marginTop: 0, marginBottom: '1.5rem', color: '#f8fafc', fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}><Settings size={18} color="#94a3b8" /> Document Specifications</h4>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1.5rem' }}>
+                  {[
+                    { key: 'includeCodeSnippets', label: 'Include Code Snippets' },
+                    { key: 'includeERDiagrams', label: 'Generate Schema ER Diagrams' },
+                    { key: 'includeAPIDocs', label: 'Include API Documentation' },
+                    { key: 'includeArchitectureDiagram', label: 'System Architecture Diagram' }
+                  ].map(toggle => (
+                    <label key={toggle.key} style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', cursor: 'pointer', color: '#cbd5e1', fontSize: '0.95rem' }}>
+                      <input 
+                        type="checkbox" 
+                        checked={form[toggle.key] !== false} 
+                        onChange={e => setForm({...form, [toggle.key]: e.target.checked})} 
+                        style={{ width: '18px', height: '18px', accentColor: '#3b82f6', cursor: 'pointer' }}
+                      />
+                      {toggle.label}
+                    </label>
+                  ))}
+                </div>
+              </div>
+
               <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '3rem' }}>
                 <motion.button whileHover={{ scale: 1.05 }} onClick={() => setStep(1)} style={{ background: 'rgba(255,255,255,0.05)', color: '#cbd5e1', padding: '0.8rem 2rem', borderRadius: '100px', border: '1px solid rgba(255,255,255,0.1)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <ArrowLeft size={16} /> Back
                 </motion.button>
                 <motion.button 
                   whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
-                  onClick={() => {
-                    setStep(3);
-                    if (extractedSections.length === 0) {
-                      // Ensure a baseline outline exists for projects
-                      setExtractedSections([
-                        { id: 1, unit: 'Introduction', num: 1, text: 'Project Motivation & Scope', included: true },
-                        { id: 2, unit: 'System Architecture', num: 2, text: 'High Level Design & Component Diagram', included: true },
-                        { id: 3, unit: 'Data Model', num: 3, text: 'ER Diagram & Schema', included: true },
-                        { id: 4, unit: 'API & Integration', num: 4, text: 'Endpoints and Sequence flow', included: true },
-                        { id: 5, unit: 'Implementation & UI', num: 5, text: 'Frontend interfaces and core logic', included: true },
-                      ]);
-                    }
-                  }} 
+                  onClick={handleBuildOutline} 
+                  style={{ background: 'linear-gradient(135deg, #3b82f6, #6366f1)', color: 'white', padding: '0.8rem 2.5rem', borderRadius: '100px', border: 'none', cursor: 'pointer', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '0.5rem', boxShadow: '0 10px 25px -5px rgba(59, 130, 246, 0.4)' }}
+                >
+                  Next: Outline Blueprint <ArrowRight size={16} />
+                </motion.button>
+              </div>
+            </div>
+          )}
+
+          {step === 3 && (
+            <div style={{ minHeight: '400px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
+                <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#f8fafc' }}><Layers size={24} color="#3b82f6" /> Blueprint Builder</h3>
+                <span style={{ fontSize: '0.9rem', background: 'rgba(59, 130, 246, 0.1)', border: '1px solid rgba(59, 130, 246, 0.3)', color: '#93c5fd', padding: '0.3rem 0.8rem', borderRadius: '100px' }}>{extractedSections.length} Sections Created</span>
+              </div>
+
+              {isExtracting ? (
+                <div style={{ textAlign: 'center', padding: '4rem 1rem', color: '#94a3b8', background: 'rgba(0,0,0,0.2)', borderRadius: '16px', border: '1px dashed rgba(255,255,255,0.1)' }}>
+                  <div className="spinner" style={{ width: '48px', height: '48px', borderTop: '3px solid #3b82f6', borderRight: '3px solid rgba(59,130,246,0.2)', borderBottom: '3px solid rgba(59,130,246,0.2)', borderLeft: '3px solid rgba(59,130,246,0.2)', borderRadius: '50%', animation: 'spin 1s linear infinite', margin: '0 auto 1.5rem' }}></div>
+                  <p style={{ fontSize: '1.1rem', color: '#e2e8f0' }}>Designing System Architecture...</p>
+                </div>
+              ) : (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                  <div style={{ background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(59,130,246,0.3)', borderRadius: '12px', padding: '0.5rem', marginBottom: '2rem', display: 'flex', gap: '0.5rem' }}>
+                    <input 
+                      value={refineQuery}
+                      onChange={e => setRefineQuery(e.target.value)}
+                      placeholder="Instruct AI: Add a section on WebSocket scaling..." 
+                      style={{ flex: 1, background: 'transparent', border: 'none', color: '#fff', outline: 'none', padding: '0.8rem 1rem' }}
+                      onKeyDown={e => e.key === 'Enter' && handleRefineArchitecture()}
+                    />
+                    <motion.button 
+                      whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
+                      onClick={handleRefineArchitecture} disabled={!refineQuery} 
+                      style={{ background: 'rgba(59,130,246,0.2)', color: '#bfdbfe', border: '1px solid rgba(59,130,246,0.4)', padding: '0 1.5rem', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 'bold' }}
+                    >
+                      <Sparkles size={16} /> Refine
+                    </motion.button>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '1rem', marginBottom: '1.5rem' }}>
+                    <motion.button whileHover={{ scale: 1.02 }} onClick={handlePredictSchema} style={{ flex: 1, background: 'rgba(16, 185, 129, 0.1)', color: '#a7f3d0', border: '1px solid rgba(16, 185, 129, 0.3)', padding: '0.8rem', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}><Layers size={16}/> Predict Schema</motion.button>
+                    <motion.button whileHover={{ scale: 1.02 }} onClick={handleScaffoldAPI} style={{ flex: 1, background: 'rgba(236, 72, 153, 0.1)', color: '#fbcfe8', border: '1px solid rgba(236, 72, 153, 0.3)', padding: '0.8rem', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}><Code size={16}/> Scaffold API</motion.button>
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                    {extractedSections.map((chapter, idx) => (
+                      <OutlineCard 
+                        key={chapter.id} 
+                        chapter={chapter} 
+                        index={idx} 
+                        onUpdate={(i, c) => { const n = [...extractedSections]; n[i] = c; setExtractedSections(n); }}
+                        onDelete={(i) => setExtractedSections(extractedSections.filter((_, idx) => idx !== i))}
+                        onExpand={() => {}} 
+                      />
+                    ))}
+                  </div>
+                  
+                  <div style={{ marginTop: '1.5rem', textAlign: 'center' }}>
+                    <motion.button 
+                      whileHover={{ backgroundColor: 'rgba(255,255,255,0.05)', borderColor: 'rgba(255,255,255,0.3)' }}
+                      onClick={() => setExtractedSections([...extractedSections, { id: Date.now(), unit: 'New Component', num: extractedSections.length + 1, text: 'Component Details...', included: true }])} 
+                      style={{ background: 'transparent', border: '1px dashed rgba(255,255,255,0.2)', color: '#cbd5e1', padding: '1rem 2rem', borderRadius: '12px', cursor: 'pointer', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}
+                    >
+                      <Plus size={18} /> Add Component manually
+                    </motion.button>
+                  </div>
+                </motion.div>
+              )}
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '3rem' }}>
+                <motion.button whileHover={{ scale: 1.05 }} onClick={() => setStep(2)} style={{ background: 'rgba(255,255,255,0.05)', color: '#cbd5e1', padding: '0.8rem 2rem', borderRadius: '100px', border: '1px solid rgba(255,255,255,0.1)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <ArrowLeft size={16} /> Back
+                </motion.button>
+                <motion.button 
+                  whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
+                  onClick={() => setStep(4)} disabled={isExtracting || extractedSections.length === 0} 
                   style={{ background: 'linear-gradient(135deg, #3b82f6, #6366f1)', color: 'white', padding: '0.8rem 2.5rem', borderRadius: '100px', border: 'none', cursor: 'pointer', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '0.5rem', boxShadow: '0 10px 25px -5px rgba(59, 130, 246, 0.4)' }}
                 >
                   Next: Final Review <ArrowRight size={16} />
@@ -540,7 +617,7 @@ Format: [{"unit": "API Endpoints Specification", "text": "List of core endpoints
             </div>
           )}
 
-          {step === 3 && (
+          {step === 4 && (
             <div>
               <div style={{ textAlign: 'center', marginBottom: '3rem' }}>
                 <h3 style={{ fontSize: '1.8rem', color: '#f8fafc', marginBottom: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
@@ -551,14 +628,14 @@ Format: [{"unit": "API Endpoints Specification", "text": "List of core endpoints
                 </p>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <motion.button whileHover={{ scale: 1.05 }} onClick={() => setStep(2)} style={{ background: 'rgba(255,255,255,0.05)', color: '#cbd5e1', padding: '1rem 2rem', borderRadius: '100px', border: '1px solid rgba(255,255,255,0.1)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <ArrowLeft size={16} /> Edit Architecture
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', justifyContent: 'space-between', alignItems: 'center' }}>
+                <motion.button whileHover={{ scale: 1.05 }} onClick={() => setStep(3)} style={{ background: 'rgba(255,255,255,0.05)', color: '#cbd5e1', padding: 'clamp(0.8rem, 3vw, 1rem) clamp(1rem, 4vw, 2rem)', borderRadius: '100px', border: '1px solid rgba(255,255,255,0.1)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem', flex: '1 1 auto', justifyContent: 'center' }}>
+                  <ArrowLeft size={16} /> Edit Blueprint
                 </motion.button>
                 <motion.button 
                   whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
                   onClick={() => onComplete(extractedSections)} 
-                  style={{ background: 'linear-gradient(135deg, #10b981, #059669)', color: 'white', padding: '1.2rem 3rem', borderRadius: '100px', border: 'none', cursor: 'pointer', fontWeight: '900', fontSize: '1.2rem', display: 'flex', alignItems: 'center', gap: '0.8rem', boxShadow: '0 15px 30px -10px rgba(16, 185, 129, 0.5)' }}
+                  style={{ background: 'linear-gradient(135deg, #10b981, #059669)', color: 'white', padding: 'clamp(1rem, 3vw, 1.2rem) clamp(1.5rem, 5vw, 3rem)', borderRadius: '100px', border: 'none', cursor: 'pointer', fontWeight: '900', fontSize: 'clamp(1rem, 4vw, 1.2rem)', display: 'flex', alignItems: 'center', gap: '0.8rem', boxShadow: '0 15px 30px -10px rgba(16, 185, 129, 0.5)', flex: '1 1 auto', justifyContent: 'center' }}
                 >
                   <Sparkles fill="#fff" size={20} /> Compile Documentation
                 </motion.button>

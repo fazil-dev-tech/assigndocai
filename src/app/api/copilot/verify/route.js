@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server';
+import { requireAuth } from '@/utils/authMiddleware';
 import { generateText } from '@/services/ai/providerRouter';
 
 export async function POST(req) {
   try {
+    await requireAuth(req);
     const { draftHtml, topic, subject } = await req.json();
 
     if (!draftHtml) {
@@ -22,10 +24,14 @@ CRITICAL INSTRUCTIONS:
 Draft HTML to Verify:
 ${draftHtml}`;
 
-    const verifiedHtml = await generateText(prompt, { maxTokens: 4000 });
+    const result = await generateText(prompt, { maxTokens: 4000 });
+    
+    if (!result.success) {
+      throw new Error(result.error || 'Verification AI failed');
+    }
 
     // Clean up any potential markdown wrappers that the AI might accidentally include
-    const cleanHtml = verifiedHtml.replace(/^```html\n?/, '').replace(/\n?```$/, '').trim();
+    const cleanHtml = result.text.replace(/^```html\n?/, '').replace(/\n?```$/, '').trim();
 
     return NextResponse.json({ verifiedHtml: cleanHtml });
   } catch (error) {

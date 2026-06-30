@@ -10,20 +10,12 @@ const limiter = rateLimit({
 });
 
 const docxSchema = z.object({
-  reportData: z.object({
-    subject: z.string().optional(),
-    dept: z.string().optional(),
-    inst: z.string().optional(),
-    headerLeft: z.string().optional(),
-    headerRight: z.string().optional(),
-    footerLeft: z.string().optional(),
-    footerRight: z.string().optional(),
-    fontFamily: z.string().optional()
-  }).passthrough().catch({}),
-  answers: z.array(z.any()).optional().default([]),
-  lineSpacing: z.string().optional(),
-  margins: z.string().optional()
-});
+  reportData: z.any().optional(),
+  answers: z.any().optional(),
+  lineSpacing: z.any().optional(),
+  margins: z.any().optional(),
+  typography: z.any().optional()
+}).passthrough();
 
 
 

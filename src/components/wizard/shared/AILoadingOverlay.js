@@ -6,8 +6,8 @@ export default function AILoadingOverlay({ isVisible, message = "AI Architect An
   const [secondsElapsed, setSecondsElapsed] = useState(0);
   const [metrics, setMetrics] = useState({
     cpuLoad: 45,
-    memoryAllocation: 12,
-    activeAgents: 3
+    memoryAllocation: 1.8,
+    networkOps: 3
   });
 
   useEffect(() => {
@@ -17,9 +17,9 @@ export default function AILoadingOverlay({ isVisible, message = "AI Architect An
       timer = setInterval(() => {
         setSecondsElapsed(prev => prev + 1);
         setMetrics({
-          cpuLoad: Math.min(100, Math.max(20, 45 + (Math.random() * 40 - 10))),
-          memoryAllocation: Math.min(64, Math.max(10, 12 + (Math.random() * 15))),
-          activeAgents: Math.floor(Math.random() * 10) + 2
+          cpuLoad: Math.min(100, Math.max(10, 45 + (Math.random() * 40 - 20))),
+          memoryAllocation: Math.min(6.4, Math.max(1.8, 1.8 + (Math.random() * 2))),
+          networkOps: Math.floor(Math.random() * 10) + 2
         });
       }, 1000);
     }
@@ -77,7 +77,7 @@ export default function AILoadingOverlay({ isVisible, message = "AI Architect An
           </div>
 
           {/* Metrics Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem', width: '100%', maxWidth: '600px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '1rem', width: '100%', maxWidth: '600px' }}>
             {/* CPU */}
             <div style={{ background: 'rgba(0,0,0,0.5)', padding: '1rem', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem', fontSize: '0.75rem', color: '#94a3b8' }}>
@@ -91,12 +91,12 @@ export default function AILoadingOverlay({ isVisible, message = "AI Architect An
 
             {/* Memory */}
             <div style={{ background: 'rgba(0,0,0,0.5)', padding: '1rem', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem', fontSize: '0.75rem', color: '#94a3b8' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: '#9ca3af', marginBottom: '5px' }}>
                 <span>Memory</span>
-                <span style={{ color: '#8b5cf6' }}>{Math.round(metrics.memoryAllocation)}GB</span>
+                <span style={{ color: '#8b5cf6' }}>{Math.round(metrics.memoryAllocation * 10) / 10}GB</span>
               </div>
-              <div style={{ width: '100%', height: '4px', background: 'rgba(255,255,255,0.1)', borderRadius: '100px' }}>
-                <motion.div animate={{ width: `${(metrics.memoryAllocation / 64) * 100}%` }} transition={{ duration: 1 }} style={{ height: '100%', background: '#8b5cf6', borderRadius: '100px' }} />
+              <div style={{ height: '4px', background: 'rgba(255,255,255,0.1)', borderRadius: '100px', overflow: 'hidden' }}>
+                <motion.div animate={{ width: `${(metrics.memoryAllocation / 6.4) * 100}%` }} transition={{ duration: 1 }} style={{ height: '100%', background: '#8b5cf6', borderRadius: '100px' }} />
               </div>
             </div>
 

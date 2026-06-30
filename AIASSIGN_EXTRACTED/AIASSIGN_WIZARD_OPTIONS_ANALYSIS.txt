@@ -1,0 +1,779 @@
+﻿# AssignAI Wizard Options Analysis
+
+## Scope
+
+This document analyzes the full wizard system in the project:
+
+- entry modules from dashboard
+- mode selection
+- template selection
+- report wizard
+- project wizard
+- question paper wizard
+- topic-related project flow
+- batch wizard
+- common generation integration
+
+The main goal is to answer:
+
+- what options exist
+- where they appear
+- whether they actually affect generation
+- which options are partial, duplicated, missing, or not connected
+
+---
+
+## 1. Wizard System Map
+
+The current wizard system is not one wizard. It is a stack of flows:
+
+1. Dashboard module selection
+2. Mode explanation screen
+3. Template gallery
+4. One of several wizard implementations
+5. Shared generation pipeline in `src/app/page.js`
+6. Editor / export flow
+
+### Entry points
+
+Main wizard entry modules:
+
+- `professional_report`
+- `project_assignment`
+- `question_paper`
+
+Admin-only batch flow:
+
+- `batch-wizard`
+
+Key routing logic:
+
+- [page.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/app/page.js:469)
+- [page.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/app/page.js:1985)
+- [page.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/app/page.js:2083)
+
+---
+
+## 2. Dashboard-Level Options
+
+User-facing module cards:
+
+- Professional Report
+- Project Assignment
+- Question Paper Solver
+
+Admin-only tools:
+
+- Batch Generator
+- Admin Dashboard link
+
+Source:
+
+- [DashboardView.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/components/views/DashboardView.js:49)
+
+### Analysis
+
+This part is clear and well structured.
+
+### Issues
+
+- Admin gating is based on a hardcoded email in the UI, not a strong UI capability model.
+- There are duplicated dashboard components in the codebase, which suggests architectural drift.
+
+---
+
+## 3. Mode Header Layer
+
+The app inserts a separate explanation screen before template selection:
+
+- Professional Report
+- Project Assignment
+- Question Paper Solver
+
+Source:
+
+- [ModeHeader.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/components/landing/ModeHeader.js:4)
+
+### What it does well
+
+- explains each generation mode
+- lists what it can generate
+- sets user expectations before wizard entry
+
+### Limits
+
+- this screen is descriptive only
+- it does not shape behavior directly
+
+---
+
+## 4. Template Gallery Analysis
+
+### Professional Report templates
+
+- `blank`
+- `sit_report`
+- `research`
+- `internship`
+
+### Project Assignment templates
+
+- `topic_related_document`
+- `web_app`
+- `ai_ml`
+- `dbms`
+- `final_year`
+
+### Question Paper templates
+
+- `exam_model`
+- `step_by_step`
+- `programming`
+
+Source:
+
+- [TemplateGallery.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/components/templates/TemplateGallery.js:4)
+
+### Real integration status
+
+Only one template has actual branch logic:
+
+- `topic_related_document`
+
+Source:
+
+- [page.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/app/page.js:1998)
+
+Everything else in the template gallery is mostly cosmetic labeling right now.
+
+### Important finding
+
+The following template IDs are selectable but do not appear to change generator logic:
+
+- `blank`
+- `sit_report`
+- `research`
+- `internship`
+- `web_app`
+- `ai_ml`
+- `dbms`
+- `final_year`
+- `exam_model`
+- `step_by_step`
+- `programming`
+
+Source:
+
+- [page.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/app/page.js:481)
+- [page.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/app/page.js:1998)
+
+### Premium badge status
+
+`isPremium` exists visually, but there is no real enforcement in the template card itself.
+
+Source:
+
+- [TemplateCard.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/components/templates/TemplateCard.js:39)
+
+### Verdict
+
+Template system currently behaves more like a **design/marketing layer** than a **real template engine**.
+
+---
+
+## 5. Professional Report Wizard
+
+Source:
+
+- [ReportWizard.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/components/wizard/ReportWizard.js:10)
+
+### Steps
+
+1. Configuration
+2. AI Outline Builder
+3. Review & Generate
+
+### Step 1 visible options
+
+- Ultra Think AI Auto-Fill
+- Generation engine selector
+- Report title
+- Subject / domain
+- Course code
+- Context persona
+- AI persona auto-suggestions
+- Include abstract
+- Auto-generate TOC
+- Include bibliography
+- AI generated diagrams
+
+Sources:
+
+- [ReportWizard.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/components/wizard/ReportWizard.js:304)
+- [GenerationModeSelector.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/components/generation/GenerationModeSelector.js:6)
+
+### Step 2 visible options
+
+- AI-generated outline
+- refine outline with prompt
+- edit chapter cards
+- delete chapter
+- expand chapter into subchapters
+- add custom chapter
+
+Source:
+
+- [ReportWizard.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/components/wizard/ReportWizard.js:461)
+
+### Step 3 visible review
+
+- chapter count
+- abstract summary indicator
+- TOC summary indicator
+- bibliography summary indicator
+
+Source:
+
+- [ReportWizard.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/components/wizard/ReportWizard.js:533)
+
+### Real option integration
+
+#### Actually used by generation
+
+- `title`
+- `subject`
+- `course`
+- `customInstructions`
+- `contextPersona`
+- `includeAbstract`
+- `includeTOC`
+
+Sources:
+
+- [page.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/app/page.js:920)
+- [page.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/app/page.js:1023)
+
+#### Partially used
+
+- `contentLength`
+  It changes chapter count and word depth logic, but there is no clear visible control in the report wizard UI.
+
+Sources:
+
+- [ReportWizard.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/components/wizard/ReportWizard.js:88)
+- [page.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/app/page.js:965)
+
+#### Visible but not truly wired
+
+- `generationMode`
+  It is selectable in UI, but there is no meaningful usage in the shared generator.
+
+- `includeBibliography`
+  It appears in UI and review summary, but it does not automatically inject a bibliography section in the main generation flow.
+
+- `includeDiagrams`
+  The toggle exists, but diagram generation is actually controlled by global `includeImages`, not this report-specific flag.
+
+Sources:
+
+- [ReportWizard.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/components/wizard/ReportWizard.js:361)
+- [ReportWizard.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/components/wizard/ReportWizard.js:433)
+- [page.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/app/page.js:188)
+- [page.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/app/page.js:962)
+
+#### Referenced in code but missing UI
+
+- `reportType`
+- `citationStyle`
+
+Sources:
+
+- [ReportWizard.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/components/wizard/ReportWizard.js:96)
+- [ReportWizard.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/components/wizard/ReportWizard.js:555)
+
+#### Dead / unused support logic
+
+- `showLayoutConfig`
+- `autoSuggestHeaders()`
+
+These exist in the component but are not exposed in the visible configuration UI.
+
+Sources:
+
+- [ReportWizard.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/components/wizard/ReportWizard.js:12)
+- [ReportWizard.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/components/wizard/ReportWizard.js:224)
+
+### Verdict
+
+Professional Report is the most complete wizard, but even here several user-facing options are not fully honored by the generator.
+
+---
+
+## 6. Project Assignment Wizard
+
+Source:
+
+- [ProjectWizard.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/components/wizard/ProjectWizard.js:12)
+
+### Steps
+
+1. Project Config
+2. Architecture & Tech
+3. Review & Generate
+
+### Step 1 visible options
+
+- Project title
+- Problem domain
+- Unified intent / abstract
+
+Source:
+
+- [ProjectWizard.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/components/wizard/ProjectWizard.js:430)
+
+### Step 2 visible options
+
+- AI tech stack inference
+- editable tech stack chips
+- architectural pattern
+- database strategy
+- auto-suggest architecture
+
+Source:
+
+- [ProjectWizard.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/components/wizard/ProjectWizard.js:475)
+
+### Step 3 visible options
+
+- simple confirmation
+- compile documentation
+
+Source:
+
+- [ProjectWizard.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/components/wizard/ProjectWizard.js:543)
+
+### Real option integration
+
+#### Actually used
+
+- `title`
+- `subject`
+- `unifiedIntent`
+- `techStack` during outline planning
+- `architectureStyle` during outline planning
+
+Sources:
+
+- [ProjectWizard.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/components/wizard/ProjectWizard.js:97)
+- [ProjectWizard.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/components/wizard/ProjectWizard.js:220)
+- [page.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/app/page.js:1047)
+
+#### Only indirectly used
+
+- `architectureStyle`
+  It influences outline generation, but not the final per-section generation prompt in a strong consistent way.
+
+- `techStack`
+  It influences outline creation and a separate boilerplate export routine, but not the final project section prompts consistently.
+
+Source:
+
+- [ProjectWizard.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/components/wizard/ProjectWizard.js:227)
+- [page.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/app/page.js:1655)
+
+#### Visible but weakly connected
+
+- `databaseType`
+  User can edit it, but it does not clearly propagate into the main generation pipeline.
+
+#### Hidden or dormant flags
+
+- `includeCodeSnippets`
+- `includeERDiagrams`
+- `includeAPIDocs`
+
+These are initialized, but there is no visible UI for them and no strong end-to-end use in the current wizard flow.
+
+Sources:
+
+- [ProjectWizard.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/components/wizard/ProjectWizard.js:193)
+
+#### Important hidden behavior
+
+The shared generator checks:
+
+- `includeArchitectureDiagram`
+
+But the project wizard does not expose this as a user toggle. Because the generator checks `!== false`, the architecture section is effectively always included unless some other path explicitly sets it false.
+
+Source:
+
+- [page.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/app/page.js:940)
+
+#### Unused helper functions
+
+- `handlePredictSchema()`
+- `handleScaffoldAPI()`
+- `showLayoutConfig`
+- `autoSuggestHeaders()`
+
+These indicate planned depth that is not surfaced in the current step UI.
+
+Sources:
+
+- [ProjectWizard.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/components/wizard/ProjectWizard.js:305)
+- [ProjectWizard.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/components/wizard/ProjectWizard.js:332)
+- [ProjectWizard.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/components/wizard/ProjectWizard.js:51)
+
+### Biggest structural issue
+
+The project wizard prepares outline/refinement logic in code, but the visible wizard UI mostly shows tech stack and architecture inputs, not a real editable section-outline stage like the report wizard. So the user has much less control over the project document structure than the underlying code suggests.
+
+### Verdict
+
+Project Assignment has strong concepts but is only partially realized. It contains the most dormant option logic of the three main wizards.
+
+---
+
+## 7. Topic Related Document Flow
+
+Source:
+
+- [TopicRelatedDocumentFlow.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/components/wizard/TopicRelatedDocumentFlow.js:6)
+
+### What it does
+
+This is a special branch used only when the selected project template is `topic_related_document`.
+
+Flow:
+
+1. User types a broad topic
+2. AI suggests 3 architecture directions
+3. User picks one
+4. Form is populated with title, subject, topic, tech stack
+5. A fixed 7-section structure is created
+
+### Important finding
+
+This flow is genuinely custom.
+It is the only template branch in the app that clearly changes behavior.
+
+### Limitation
+
+The resulting sections are static:
+
+- Abstract
+- Problem Statement
+- System Architecture
+- Module Description
+- Database Design
+- Implementation Plan
+- Conclusion
+
+They are not dynamically refined per selected direction beyond the metadata that gets written into the form.
+
+### Verdict
+
+Good branch concept, but still only a shallow template specialization.
+
+---
+
+## 8. Question Paper Wizard
+
+Source:
+
+- [QuestionWizard.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/components/wizard/QuestionWizard.js:8)
+
+### Steps
+
+1. Exam metadata + generation settings
+2. Upload / extract / review questions
+3. Solve summary and start
+
+### Step 1 visible options
+
+- Ultra Think AI Auto-Fill
+- Exam title
+- Subject
+- Course code
+- Department
+- Institution
+- Mark-wise auto scaling
+- Include formula sheet
+- Include answer key table
+- AI generated diagrams
+- Optional header/footer customization
+
+Source:
+
+- [QuestionWizard.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/components/wizard/QuestionWizard.js:329)
+
+### Step 2 visible options
+
+- Upload PDF
+- Upload image
+- Manual question typing
+- question include checkbox
+- editable unit
+- editable marks
+- editable question text
+- add missing question
+
+Source:
+
+- [QuestionWizard.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/components/wizard/QuestionWizard.js:478)
+
+### Step 3 visible summary
+
+- included question count
+- total marks
+- estimated solving time
+- mark scaling on/off
+- answer key indicator
+- formula sheet indicator
+
+Source:
+
+- [QuestionWizard.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/components/wizard/QuestionWizard.js:597)
+
+### Real option integration
+
+#### Actually used
+
+- `title`
+- `subject`
+- `course`
+- `dept`
+- `inst`
+- extracted question text
+- extracted marks
+- extracted difficulty
+- `markScaling`
+- `includeFormulaSheet`
+
+Sources:
+
+- [QuestionWizard.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/components/wizard/QuestionWizard.js:110)
+- [page.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/app/page.js:908)
+- [page.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/app/page.js:1099)
+
+#### Visible but not truly wired
+
+- `includeAnswerKey`
+  It appears in UI and summary, but there is no clear answer-key generation stage in the shared solver flow.
+
+- `includeDiagrams`
+  The toggle exists, but diagram generation is actually controlled by global `includeImages`, not by this flag.
+
+Sources:
+
+- [QuestionWizard.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/components/wizard/QuestionWizard.js:420)
+- [QuestionWizard.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/components/wizard/QuestionWizard.js:424)
+- [page.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/app/page.js:188)
+- [page.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/app/page.js:962)
+
+#### Defined but not exposed meaningfully
+
+- `answerStyle`
+- `answerLength`
+
+These defaults are initialized, but there is no user-facing control and no meaningful downstream use in the main solver prompts.
+
+Source:
+
+- [QuestionWizard.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/components/wizard/QuestionWizard.js:84)
+
+### Strength
+
+This wizard has the clearest actual operational bridge from UI to generator:
+
+- OCR / PDF parse
+- metadata deduction
+- mark-aware solving
+- question inclusion filtering
+
+### Verdict
+
+Question Paper is the most functionally grounded wizard, but several advertised options still do not drive generation directly.
+
+---
+
+## 9. Batch Wizard
+
+Source:
+
+- [page.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/app/page.js:2083)
+
+### Modes
+
+- Question Paper Solver
+- Professional Report
+- Project Assignment
+
+### Steps
+
+0. Details
+1. Question upload for question-paper mode only
+2. CSV upload
+3.5 Student selection
+3. Review
+4. Generate
+
+### Actual options
+
+#### Common details
+
+- batch mode
+- assignment title
+- subject
+- course code
+- department
+- institution
+- generate AI diagrams/images
+
+#### Question-paper batch specific
+
+- upload paper
+- edit extracted questions
+
+#### CSV-specific branching
+
+- question paper CSV: `name, roll`
+- professional report CSV: `name, roll, topic, instructions`
+- project assignment CSV: `name, roll, project idea`
+
+Sources:
+
+- [page.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/app/page.js:2101)
+- [page.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/app/page.js:2189)
+- [page.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/app/page.js:498)
+
+### Integration status
+
+Batch wizard is real and functional in concept, but it bypasses many of the richer single-document wizard options. It is more of a bulk execution shell than a true multi-wizard super-flow.
+
+### Important warning sign
+
+The review step explicitly warns users to use multiple Gmail logins in multiple tabs to avoid provider blocking.
+
+Source:
+
+- [page.js](/C:/Users/moham/OneDrive/Desktop/AIASSIGN%20SOURCE%20CODE%20-%20Copy%20(2)/src/app/page.js:2268)
+
+That is strong evidence that the batch architecture is not production-grade yet.
+
+---
+
+## 10. Cross-Wizard Option Integration Matrix
+
+## Options that are truly connected
+
+- `title`
+- `subject`
+- `course`
+- `customInstructions`
+- `contextPersona`
+- `unifiedIntent`
+- extracted outline / extracted questions
+- `includeAbstract`
+- `includeTOC`
+- `includeFormulaSheet`
+- `markScaling`
+- question marks / difficulty
+
+## Options that exist but are only partially connected
+
+- `techStack`
+- `architectureStyle`
+- `databaseType`
+- `contentLength`
+- `selectedTemplate`
+
+## Options that appear in UI or defaults but are not fully honored
+
+- `generationMode`
+- `includeBibliography`
+- `includeDiagrams`
+- `includeAnswerKey`
+- `answerStyle`
+- `answerLength`
+- `includeCodeSnippets`
+- `includeERDiagrams`
+- `includeAPIDocs`
+- `includeArchitectureDiagram` as a user choice
+- `reportType`
+- `citationStyle`
+
+---
+
+## 11. Biggest Findings
+
+### Finding 1
+
+The wizard system looks richer than it really is.
+
+There are many visible choices, but not all of them drive the generator.
+
+### Finding 2
+
+Template selection is mostly superficial.
+
+Only `topic_related_document` creates a real branch.
+
+### Finding 3
+
+Professional Report has the best outline editing flow.
+
+Project Assignment has the most dormant logic.
+
+Question Paper has the strongest actual data-to-generation pipeline.
+
+### Finding 4
+
+Several options are global or shared in ways the UI does not make clear.
+
+Example:
+
+- diagram generation uses global `includeImages`
+- not wizard-specific `includeDiagrams`
+
+### Finding 5
+
+There is a lot of dead or semi-dead wizard support code:
+
+- unused header/footer suggestion logic
+- unused schema/API scaffolding helpers
+- legacy `Wizard.js`
+- unexposed toggles and defaults
+
+---
+
+## 12. What Should Be Fixed First
+
+1. Make template IDs actually alter prompt strategy, structure, and export behavior.
+2. Unify option names and connect every visible toggle to real generation logic.
+3. Remove dormant options or finish them properly.
+4. Give Project Assignment a real editable outline stage like ReportWizard.
+5. Make question-paper answer-key and diagram options actually functional.
+6. Replace global hidden option dependencies with explicit wizard-owned settings.
+7. Remove or archive legacy `Wizard.js` if no longer used.
+
+---
+
+## Final Verdict
+
+The wizard system is ambitious and visually impressive, but it is currently a mix of:
+
+- real generation controls
+- partially wired controls
+- cosmetic template labels
+- dormant internal features
+
+If judged strictly as a production wizard architecture:
+
+- **Professional Report Wizard:** most complete
+- **Question Paper Wizard:** most operationally real
+- **Project Assignment Wizard:** most under-connected
+- **Template Layer:** mostly cosmetic except one branch
+- **Batch Wizard:** useful, but not deeply integrated with the richer single-document options
+

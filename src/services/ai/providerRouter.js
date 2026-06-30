@@ -30,7 +30,7 @@ async function getSystemConfig() {
   } catch (e) {
     console.warn('[ProviderRouter] Failed to fetch config, using defaults');
   }
-  return { global_temperature: 0.7, smart_routing: true, primary_text_engine: 'meta/llama-3.1-70b-instruct' };
+  return { global_temperature: 0.5, smart_routing: true, primary_text_engine: 'meta/llama-3.1-70b-instruct' };
 }
 
 /**
@@ -40,7 +40,7 @@ async function getSystemConfig() {
  * @returns {Promise<{success: boolean, text: string, provider: string, model: string, fallbackUsed: boolean, latencyMs: number}>}
  */
 export async function generateText(prompt, options = {}) {
-  const { maxTokens = 16384, temperature = 0.7, topP = 0.95, stream = false } = options;
+  const { maxTokens = 8192, temperature = 0.5, topP = 0.95, stream = false, role = 'researcher' } = options;
   const config = await getSystemConfig();
   const effectiveTemp = config.global_temperature !== undefined ? config.global_temperature : temperature;
   const useSmartRouting = config.smart_routing !== undefined ? config.smart_routing : true;
@@ -49,11 +49,20 @@ export async function generateText(prompt, options = {}) {
   const apiKey1 = process.env.NVIDIA_API_KEY;
   const apiKey2 = process.env.NVIDIA_FALLBACK_API_KEY;
 
-  const tiers = [
-    { model: 'meta/llama-3.1-70b-instruct', apiKey: apiKey1, label: 'Llama-70B', maxTokens: maxTokens },
-    { model: 'meta/llama-3.1-8b-instruct', apiKey: apiKey2, label: 'Llama-8B', maxTokens: Math.min(maxTokens, 4096) },
-    { model: 'google/gemma-4-31b-it', apiKey: apiKey1, label: 'Gemma-31B', maxTokens: Math.min(maxTokens, 8192) }
-  ];
+  let tiers = [];
+  if (role === 'typesetter') {
+    // Typesetter exclusively uses the Fallback Key and 8B model for max speed and parallel safety
+    tiers = [
+      { model: 'meta/llama-3.1-8b-instruct', apiKey: apiKey2, label: 'Llama-8B (Typesetter)', maxTokens: Math.min(maxTokens, 4096) }
+    ];
+  } else {
+    // Researcher uses Primary Key and 70B model with full cascade
+    tiers = [
+      { model: 'meta/llama-3.1-70b-instruct', apiKey: apiKey1, label: 'Llama-70B', maxTokens: maxTokens },
+      { model: 'meta/llama-3.1-8b-instruct', apiKey: apiKey2, label: 'Llama-8B', maxTokens: Math.min(maxTokens, 4096) },
+      { model: 'google/gemma-4-31b-it', apiKey: apiKey1, label: 'Gemma-31B', maxTokens: Math.min(maxTokens, 8192) }
+    ];
+  }
 
   for (let i = 0; i < tiers.length; i++) {
     const tier = tiers[i];
@@ -97,7 +106,7 @@ export async function generateText(prompt, options = {}) {
  * @returns {Promise<{stream: ReadableStream|null, provider: string, model: string, error?: string}>}
  */
 export async function generateTextStream(prompt, options = {}) {
-  const { maxTokens = 16384, temperature = 0.7, topP = 0.95 } = options;
+  const { maxTokens = 8192, temperature = 0.5, topP = 0.95 } = options;
   let lastError = 'Unknown error';
 
   const apiKey1 = process.env.NVIDIA_API_KEY;

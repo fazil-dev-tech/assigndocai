@@ -44,7 +44,10 @@ export async function POST(req) {
           if (resData.success && resData.data) {
             rawHTML = resData.data;
           }
-        } catch (e) { console.error('AI Generation error:', e); }
+        } catch (e) {
+          console.error('AI Generation error:', e);
+          throw new Error(`Failed to generate content for question: ${q.text}`);
+        }
 
         let finalHtml = rawHTML;
         
@@ -56,7 +59,10 @@ export async function POST(req) {
             subject: form.subject
           });
           if (vData.verifiedHtml) finalHtml = vData.verifiedHtml;
-        } catch (e) {}
+        } catch (e) {
+          console.error('Batch Worker Verification Error:', e);
+          await redis.hset(`batch_job:${jobId}:meta`, { status: 'failed_verification' });
+        }
 
         answers.push({ ...q, num: j + 1, answerHTML: finalHtml, wizardMode: 'question_paper' });
       }
@@ -74,7 +80,10 @@ export async function POST(req) {
           projectIdea: student.projectIdea
         });
         if (resData.success && resData.data) rawHTML = resData.data;
-      } catch(e) {}
+      } catch(e) {
+        console.error('Batch Worker Generation Error:', e);
+        await redis.hset(`batch_job:${jobId}:meta`, { status: 'failed_generation' });
+      }
       
       answers.push({
         num: 1,

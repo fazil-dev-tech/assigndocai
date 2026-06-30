@@ -1,6 +1,8 @@
-import React from 'react';
-import { motion } from 'framer-motion';
+import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import { FileText, Plus, Clock, Trash2 } from 'lucide-react';
+import { createClient } from '@/utils/supabase/client';
 
 export default function DashboardView({ 
   user, 
@@ -15,6 +17,50 @@ export default function DashboardView({
   signOut,
   startWizard
 }) {
+  const [showBatchContactModal, setShowBatchContactModal] = useState(false);
+  const [batchContactNumber, setBatchContactNumber] = useState('');
+  const [isSubmittingBatch, setIsSubmittingBatch] = useState(false);
+  const [batchSubmitStatus, setBatchSubmitStatus] = useState(null);
+
+  const handleBatchRequest = async () => {
+    if (!batchContactNumber.trim()) return;
+    setIsSubmittingBatch(true);
+    setBatchSubmitStatus(null);
+    try {
+      const supabase = createClient();
+      const session = await supabase.auth.getSession();
+      const token = session?.data?.session?.access_token;
+      
+      const response = await fetch('/api/email', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          recipient: 'assigndocai.team@gmail.com',
+          subject: 'Requesting Batch Generation Access',
+          message: `Hello AssignDoc AI Team,\n\nUser ${user?.email || 'Unknown'} is requesting access to the Batch Generation module.\n\nContact Number Provided: ${batchContactNumber}\n\nPlease reach out to them regarding this request.\n\nThank you.`,
+          attachmentType: 'none'
+        })
+      });
+      if (response.ok) {
+        setBatchSubmitStatus('success');
+        setTimeout(() => {
+          setShowBatchContactModal(false);
+          setBatchSubmitStatus(null);
+          setBatchContactNumber('');
+        }, 2000);
+      } else {
+        setBatchSubmitStatus('error');
+      }
+    } catch (err) {
+      setBatchSubmitStatus('error');
+    } finally {
+      setIsSubmittingBatch(false);
+    }
+  };
+
   return (
     <div className="dashboard-container" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', color: '#fff', padding: '2rem' }}>
       <div className="dashboard-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '3rem' }}>
@@ -24,9 +70,6 @@ export default function DashboardView({
           </h1>
           <p style={{ color: '#94a3b8', margin: 0 }}>What would you like to create today?</p>
         </div>
-        <button onClick={signOut} className="btn btn-secondary" style={{ padding: '0.5rem 1rem', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff' }}>
-          Sign Out
-        </button>
       </div>
 
       <div className="stats-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1.5rem', marginBottom: '3rem' }}>
@@ -117,6 +160,29 @@ export default function DashboardView({
               </div>
             </div>
           </div>
+
+          {/* Batch Generation Card */}
+          <div
+            className="premium-module-card"
+            onClick={() => setShowBatchContactModal(true)}
+            style={{ '--card-glow-color': 'rgba(245, 158, 11, 0.5)', cursor: 'pointer' }}
+          >
+            <div className="card-glow"></div>
+            <div className="icon-wrapper">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                <line x1="12" y1="22.08" x2="12" y2="12"></line>
+              </svg>
+            </div>
+            <h4>Batch Generation</h4>
+            <p>Generate hundreds of unique reports from a CSV file automatically.</p>
+            <div className="premium-module-btn-wrapper">
+              <div className="premium-module-btn">
+                Request Access <span>→</span>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -203,6 +269,156 @@ export default function DashboardView({
             </motion.div>
           ))}
         </div>
+      )}
+
+      {/* Batch Contact Modal */}
+      {typeof document !== 'undefined' && createPortal(
+        <AnimatePresence>
+          {showBatchContactModal && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              style={{
+                position: 'fixed',
+                inset: 0,
+                background: 'rgba(15, 23, 42, 0.8)',
+                backdropFilter: 'blur(12px)',
+                zIndex: 99999,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '1rem'
+              }}
+              onClick={() => setShowBatchContactModal(false)}
+            >
+              <motion.div
+                initial={{ scale: 0.95, opacity: 0, y: 30 }}
+                animate={{ scale: 1, opacity: 1, y: 0 }}
+                exit={{ scale: 0.95, opacity: 0, y: 20 }}
+                transition={{ type: 'spring', stiffness: 300, damping: 25 }}
+                onClick={e => e.stopPropagation()}
+                style={{
+                  background: 'linear-gradient(145deg, rgba(30,41,59,0.95) 0%, rgba(15,23,42,0.95) 100%)',
+                  border: '1px solid rgba(255, 255, 255, 0.1)',
+                  borderRadius: '24px',
+                  padding: '2.5rem',
+                  width: '100%',
+                  maxWidth: '440px',
+                  boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255,255,255,0.1), 0 0 40px rgba(139, 92, 246, 0.15)',
+                  position: 'relative',
+                  overflow: 'hidden'
+                }}
+              >
+                  {/* Ambient Glow */}
+                  <div style={{ position: 'absolute', top: '-50%', left: '-20%', width: '150%', height: '100%', background: 'radial-gradient(circle, rgba(168,85,247,0.08) 0%, transparent 60%)', pointerEvents: 'none', zIndex: 0 }} />
+                  <div style={{ position: 'relative', zIndex: 1 }}>
+                    <h2 style={{ margin: '0 0 1rem 0', color: '#f8fafc', fontSize: '1.75rem', display: 'flex', alignItems: 'center', gap: '0.75rem', fontWeight: 'bold', letterSpacing: '-0.5px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '40px', height: '40px', borderRadius: '12px', background: 'rgba(139, 92, 246, 0.2)', border: '1px solid rgba(139, 92, 246, 0.3)' }}>
+                        <span style={{ fontSize: '1.25rem' }}>📦</span>
+                      </div>
+                      Batch Generation
+                    </h2>
+                    <p style={{ color: '#94a3b8', fontSize: '1rem', marginBottom: '1.75rem', lineHeight: 1.6 }}>
+                      For batch generation access, please contact our enterprise team. Enter your contact number below to securely pre-fill an email request.
+                    </p>
+                  <div style={{ marginBottom: '2rem' }}>
+                    <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.9rem', fontWeight: 500 }}>Contact Number</label>
+                    <input
+                      type="tel"
+                      value={batchContactNumber}
+                      onChange={(e) => setBatchContactNumber(e.target.value)}
+                      placeholder="+1 (555) 000-0000"
+                      disabled={isSubmittingBatch}
+                      style={{
+                        width: '100%',
+                        padding: '1rem',
+                        background: 'rgba(15, 23, 42, 0.6)',
+                        border: '1px solid rgba(255, 255, 255, 0.1)',
+                        borderRadius: '12px',
+                        color: '#f8fafc',
+                        outline: 'none',
+                        fontSize: '1rem',
+                        transition: 'all 0.2s',
+                        boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.2)',
+                        opacity: isSubmittingBatch ? 0.6 : 1
+                      }}
+                      onFocus={(e) => { e.target.style.borderColor = '#a855f7'; e.target.style.boxShadow = '0 0 0 3px rgba(168, 85, 247, 0.2), inset 0 2px 4px rgba(0,0,0,0.2)'; }}
+                      onBlur={(e) => { e.target.style.borderColor = 'rgba(255, 255, 255, 0.1)'; e.target.style.boxShadow = 'inset 0 2px 4px rgba(0,0,0,0.2)'; }}
+                    />
+                    {batchSubmitStatus === 'success' && (
+                      <motion.div initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} style={{ color: '#10b981', fontSize: '0.9rem', marginTop: '0.75rem', display: 'flex', alignItems: 'center', gap: '6px', background: 'rgba(16, 185, 129, 0.1)', padding: '8px 12px', borderRadius: '8px', border: '1px solid rgba(16, 185, 129, 0.2)' }}>
+                        <span style={{ fontSize: '1rem' }}>✓</span> Request sent successfully!
+                      </motion.div>
+                    )}
+                    {batchSubmitStatus === 'error' && (
+                      <motion.div initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} style={{ color: '#ef4444', fontSize: '0.9rem', marginTop: '0.75rem', display: 'flex', alignItems: 'center', gap: '6px', background: 'rgba(239, 68, 68, 0.1)', padding: '8px 12px', borderRadius: '8px', border: '1px solid rgba(239, 68, 68, 0.2)' }}>
+                        <span style={{ fontSize: '1rem' }}>⚠️</span> Failed to send request.
+                      </motion.div>
+                    )}
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end' }}>
+                    <button
+                      onClick={() => {
+                        setShowBatchContactModal(false);
+                        setBatchSubmitStatus(null);
+                      }}
+                      disabled={isSubmittingBatch}
+                      style={{
+                        padding: '0.75rem 1.25rem',
+                        background: 'rgba(255, 255, 255, 0.05)',
+                        border: '1px solid rgba(255, 255, 255, 0.1)',
+                        borderRadius: '12px',
+                        color: '#cbd5e1',
+                        cursor: isSubmittingBatch ? 'not-allowed' : 'pointer',
+                        fontSize: '0.95rem',
+                        fontWeight: 500,
+                        transition: 'all 0.2s',
+                        opacity: isSubmittingBatch ? 0.5 : 1
+                      }}
+                      onMouseOver={e => { if (!isSubmittingBatch) e.currentTarget.style.background = 'rgba(255, 255, 255, 0.1)'; }}
+                      onMouseOut={e => { if (!isSubmittingBatch) e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)'; }}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={handleBatchRequest}
+                      disabled={isSubmittingBatch || !batchContactNumber.trim()}
+                      style={{
+                        padding: '0.75rem 1.5rem',
+                        background: 'linear-gradient(135deg, #a855f7 0%, #6d28d9 100%)',
+                        color: '#fff',
+                        border: 'none',
+                        borderRadius: '12px',
+                        fontWeight: 600,
+                        cursor: (isSubmittingBatch || !batchContactNumber.trim()) ? 'not-allowed' : 'pointer',
+                        fontSize: '0.95rem',
+                        transition: 'all 0.2s',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.5rem',
+                        boxShadow: '0 8px 16px rgba(139, 92, 246, 0.25), inset 0 1px 0 rgba(255,255,255,0.2)',
+                        opacity: (isSubmittingBatch || !batchContactNumber.trim()) ? 0.6 : 1,
+                        transform: 'translateY(0)'
+                      }}
+                      onMouseOver={(e) => { if (!isSubmittingBatch && batchContactNumber.trim()) { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 12px 20px rgba(139, 92, 246, 0.4), inset 0 1px 0 rgba(255,255,255,0.2)'; } }}
+                      onMouseOut={(e) => { if (!isSubmittingBatch && batchContactNumber.trim()) { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 8px 16px rgba(139, 92, 246, 0.25), inset 0 1px 0 rgba(255,255,255,0.2)'; } }}
+                    >
+                      {isSubmittingBatch ? (
+                        <>
+                          <div style={{ width: '16px', height: '16px', border: '2px solid rgba(255,255,255,0.3)', borderTopColor: '#fff', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
+                          Sending...
+                        </>
+                      ) : 'Contact Team'}
+                    </button>
+                  </div>
+                  </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>,
+        document.body
       )}
     </div>
   );

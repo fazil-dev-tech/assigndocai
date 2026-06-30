@@ -406,31 +406,71 @@ ${rawText.substring(0, 8000)}`;
           </div>
 
           <div style={{ gridColumn: '1 / -1', background: 'rgba(255,255,255,0.02)', padding: '1.5rem', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)' }}>
-            <h4 style={{ marginTop: 0, marginBottom: '1rem', color: '#fbcfe8' }}>Generation Options</h4>
+            <h4 style={{ marginTop: 0, marginBottom: '1rem', color: '#fbcfe8' }}>Generation & Output Settings</h4>
+            
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.5rem' }}>
+              <div>
+                <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1' }}>Output Style / Tone</label>
+                <select className="form-control" value={form.answerStyle || 'Student Notebook'} onChange={e => setForm({...form, answerStyle: e.target.value})} style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }}>
+                  <option value="Student Notebook">📝 Student Notebook (Simple, step-by-step)</option>
+                  <option value="Professor Reference">🎓 Professor Reference (Highly detailed, academic)</option>
+                  <option value="Exam Guide">📘 Exam Guide (Bullet points, concise)</option>
+                  <option value="Socratic Method">🤔 Socratic Method (Prompts deeper thinking)</option>
+                </select>
+              </div>
+              <div>
+                <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1' }}>Default Answer Depth</label>
+                <select className="form-control" value={form.answerLength || 'Standard (5-mark)'} onChange={e => setForm({...form, answerLength: e.target.value})} style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }}>
+                  <option value="Brief (2-mark)">Brief (Short conceptual answers)</option>
+                  <option value="Standard (5-mark)">Standard (Detailed with steps)</option>
+                  <option value="Comprehensive (10-mark)">Comprehensive (Essay length, all derivations)</option>
+                </select>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+              <label style={{ color: '#cbd5e1', fontWeight: 'bold' }}>Additional Features</label>
+              <button 
+                onClick={() => {
+                  const allChecked = form.markScaling && form.includeFormulaSheet && form.includeAnswerKey && form.includeDiagrams;
+                  setForm({
+                    ...form,
+                    markScaling: !allChecked,
+                    includeFormulaSheet: !allChecked,
+                    includeAnswerKey: !allChecked,
+                    includeDiagrams: !allChecked
+                  });
+                }}
+                style={{ background: 'rgba(236,72,153,0.1)', color: '#ec4899', border: '1px solid rgba(236,72,153,0.3)', borderRadius: '6px', padding: '0.3rem 0.8rem', fontSize: '0.85rem', cursor: 'pointer', fontWeight: 'bold' }}
+              >
+                {form.markScaling && form.includeFormulaSheet && form.includeAnswerKey && form.includeDiagrams ? 'Uncheck All' : 'Check All'}
+              </button>
+            </div>
+            
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
-                <input type="checkbox" checked={form.markScaling === true} onChange={e => setForm({...form, markScaling: e.target.checked})} />
+              <label style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', cursor: 'pointer', color: form.markScaling ? '#fff' : '#cbd5e1', background: form.markScaling ? 'rgba(236,72,153,0.1)' : 'rgba(0,0,0,0.2)', padding: '0.8rem', borderRadius: '8px', border: form.markScaling ? '1px solid rgba(236,72,153,0.4)' : '1px solid rgba(255,255,255,0.05)', transition: 'all 0.2s' }}>
+                <input type="checkbox" checked={!!form.markScaling} onChange={e => setForm({...form, markScaling: e.target.checked})} style={{ accentColor: '#ec4899', width: '18px', height: '18px', cursor: 'pointer' }} />
                 Mark-Wise Auto Scaling
               </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
-                <input type="checkbox" checked={form.includeFormulaSheet === true} onChange={e => setForm({...form, includeFormulaSheet: e.target.checked})} />
+              <label style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', cursor: 'pointer', color: form.includeFormulaSheet ? '#fff' : '#cbd5e1', background: form.includeFormulaSheet ? 'rgba(236,72,153,0.1)' : 'rgba(0,0,0,0.2)', padding: '0.8rem', borderRadius: '8px', border: form.includeFormulaSheet ? '1px solid rgba(236,72,153,0.4)' : '1px solid rgba(255,255,255,0.05)', transition: 'all 0.2s' }}>
+                <input type="checkbox" checked={!!form.includeFormulaSheet} onChange={e => setForm({...form, includeFormulaSheet: e.target.checked})} style={{ accentColor: '#ec4899', width: '18px', height: '18px', cursor: 'pointer' }} />
                 Include Formula Sheet
               </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
-                <input type="checkbox" checked={form.includeAnswerKey === true} onChange={e => setForm({...form, includeAnswerKey: e.target.checked})} />
+              <label style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', cursor: 'pointer', color: form.includeAnswerKey ? '#fff' : '#cbd5e1', background: form.includeAnswerKey ? 'rgba(236,72,153,0.1)' : 'rgba(0,0,0,0.2)', padding: '0.8rem', borderRadius: '8px', border: form.includeAnswerKey ? '1px solid rgba(236,72,153,0.4)' : '1px solid rgba(255,255,255,0.05)', transition: 'all 0.2s' }}>
+                <input type="checkbox" checked={!!form.includeAnswerKey} onChange={e => setForm({...form, includeAnswerKey: e.target.checked})} style={{ accentColor: '#ec4899', width: '18px', height: '18px', cursor: 'pointer' }} />
                 Include Answer Key Table
               </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
-                <input type="checkbox" checked={form.includeDiagrams === true} onChange={e => setForm({...form, includeDiagrams: e.target.checked})} />
+              <label style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', cursor: 'pointer', color: form.includeDiagrams ? '#fff' : '#cbd5e1', background: form.includeDiagrams ? 'rgba(236,72,153,0.1)' : 'rgba(0,0,0,0.2)', padding: '0.8rem', borderRadius: '8px', border: form.includeDiagrams ? '1px solid rgba(236,72,153,0.4)' : '1px solid rgba(255,255,255,0.05)', transition: 'all 0.2s' }}>
+                <input type="checkbox" checked={!!form.includeDiagrams} onChange={e => setForm({...form, includeDiagrams: e.target.checked})} style={{ accentColor: '#ec4899', width: '18px', height: '18px', cursor: 'pointer' }} />
                 AI Generated Diagrams
               </label>
             </div>
           </div>
 
-          <div style={{ gridColumn: '1 / -1', background: 'rgba(255,255,255,0.02)', padding: '1.5rem', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)', marginTop: '0.5rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer' }} onClick={() => setShowLayoutConfig(!showLayoutConfig)}>
-              <h4 style={{ margin: 0, color: '#fbcfe8', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <span>{showLayoutConfig ? '▼' : '►'}</span> ✨ Page Header & Footer Customization (Optional)
+          <div style={{ gridColumn: '1 / -1', background: showLayoutConfig ? 'rgba(236,72,153,0.05)' : 'rgba(255,255,255,0.02)', padding: '1.5rem', borderRadius: '12px', border: showLayoutConfig ? '1px solid rgba(236,72,153,0.3)' : '1px solid rgba(255,255,255,0.1)', marginTop: '1rem', transition: 'all 0.3s' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', padding: '0.5rem 0' }} onClick={() => setShowLayoutConfig(!showLayoutConfig)}>
+              <h4 style={{ margin: 0, color: showLayoutConfig ? '#fff' : '#e2e8f0', display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '1.1rem' }}>
+                <span style={{ transition: 'transform 0.3s', transform: showLayoutConfig ? 'rotate(90deg)' : 'rotate(0deg)' }}>►</span> ✨ Page Header & Footer Customization (Optional)
               </h4>
               {showLayoutConfig && (
                 <button 
@@ -582,7 +622,7 @@ ${rawText.substring(0, 8000)}`;
             </div>
           )}
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '2rem' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', justifyContent: 'space-between', marginTop: '2rem' }}>
             <button onClick={() => setStep(1)} style={{ background: 'rgba(255,255,255,0.1)', color: '#fff', padding: '0.8rem 2rem', borderRadius: '100px', border: 'none', cursor: 'pointer' }}>
               ← Back
             </button>

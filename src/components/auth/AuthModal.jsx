@@ -75,8 +75,9 @@ export default function AuthModal({
         animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
         transition={{ duration: 0.9, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
         style={{
-          zIndex: 10, width: '100%', maxWidth: '440px', padding: '2.5rem 2.5rem 2rem',
-          textAlign: 'center', borderRadius: '28px', position: 'relative', overflow: 'hidden'
+          zIndex: 10, width: '100%', maxWidth: '440px', padding: 'clamp(1.5rem, 5vw, 2.5rem)',
+          textAlign: 'center', borderRadius: '28px', position: 'relative', overflow: 'hidden',
+          boxSizing: 'border-box'
         }}
       >
         <div style={{

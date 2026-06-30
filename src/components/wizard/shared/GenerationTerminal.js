@@ -1,4 +1,4 @@
-/* eslint-disable react-hooks/purity */
+ 
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -7,7 +7,7 @@ export default function GenerationTerminal({ progress, logs, streamPreview, isCo
   const [secondsElapsed, setSecondsElapsed] = useState(0);
   const [metrics, setMetrics] = useState({
     cpuLoad: 45,
-    memoryAllocation: 12,
+    memoryAllocation: 1.8,
     networkOps: 3
   });
   const [stampedLogs, setStampedLogs] = useState([]);
@@ -45,18 +45,22 @@ export default function GenerationTerminal({ progress, logs, streamPreview, isCo
       
       // Organic drifting logic for realistic metrics
       setMetrics(prev => {
-        // CPU drifts wildly but smoothly
-        const cpuDrift = (Math.random() * 16) - 7.5; 
-        const newCpu = Math.min(100, Math.max(20, prev.cpuLoad + cpuDrift));
+        // CPU drifts towards ~65 baseline, never gets stuck at 100
+        let newCpu = prev.cpuLoad + ((Math.random() * 20) - 10);
+        newCpu += (65 - newCpu) * 0.15; // Pull towards 65
+        newCpu = Math.min(99.2, Math.max(15, newCpu));
         
-        // Memory climbs slowly, drops occasionally (Garbage Collection)
+        // Memory climbs, but gravitates towards 3.8GB, occasional GC
         const isGC = Math.random() > 0.95;
-        let newMem = prev.memoryAllocation + (Math.random() * 1.5 - 0.2);
-        if (isGC) newMem -= (Math.random() * 8 + 4);
-        newMem = Math.min(64, Math.max(8, newMem)); // Assuming 64GB max for realism
+        let newMem = prev.memoryAllocation + (Math.random() * 0.4 - 0.2);
+        newMem += (3.8 - newMem) * 0.05; // Pull towards 3.8
+        if (isGC) newMem -= (Math.random() * 0.8 + 0.4);
+        newMem = Math.min(6.3, Math.max(1.8, newMem)); 
 
-        // Network ops flashes dynamically
-        const newNet = Math.floor(Math.random() * 12);
+        // Network ops drifts around 6
+        let newNet = prev.networkOps + (Math.random() * 4 - 2);
+        newNet += (6 - newNet) * 0.2;
+        newNet = Math.floor(Math.max(3, Math.min(12, newNet)));
         
         return { cpuLoad: newCpu, memoryAllocation: newMem, networkOps: newNet };
       });
@@ -69,7 +73,7 @@ export default function GenerationTerminal({ progress, logs, streamPreview, isCo
   const formatTime = (secs) => {
     const m = Math.floor(secs / 60).toString().padStart(2, '0');
     const s = (secs % 60).toString().padStart(2, '0');
-    return `${m}:${s}s`;
+    return `${m}:${s}`;
   };
 
   // Determine stage based on progress
@@ -94,17 +98,21 @@ export default function GenerationTerminal({ progress, logs, streamPreview, isCo
       }}
       transition={{ duration: 4, repeat: isComplete ? 0 : Infinity, ease: "easeInOut" }}
       style={{ 
-        maxWidth: '1200px', 
+        maxWidth: '700px', 
         margin: '0 auto', 
-        padding: 'clamp(1rem, 3vw, 2.5rem)', 
+        padding: 'clamp(1rem, 1.5vw, 1.5rem)', 
         width: '100%',
         display: 'flex',
         flexDirection: 'column',
         borderRadius: '24px', 
-        background: 'linear-gradient(145deg, rgba(15,23,42,0.85) 0%, rgba(30,41,59,0.95) 100%)', 
+        background: 'linear-gradient(145deg, rgba(8,12,24,0.95) 0%, rgba(15,23,35,0.98) 100%)', 
         backdropFilter: 'blur(40px)', 
-        border: '1px solid rgba(255, 255, 255, 0.1)',
-        position: 'relative'
+        border: '1px solid rgba(255, 255, 255, 0.12)',
+        overflow: 'hidden',
+        maxHeight: '91vh',
+        position: 'relative',
+        transform: 'scale(0.85)',
+        transformOrigin: 'center center'
       }}
     >
       {/* HUD Animated Grid Overlay */}
@@ -119,11 +127,11 @@ export default function GenerationTerminal({ progress, logs, streamPreview, isCo
       />
 
       {/* Main Content Container */}
-      <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', height: '100%' }}>
+      <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
       {/* Header Area */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '1.5rem', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: '1.5rem' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '1.5rem', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: '0.5rem' }}>
         <div style={{ flex: '1 1 300px' }}>
-          <h2 style={{ fontSize: 'clamp(1.5rem, 4vw, 2.2rem)', color: '#f8fafc', margin: 0, display: 'flex', alignItems: 'center', gap: '1rem', letterSpacing: '-0.5px' }}>
+          <h2 style={{ fontSize: 'clamp(1.2rem, 3vw, 1.8rem)', color: '#f8fafc', margin: 0, display: 'flex', alignItems: 'center', gap: '1rem', letterSpacing: '-0.5px' }}>
             <motion.span 
               animate={isComplete ? {} : { scale: [1, 1.3, 1], opacity: [0.7, 1, 0.7] }}
               transition={{ repeat: Infinity, duration: 1.5 }}
@@ -165,93 +173,79 @@ export default function GenerationTerminal({ progress, logs, streamPreview, isCo
               {formatTime(secondsElapsed)}
             </motion.div>
           </div>
-
-          <div style={{ position: 'relative', width: '80px', height: '80px' }}>
-            <svg width="80" height="80" style={{ transform: 'rotate(-90deg)', filter: 'drop-shadow(0 0 10px rgba(139, 92, 246, 0.4))' }}>
-              <circle cx="40" cy="40" r={radius} stroke="rgba(255,255,255,0.05)" strokeWidth="6" fill="none" />
-              <motion.circle 
-                cx="40" cy="40" r={radius} 
-                stroke="url(#gradient)" strokeWidth="6" fill="none" 
-                strokeLinecap="round"
-                initial={{ strokeDashoffset: circumference }}
-                animate={{ strokeDashoffset }}
-                transition={{ duration: 0.5, ease: "easeOut" }}
-                style={{ strokeDasharray: circumference }}
-              />
-              <defs>
-                <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor={isComplete ? "#10b981" : "#ec4899"} />
-                  <stop offset="100%" stopColor={isComplete ? "#059669" : "#8b5cf6"} />
-                </linearGradient>
-              </defs>
-            </svg>
-            <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.1rem', fontWeight: '900', color: '#f8fafc' }}>
-              {Math.round(progress)}%
-            </div>
           </div>
+        </div>
+      {/* 3D Neural Core Meter */}
+      <div style={{ display: 'flex', justifyContent: 'center', margin: '1.25rem 0' }}>
+        <div style={{ position: 'relative', width: '150px', height: '150px', display: 'flex', alignItems: 'center', justifyContent: 'center', transform: 'scale(1.25)' }}>
+          
+          {/* Outer Ring - Slow Spin */}
+          <motion.svg 
+            width="150" height="150" 
+            viewBox="0 0 150 150" 
+            style={{ position: 'absolute', top: 0, left: 0 }}
+            animate={{ rotate: 360 }}
+            transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
+          >
+            <circle cx="75" cy="75" r="70" fill="none" stroke="rgba(168, 85, 247, 0.3)" strokeWidth="3" strokeDasharray="8 12" />
+            <circle cx="75" cy="75" r="70" fill="none" stroke="#a855f7" strokeWidth="4" strokeDasharray="30 90" strokeLinecap="round" style={{ filter: 'drop-shadow(0 0 8px #a855f7)' }} />
+            <circle cx="75" cy="75" r="62" fill="none" stroke="rgba(168, 85, 247, 0.4)" strokeWidth="1" strokeDasharray="2 6" />
+          </motion.svg>
+
+          {/* Middle Ring - Fast Reverse Spin */}
+          <motion.svg 
+            width="110" height="110" 
+            viewBox="0 0 110 110" 
+            style={{ position: 'absolute' }}
+            animate={{ rotate: -360 }}
+            transition={{ duration: 12, repeat: Infinity, ease: "linear" }}
+          >
+            <circle cx="55" cy="55" r="48" fill="none" stroke="rgba(236, 72, 153, 0.3)" strokeWidth="4" strokeDasharray="4 15" />
+            <circle cx="55" cy="55" r="48" fill="none" stroke="#ec4899" strokeWidth="5" strokeDasharray="20 60" strokeLinecap="round" style={{ filter: 'drop-shadow(0 0 12px #ec4899)' }} />
+            <circle cx="55" cy="55" r="48" fill="none" stroke="rgba(255, 255, 255, 0.8)" strokeWidth="2" strokeDasharray="5 100" strokeLinecap="round" style={{ filter: 'drop-shadow(0 0 8px #ffffff)' }} />
+          </motion.svg>
+          
+          {/* Inner Particles */}
+          <motion.svg 
+            width="85" height="85" 
+            viewBox="0 0 85 85" 
+            style={{ position: 'absolute' }}
+            animate={{ rotate: 360, scale: [0.9, 1.1, 0.9] }}
+            transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+          >
+            <circle cx="42.5" cy="42.5" r="38" fill="none" stroke="rgba(16, 185, 129, 0.6)" strokeWidth="3" strokeDasharray="2 12" strokeLinecap="round" style={{ filter: 'drop-shadow(0 0 5px #10b981)' }} />
+            <circle cx="42.5" cy="42.5" r="32" fill="none" stroke="rgba(16, 185, 129, 0.8)" strokeWidth="4" strokeDasharray="1 20" strokeLinecap="round" style={{ filter: 'drop-shadow(0 0 8px #10b981)' }} />
+          </motion.svg>
+
+          {/* Inner Core - Pulsing */}
+          <motion.div 
+            style={{ 
+              width: '75px', height: '75px', borderRadius: '50%', 
+              background: 'radial-gradient(circle, rgba(16, 185, 129, 0.35) 0%, rgba(16, 185, 129, 0.05) 70%)', 
+              display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', 
+              border: '2px solid rgba(16, 185, 129, 0.6)' 
+            }}
+            animate={isComplete ? {} : { 
+              scale: [1, 1.08, 1], 
+              boxShadow: ['0 0 15px rgba(16, 185, 129, 0.4), inset 0 0 10px rgba(16, 185, 129, 0.3)', '0 0 35px rgba(16, 185, 129, 0.8), inset 0 0 20px rgba(16, 185, 129, 0.6)', '0 0 15px rgba(16, 185, 129, 0.4), inset 0 0 10px rgba(16, 185, 129, 0.3)'] 
+            }}
+            transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
+          >
+             <span style={{ color: '#10b981', fontSize: '1.25rem', fontWeight: '900', fontFamily: '"JetBrains Mono", monospace', textShadow: '0 0 15px rgba(16,185,129,0.8)', lineHeight: '1.2' }}>
+                {Math.round(progress)}%
+             </span>
+             <span style={{ color: '#10b981', fontSize: '0.5rem', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '1px', opacity: 0.9, marginTop: '2px' }}>
+                {isComplete ? 'Done' : 'Processing'}
+             </span>
+          </motion.div>
+
         </div>
       </div>
 
-      {/* Real-time Tracking Meters */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginTop: '1.5rem' }}>
-        {/* Metric 1: Neural Engine Load */}
-        <div style={{ background: 'linear-gradient(145deg, rgba(30,41,59,0.5), rgba(15,23,42,0.7))', padding: '1.2rem', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.08)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.05), 0 4px 15px rgba(0,0,0,0.2)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.8rem', fontSize: '0.85rem', color: '#cbd5e1', fontWeight: '600' }}>
-            <span>Neural Engine Load</span>
-            <span style={{ color: '#ec4899', fontWeight: 'bold', fontFamily: '"JetBrains Mono", monospace' }}>{metrics.cpuLoad.toFixed(1)}%</span>
-          </div>
-          <div style={{ width: '100%', height: '8px', background: 'rgba(0,0,0,0.5)', borderRadius: '100px', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.02)', boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.5)', position: 'relative' }}>
-            <motion.div 
-              animate={{ width: `${metrics.cpuLoad}%` }}
-              transition={{ ease: "linear", duration: 0.33 }}
-              style={{ height: '100%', background: 'linear-gradient(90deg, #ec4899, #f43f5e)', borderRadius: '100px', boxShadow: '0 0 10px rgba(236, 72, 153, 0.5)' }}
-            />
-          </div>
-        </div>
-
-        {/* Metric 2: Memory Allocation */}
-        <div style={{ background: 'linear-gradient(145deg, rgba(30,41,59,0.5), rgba(15,23,42,0.7))', padding: '1.2rem', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.08)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.05), 0 4px 15px rgba(0,0,0,0.2)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.8rem', fontSize: '0.85rem', color: '#cbd5e1', fontWeight: '600' }}>
-            <span>Memory Allocation</span>
-            <span style={{ color: '#a855f7', fontWeight: 'bold', fontFamily: '"JetBrains Mono", monospace' }}>{metrics.memoryAllocation.toFixed(2)} GB</span>
-          </div>
-          <div style={{ width: '100%', height: '8px', background: 'rgba(0,0,0,0.5)', borderRadius: '100px', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.02)', boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.5)', position: 'relative' }}>
-            <motion.div 
-              animate={{ width: `${(metrics.memoryAllocation / 64) * 100}%` }}
-              transition={{ ease: "linear", duration: 0.33 }}
-              style={{ height: '100%', background: 'linear-gradient(90deg, #a855f7, #c084fc)', borderRadius: '100px', boxShadow: '0 0 10px rgba(168, 85, 247, 0.5)' }}
-            />
-          </div>
-        </div>
-
-        {/* Metric 3: Active Agents */}
-        <div style={{ background: 'linear-gradient(145deg, rgba(30,41,59,0.5), rgba(15,23,42,0.7))', padding: '1.2rem', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.08)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.05), 0 4px 15px rgba(0,0,0,0.2)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.8rem', fontSize: '0.85rem', color: '#cbd5e1', fontWeight: '600' }}>
-            <span>Active Agents</span>
-            <span style={{ color: '#10b981', fontWeight: 'bold', fontFamily: '"JetBrains Mono", monospace' }}>
-              {isComplete ? '0' : Math.max(3, Math.floor(metrics.networkOps))}
-            </span>
-          </div>
-          <div style={{ display: 'flex', gap: '6px', height: '8px', alignItems: 'center' }}>
-            {[...Array(12)].map((_, i) => (
-              <motion.div 
-                key={i}
-                animate={{ 
-                  opacity: isComplete ? 0.2 : (i < Math.max(3, metrics.networkOps) ? [0.6, 1, 0.6] : 0.2),
-                  scale: isComplete ? 1 : (i < Math.max(3, metrics.networkOps) ? [1, 1.1, 1] : 1)
-                }}
-                transition={{ repeat: Infinity, duration: Math.random() * 0.5 + 0.2 }}
-                style={{ flex: 1, height: '100%', background: '#10b981', borderRadius: '3px', boxShadow: (i < Math.max(3, metrics.networkOps) && !isComplete) ? '0 0 8px rgba(16, 185, 129, 0.6)' : 'none' }}
-              />
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Split View: Terminal & Live Stream */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.5rem', marginTop: '1.5rem', flex: 1 }}>
+      {/* Terminal Log Panel — Full Width */}
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
         
-        {/* Terminal Window (Left) */}
+        {/* Terminal Window */}
         <div style={{ 
           position: 'relative',
           background: 'rgba(0, 0, 0, 0.6)', 
@@ -260,7 +254,8 @@ export default function GenerationTerminal({ progress, logs, streamPreview, isCo
           boxShadow: 'inset 0 2px 25px rgba(0, 0, 0, 0.8), 0 10px 30px rgba(0,0,0,0.3)',
           overflow: 'hidden',
           display: 'flex',
-          flexDirection: 'column'
+          flexDirection: 'column',
+          flex: 1
         }}>
           {/* CRT Scanline */}
           <motion.div
@@ -285,13 +280,12 @@ export default function GenerationTerminal({ progress, logs, streamPreview, isCo
             aria-atomic="false"
             style={{ 
               flex: 1,
-              minHeight: '200px', 
-              maxHeight: '400px',
+              minHeight: '120px', 
               overflowY: 'auto', 
-              padding: '20px', 
+              padding: '20px 12px 12px 12px', 
               fontFamily: '"JetBrains Mono", "Courier New", monospace',
-              fontSize: '0.85rem',
-              lineHeight: '1.7'
+              fontSize: '0.68rem',
+              lineHeight: '1.4'
             }}
           >
             <AnimatePresence>
@@ -326,67 +320,6 @@ export default function GenerationTerminal({ progress, logs, streamPreview, isCo
               <motion.div animate={{ opacity: [1, 0, 1] }} transition={{ repeat: Infinity, duration: 1 }} style={{ color: '#ec4899', marginTop: '10px', fontWeight: 'bold' }}>
                 █
               </motion.div>
-            )}
-          </div>
-        </div>
-
-        {/* Live Stream Preview Window (Right) */}
-        <div style={{ 
-          position: 'relative',
-          background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.8) 0%, rgba(0, 0, 0, 0.6) 100%)', 
-          borderRadius: '16px', 
-          border: '1px solid rgba(139, 92, 246, 0.4)',
-          boxShadow: 'inset 0 2px 25px rgba(0, 0, 0, 0.5), 0 10px 40px -10px rgba(139, 92, 246, 0.3)',
-          overflow: 'hidden',
-          display: 'flex',
-          flexDirection: 'column'
-        }}>
-          {/* CRT Scanline */}
-          <motion.div
-            animate={{ top: ['-10%', '110%'] }}
-            transition={{ repeat: Infinity, duration: 4, ease: 'linear' }}
-            style={{ position: 'absolute', left: 0, width: '100%', height: '15%', background: 'linear-gradient(to bottom, transparent, rgba(168, 85, 247, 0.08), transparent)', pointerEvents: 'none', zIndex: 10 }}
-          />
-
-          {/* Header */}
-          <div style={{ background: 'rgba(139, 92, 246, 0.15)', padding: '12px 20px', display: 'flex', gap: '12px', borderBottom: '1px solid rgba(139, 92, 246, 0.3)', alignItems: 'center', backdropFilter: 'blur(10px)' }}>
-            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-              <motion.div 
-                animate={isComplete ? {} : { opacity: [0.4, 1, 0.4] }} 
-                transition={{ repeat: Infinity, duration: 2 }}
-                style={{ width: '10px', height: '10px', borderRadius: '50%', background: isComplete ? '#10b981' : '#c084fc', boxShadow: `0 0 15px ${isComplete ? '#10b981' : '#c084fc'}` }} 
-              />
-              <span style={{ color: '#f8fafc', fontSize: '0.85rem', fontWeight: '800', letterSpacing: '1px' }}>LIVE DOCUMENT STREAM</span>
-            </div>
-            <span style={{ marginLeft: 'auto', color: '#a78bfa', fontSize: '0.8rem', fontFamily: '"JetBrains Mono", monospace', fontStyle: 'italic' }}>
-              {isComplete ? '100% Rendered' : 'Receiving Chunks...'}
-            </span>
-          </div>
-
-          {/* Stream Output */}
-          <div
-            style={{ 
-              flex: 1,
-              minHeight: '200px', 
-              maxHeight: '400px',
-              overflowY: 'auto', 
-              padding: '24px', 
-              fontFamily: '"Inter", -apple-system, sans-serif',
-              fontSize: '1rem',
-              lineHeight: '1.8',
-              color: '#f1f5f9',
-              whiteSpace: 'pre-wrap',
-              display: 'flex',
-              flexDirection: 'column'
-            }}
-            ref={el => { if(el) el.scrollTop = el.scrollHeight; }}
-          >
-            {streamPreview ? streamPreview : (
-              <div style={{ color: '#475569', fontStyle: 'italic', display: 'flex', height: '100%', alignItems: 'center', justifyContent: 'center', fontSize: '1.1rem' }}>
-                <motion.div animate={{ opacity: [0.5, 1, 0.5] }} transition={{ repeat: Infinity, duration: 2 }}>
-                  Waiting for NVIDIA NIM initialization...
-                </motion.div>
-              </div>
             )}
           </div>
         </div>

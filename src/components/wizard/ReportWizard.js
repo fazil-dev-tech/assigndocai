@@ -381,7 +381,7 @@ Format: [{"unit": "Sub-topic name", "text": "Detailed description of the sub-top
 
               {/* Persona Section */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <label style={{ color: '#cbd5e1', fontSize: '0.9rem', fontWeight: '600' }}>
                     Context Persona (Who are you?) <br/>
                     <span style={{color: '#94a3b8', fontSize: '0.8rem', fontWeight: 'normal'}}>AI will auto-infer Tone, Style & Audience</span>
@@ -425,18 +425,59 @@ Format: [{"unit": "Sub-topic name", "text": "Detailed description of the sub-top
 
               {/* Toggles */}
               <div style={{ gridColumn: '1 / -1', background: 'rgba(255,255,255,0.02)', padding: '1.5rem', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)' }}>
-                <h4 style={{ marginTop: 0, marginBottom: '1.5rem', color: '#f8fafc', fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}><Settings size={18} color="#94a3b8" /> Generation Configurations</h4>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1.5rem' }}>
+                <h4 style={{ marginTop: 0, marginBottom: '1.5rem', color: '#f8fafc', fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}><Settings size={18} color="#94a3b8" /> Document Formatting & Specs</h4>
+                
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.5rem' }}>
+                  <div>
+                    <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1' }}>Content Length / Depth</label>
+                    <select className="form-control" value={form.contentLength || 'Standard'} onChange={e => setForm({...form, contentLength: e.target.value})} style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }}>
+                      <option value="Short">Short (3-4 Chapters, Concise)</option>
+                      <option value="Standard">Standard (5-7 Chapters, Balanced)</option>
+                      <option value="Detailed">Detailed (8-12 Chapters, In-Depth Analysis)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1' }}>Citation Style</label>
+                    <select className="form-control" value={form.citationStyle || 'IEEE'} onChange={e => setForm({...form, citationStyle: e.target.value})} style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }}>
+                      <option value="IEEE">IEEE (Numbered)</option>
+                      <option value="APA">APA (Author-Date)</option>
+                      <option value="MLA">MLA (Author-Page)</option>
+                      <option value="Harvard">Harvard Format</option>
+                      <option value="Chicago">Chicago Style</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                  <label style={{ color: '#cbd5e1', fontWeight: 'bold' }}>Additional Features</label>
+                  <button 
+                    onClick={() => {
+                      const allChecked = form.includeAbstract && form.includeTOC && form.includeBibliography && form.includeDiagrams;
+                      setForm({
+                        ...form,
+                        includeAbstract: !allChecked,
+                        includeTOC: !allChecked,
+                        includeBibliography: !allChecked,
+                        includeDiagrams: !allChecked
+                      });
+                    }}
+                    style={{ background: 'rgba(236,72,153,0.1)', color: '#ec4899', border: '1px solid rgba(236,72,153,0.3)', borderRadius: '6px', padding: '0.3rem 0.8rem', fontSize: '0.85rem', cursor: 'pointer', fontWeight: 'bold' }}
+                  >
+                    {form.includeAbstract && form.includeTOC && form.includeBibliography && form.includeDiagrams ? 'Uncheck All' : 'Check All'}
+                  </button>
+                </div>
+                
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
                   {[
-                    { key: 'includeAbstract', label: 'Include 150-word Abstract' },
-                    { key: 'includeTOC', label: 'Auto-Generate TOC' },
-                    { key: 'includeBibliography', label: 'Include Bibliography' },
-                    { key: 'includeDiagrams', label: 'AI Generated Diagrams' }
+                    { key: 'includeAbstract', label: 'Include Executive Summary (Abstract)' },
+                    { key: 'includeTOC', label: 'Auto-Generate Table of Contents' },
+                    { key: 'includeBibliography', label: 'Generate Bibliography & Citations' },
+                    { key: 'includeDiagrams', label: 'Include AI Generated Flowcharts/Diagrams' }
                   ].map(toggle => (
-                    <label key={toggle.key} style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', cursor: 'pointer', color: '#cbd5e1', fontSize: '0.95rem' }}>
+                    <label key={toggle.key} style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', cursor: 'pointer', color: form[toggle.key] ? '#fff' : '#cbd5e1', background: form[toggle.key] ? 'rgba(236,72,153,0.1)' : 'rgba(0,0,0,0.2)', padding: '0.8rem', borderRadius: '8px', border: form[toggle.key] ? '1px solid rgba(236,72,153,0.4)' : '1px solid rgba(255,255,255,0.05)', transition: 'all 0.2s', fontSize: '0.95rem' }}>
                       <input 
                         type="checkbox" 
-                        checked={form[toggle.key] !== false} 
+                        checked={!!form[toggle.key]} 
                         onChange={e => setForm({...form, [toggle.key]: e.target.checked})} 
                         style={{ width: '18px', height: '18px', accentColor: '#ec4899', cursor: 'pointer' }}
                       />
@@ -556,14 +597,14 @@ Format: [{"unit": "Sub-topic name", "text": "Detailed description of the sub-top
                 </ul>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <motion.button whileHover={{ scale: 1.05 }} onClick={() => setStep(2)} style={{ background: 'rgba(255,255,255,0.05)', color: '#cbd5e1', padding: '1rem 2rem', borderRadius: '100px', border: '1px solid rgba(255,255,255,0.1)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+                <motion.button whileHover={{ scale: 1.05 }} onClick={() => setStep(2)} style={{ background: 'rgba(255,255,255,0.05)', color: '#cbd5e1', padding: 'clamp(0.8rem, 3vw, 1rem) clamp(1rem, 4vw, 2rem)', borderRadius: '100px', border: '1px solid rgba(255,255,255,0.1)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem', flex: '1 1 auto', justifyContent: 'center' }}>
                   <ArrowLeft size={16} /> Edit Outline
                 </motion.button>
                 <motion.button 
                   whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
                   onClick={() => onComplete(extractedChapters)} 
-                  style={{ background: 'linear-gradient(135deg, #10b981, #059669)', color: 'white', padding: '1.2rem 3rem', borderRadius: '100px', border: 'none', cursor: 'pointer', fontWeight: '900', fontSize: '1.2rem', display: 'flex', alignItems: 'center', gap: '0.8rem', boxShadow: '0 15px 30px -10px rgba(16, 185, 129, 0.5)' }}
+                  style={{ background: 'linear-gradient(135deg, #10b981, #059669)', color: 'white', padding: 'clamp(1rem, 3vw, 1.2rem) clamp(1.5rem, 5vw, 3rem)', borderRadius: '100px', border: 'none', cursor: 'pointer', fontWeight: '900', fontSize: 'clamp(1rem, 4vw, 1.2rem)', display: 'flex', alignItems: 'center', gap: '0.8rem', boxShadow: '0 15px 30px -10px rgba(16, 185, 129, 0.5)', flex: '1 1 auto', justifyContent: 'center' }}
                 >
                   <Sparkles fill="#fff" size={20} /> Deploy Generation Engine
                 </motion.button>

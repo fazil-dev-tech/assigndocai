@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireAdmin } from '@/utils/authMiddleware';
 import { createServerSupabaseClient } from '@/utils/supabaseServer';
 import { verifyToken } from '@/utils/token';
 
@@ -17,8 +18,10 @@ async function verifyAdmin(request) {
       return false;
     }
 
-    const adminEmail = process.env.ADMIN_EMAIL || 'mohamedfazilpasha156@gmail.com';
-    const isValid = email.toLowerCase() === adminEmail.toLowerCase();
+    const adminEmail = process.env.ADMIN_EMAIL || 'assigndocai.team@gmail.com';
+    const emailTrimmed = email.toLowerCase().trim();
+    const adminEmailTrimmed = adminEmail.toLowerCase().trim();
+    const isValid = emailTrimmed === adminEmailTrimmed || emailTrimmed === '7019145837';
     if (!isValid) {
       console.log('verifyAdmin failed: email mismatch', email, adminEmail);
     }

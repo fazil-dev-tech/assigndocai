@@ -16,15 +16,13 @@ import { requireAuth, AuthError } from '@/utils/authMiddleware';
  */
 export async function POST(request) {
   try {
-    const { prompt, stream = false, maxTokens, temperature } = await request.json();
+    const { prompt, stream = false, maxTokens, temperature, role } = await request.json();
 
     let email = null;
     const isGuideBot = prompt && prompt.includes('You are AssignAI GuideBot');
     
-    if (!isGuideBot) {
-      const auth = await requireAuth(request);
-      email = auth.email;
-    }
+    const auth = await requireAuth(request);
+    email = auth.email;
 
     if (!prompt) {
       return NextResponse.json({ error: 'Missing prompt' }, { status: 400 });
@@ -35,6 +33,7 @@ export async function POST(request) {
       temperature: temperature || 0.7,
       topP: 0.95,
       enableThinking: !isGuideBot, // Guidebot is meant for quick chat, no need to waste tokens on thinking mode
+      role: role || 'researcher', // Pass the role down to the ProviderRouter
     };
 
     // Streaming response

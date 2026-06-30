@@ -22,12 +22,15 @@ const pdfSchema = z.object({
   footerRight: z.string().optional(),
   fontFamily: z.string().optional(),
   wizardMode: z.string().optional().default('professional_report'),
+  lineSpacing: z.string().optional(),
   docConfig: z.object({
     marginTop: z.number().optional().default(35),
     marginBottom: z.number().optional().default(35),
     marginLeft: z.number().optional().default(15),
     marginRight: z.number().optional().default(15),
-    fontSize: z.number().optional().default(12)
+    fontSize: z.number().optional().default(12),
+    showHeader: z.boolean().optional().default(true),
+    showFooter: z.boolean().optional().default(true)
   }).optional()
 });
 

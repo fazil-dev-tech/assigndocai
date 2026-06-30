@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireAuth } from '@/utils/authMiddleware';
 import { askServerAI } from '@/utils/aiServer';
 import rateLimit from '@/utils/rateLimit';
 
@@ -6,6 +7,7 @@ const limiter = rateLimit({ interval: 60000 });
 
 export async function POST(req) {
   try {
+    await requireAuth(req);
     const { text, targetLanguage } = await req.json();
 
     const ip = req.headers.get('x-forwarded-for') || '127.0.0.1';

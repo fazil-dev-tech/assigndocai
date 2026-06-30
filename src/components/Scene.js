@@ -27,11 +27,11 @@ function DataParticles({ count = 3000 }) {
       const randomY = Math.pow(Math.random(), 2) * (Math.random() < 0.5 ? 1 : -1) * 2.5 * scatterBase;
       const randomZ = Math.pow(Math.random(), 2) * (Math.random() < 0.5 ? 1 : -1) * 1.5 * scatterBase;
 
-      // eslint-disable-next-line react-hooks/purity
+       
       p[i * 3] = Math.cos(branchAngle + spinAngle) * radius + randomX;
-      // eslint-disable-next-line react-hooks/purity
+       
       p[i * 3 + 1] = Math.sin(branchAngle + spinAngle) * radius + randomY;
-      // eslint-disable-next-line react-hooks/purity
+       
       p[i * 3 + 2] = (Math.random() - 0.5) * 1.5 + randomZ;
     }
     return p;

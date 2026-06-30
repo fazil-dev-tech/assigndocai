@@ -65,41 +65,49 @@ export default function ModeHeader({ mode, onBack, onContinue }) {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         style={{
-          background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.1)',
-          borderRadius: '16px', padding: '3rem', boxShadow: '0 10px 30px rgba(0,0,0,0.3)',
-          position: 'relative', overflow: 'hidden'
+          background: 'rgba(10, 10, 20, 0.6)', 
+          border: '1px solid rgba(255, 255, 255, 0.1)',
+          borderRadius: '16px', 
+          padding: 'clamp(1.5rem, 5vw, 3rem)', 
+          boxShadow: '0 10px 30px rgba(0,0,0,0.5)',
+          position: 'relative', 
+          overflow: 'hidden',
+          backdropFilter: 'blur(16px)',
+          WebkitBackdropFilter: 'blur(16px)',
+          zIndex: 10
         }}
       >
         <div style={{ position: 'absolute', top: 0, left: 0, width: '4px', height: '100%', background: 'var(--accent)' }} />
         
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1rem' }}>
-          <span style={{ fontSize: '3rem' }}>{details.icon}</span>
-          <h1 style={{ fontSize: '2.5rem', margin: 0, color: 'var(--accent)' }}>{details.title}</h1>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
+          <span style={{ fontSize: 'clamp(2rem, 6vw, 3rem)' }}>{details.icon}</span>
+          <h1 style={{ fontSize: 'clamp(1.8rem, 5vw, 2.8rem)', margin: 0, color: 'var(--accent)' }}>{details.title}</h1>
         </div>
         
-        <p style={{ fontSize: '1.2rem', color: '#cbd5e1', lineHeight: '1.6', marginBottom: '2rem' }}>
+        <p style={{ fontSize: 'clamp(1rem, 3vw, 1.2rem)', color: '#cbd5e1', lineHeight: '1.6', marginBottom: '2rem' }}>
           {details.description}
         </p>
 
-        <div style={{ background: 'rgba(0,0,0,0.2)', padding: '1.5rem', borderRadius: '12px', marginBottom: '2rem' }}>
-          <h3 style={{ marginBottom: '1rem', color: '#f8fafc' }}>You can generate:</h3>
-          <ul style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.5rem', margin: 0, padding: 0, listStyle: 'none' }}>
+        <div style={{ background: 'rgba(0,0,0,0.3)', padding: '1.5rem', borderRadius: '12px', marginBottom: '2rem' }}>
+          <h3 style={{ marginBottom: '1rem', color: '#f8fafc', fontSize: 'clamp(1.1rem, 3vw, 1.3rem)' }}>You can generate:</h3>
+          <ul style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', margin: 0, padding: 0, listStyle: 'none' }}>
             {details.generates.map((item, idx) => (
-              <li key={idx} style={{ color: '#94a3b8', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <span style={{ color: 'var(--accent)' }}>•</span> {item}
+              <li key={idx} style={{ color: '#94a3b8', display: 'flex', alignItems: 'flex-start', gap: '0.75rem', fontSize: 'clamp(0.95rem, 2.5vw, 1.05rem)', lineHeight: '1.4' }}>
+                <span style={{ color: 'var(--accent)', marginTop: '2px' }}>•</span> 
+                <span>{item}</span>
               </li>
             ))}
           </ul>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginTop: '3rem' }}>
-          <p style={{ color: '#94a3b8', marginBottom: '1rem', fontSize: '1.1rem' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginTop: 'clamp(2rem, 6vw, 3rem)' }}>
+          <p style={{ color: '#94a3b8', marginBottom: '1rem', fontSize: 'clamp(0.95rem, 3vw, 1.1rem)', textAlign: 'center' }}>
             Recommended next step: <strong>{details.nextStep}</strong>
           </p>
           <button 
             className="btn btn-primary" 
             onClick={onContinue}
-            style={{ fontSize: '1.2rem', padding: '1rem 3rem', borderRadius: '50px' }}
+            style={{ fontSize: 'clamp(1rem, 3vw, 1.2rem)', padding: '1rem 3rem', borderRadius: '50px', width: 'fit-content' }}
           >
             Continue →
           </button>

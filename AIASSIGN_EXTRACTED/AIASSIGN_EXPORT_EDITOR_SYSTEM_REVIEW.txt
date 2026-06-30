@@ -1,0 +1,650 @@
+﻿# AssignAI Export + Editor System Review
+
+## Scope
+
+This review focuses only on the parts the user asked to inspect closely:
+
+- PDF generation and PDF export
+- DOCX generation and DOCX export
+- Generation terminal flow
+- Editor / preview / print-preview flow
+- Efficiency, fidelity, and production professionalism of these subsystems
+
+Primary code reviewed:
+
+- `src/app/page.js`
+- `src/components/editor/DocumentEditor.js`
+- `src/components/wizard/shared/GenerationTerminal.js`
+- `src/utils/aiClient.js`
+- `src/app/api/export/pdf/route.js`
+- `src/app/api/export/docx/route.js`
+- `src/utils/pdfGenerator.js`
+- `src/utils/docxGenerator.js`
+- `src/app/api/email/route.js`
+- `src/utils/authMiddleware.js`
+- `src/utils/fetchSecure.js`
+- `src/utils/rateLimit.js`
+
+---
+
+## Executive Verdict
+
+This subsystem is ambitious and partly well designed, but it is not yet fully professional or fully faithful across all export paths.
+
+### What is genuinely strong
+
+- The PDF path is centralized on the server and reused for direct download, preview, and email attachment generation.
+- The editor is visually advanced and gives users a strong A4-first working experience.
+- The generation terminal is polished and the text stream is real, not fake.
+- The DOCX export is native `.docx`, not an HTML rename trick.
+
+### What is not yet professional enough
+
+- PDF and DOCX do **not** preserve the same truth source.
+- Several editor settings shown to the user do **not** map cleanly into export behavior.
+- Header/footer visibility toggles do not reliably control exported output.
+- DOCX fidelity is materially below what the UI marketing implies.
+- The terminal presents simulated telemetry as if it were real system telemetry.
+- The export endpoints are expensive server-side operations protected by auth, but the stated rate limit is effectively disabled.
+
+Overall rating for this subsystem:
+
+- UX ambition: `8.5/10`
+- Actual export fidelity consistency: `6/10`
+- Production robustness: `5/10`
+- Security hygiene around export generation: `4/10`
+- Architecture direction: `7/10`
+
+---
+
+## End-to-End Flow
+
+### 1. Generation terminal
+
+The main generation flow lives in `src/app/page.js:879-1429`.
+
+High-level path:
+
+1. Wizard collects report/exam/project structure.
+2. `handleGenerate()` loops through sections/questions.
+3. It calls `askAI()` for streaming research output.
+4. It optionally runs a second AI pass for auditing.
+5. It runs another AI pass to convert markdown into export-oriented HTML.
+6. Optional diagram generation is appended.
+7. Optional verification route refines the final HTML.
+8. Final section HTML is stored as `answers`.
+9. User is moved into the editor.
+
+### 2. Editor
+
+The main editor surface is `src/components/editor/DocumentEditor.js`.
+
+The editor renders a live A4-style canvas under `#export-content` at `src/components/editor/DocumentEditor.js:799-815`.
+
+That canvas is the main visual truth for:
+
+- PDF download
+- Print preview
+- Email-generated PDF
+
+But it is **not** the only truth source for DOCX export.
+
+### 3. PDF path
+
+Client:
+
+- `src/app/page.js:1435-1491`
+
+Server route:
+
+- `src/app/api/export/pdf/route.js:34-68`
+
+Generator:
+
+- `src/utils/pdfGenerator.js:4-249`
+
+Flow:
+
+1. Frontend clones `#export-content`.
+2. Screen-only header/footer nodes are removed from the clone.
+3. Form metadata is sent separately.
+4. Server-side Puppeteer renders HTML into an A4 PDF.
+5. Same PDF blob is reused for preview/download behavior.
+
+### 4. DOCX path
+
+Client:
+
+- `src/app/page.js:1494-1515`
+
+Server route:
+
+- `src/app/api/export/docx/route.js:30-64`
+
+Generator:
+
+- `src/utils/docxGenerator.js:217-446`
+
+Flow:
+
+1. Frontend sends `reportData`, `answers`, `lineSpacing`, and inferred margin preset.
+2. Server converts section HTML into `docx` paragraphs/tables/images.
+3. `Packer.toBuffer()` builds the final `.docx`.
+
+This is a completely different rendering engine from PDF.
+
+---
+
+## PDF System Review
+
+## What is good
+
+### Server-side rendering is the right direction
+
+`src/app/api/export/pdf/route.js:51-58` sends work into `generatePdfBuffer()`, which is much stronger than trying to render PDFs in-browser. This gives better consistency and makes preview/download/email more reusable.
+
+### Preview and download share the same rendering engine
+
+`src/app/page.js:1466-1480` and `src/components/editor/DocumentEditor.js:173-189` make print preview use the same backend PDF engine. That is good product design. It avoids â€œpreview says one thing, final PDF says anotherâ€ in many cases.
+
+### The generator tries to enforce A4 rules
+
+`src/utils/pdfGenerator.js:70-176` sets A4 page size, margin controls, table styling, pagination rules, widow/orphan rules, and figure/table break avoidance. That is a solid professional instinct.
+
+### Header/footer templates are proper PDF headers/footers
+
+`src/utils/pdfGenerator.js:214-241` uses Puppeteer header/footer templates instead of baking fixed headers into the page body. That is the correct approach for multi-page documents.
+
+## Weak points
+
+### PDF export silently ignores header/footer visibility toggles
+
+This is one of the clearest logic defects in the subsystem.
+
+Evidence:
+
+- The editor lets users toggle header visibility: `src/components/editor/DocumentEditor.js:729`
+- The editor lets users toggle footer visibility: `src/components/editor/DocumentEditor.js:983`
+- The PDF schema only accepts margin/font fields inside `docConfig`: `src/app/api/export/pdf/route.js:25-31`
+- `generatePdfBuffer()` checks `docConfig?.showHeader` and `docConfig?.showFooter`: `src/utils/pdfGenerator.js:202-212`
+
+Problem:
+
+- `showHeader` and `showFooter` are never actually validated/passed through the route schema.
+- That means the PDF generator never reliably receives those flags.
+- Result: the exported PDF can still generate header/footer behavior even when the editor visually hides them.
+
+This is a professionalism issue because the UI promise and exported truth can diverge.
+
+### PDF export does not fully trust the live editor for header/footer text
+
+In `src/app/page.js:1440-1464`, the frontend clones the live document body, but removes `.report-header` and `.report-footer` and then relies on `form.headerLeft`, `form.headerRight`, `form.footerLeft`, and `form.footerRight`.
+
+That creates a timing bug:
+
+- If the user edits header/footer text inline and clicks export before blur commits state, the PDF can export stale header/footer values.
+
+By contrast, the email path explicitly re-reads current header/footer DOM text at `src/app/page.js:1534-1545`.
+
+So the product already knows this mismatch exists in one path, but does not handle it consistently in the main PDF export path.
+
+### PDF generator accepts raw HTML with insufficient server-side sanitization
+
+`src/utils/pdfGenerator.js:7-15` removes AI wrapper markers, but it does **not** properly sanitize arbitrary HTML.
+
+This matters because `src/app/api/export/pdf/route.js:44-51` accepts user-supplied `htmlContent`, then `page.setContent(fullHtml)` renders it at `src/utils/pdfGenerator.js:185-190`.
+
+Risks:
+
+- Embedded scripts
+- Remote resource loading
+- HTML that forces the headless browser to fetch internal or external URLs
+- SSRF-style behavior through Chromium resource fetching
+
+For a production PDF service, this is too trusting.
+
+### The PDF path depends on runtime browser assumptions
+
+`src/utils/pdfGenerator.js:45-56` uses:
+
+- local Chrome on Windows via `C:\Program Files\Google\Chrome\Application\chrome.exe`
+- `@sparticuz/chromium` elsewhere
+
+That is workable, but fragile:
+
+- local environments without Chrome at that path will fail
+- headless rendering behavior can differ between local Chrome and server Chromium
+- deployment environments must be kept aligned very carefully
+
+### PDF rendering still depends on network for fonts
+
+`src/utils/pdfGenerator.js:66-68` loads Google Fonts at render time.
+
+That means PDF appearance can vary or degrade when:
+
+- outbound network is blocked
+- Google Fonts is slow
+- PDF generation times out before assets settle
+
+For a truly professional export stack, fonts should ideally be bundled or embedded.
+
+### Expensive endpoint with disabled rate limiting
+
+The export route looks protected:
+
+- `src/app/api/export/pdf/route.js:36-42`
+
+But the limiter is a stub:
+
+- `src/utils/rateLimit.js:1-10`
+
+So there is effectively no throttling at all. For a headless browser PDF endpoint, that is risky for cost, latency, and availability.
+
+---
+
+## DOCX System Review
+
+## What is good
+
+### This is a real native DOCX pipeline
+
+`src/utils/docxGenerator.js` uses the `docx` package to build real Word structures:
+
+- `Document`
+- `Paragraph`
+- `Header`
+- `Footer`
+- `Table`
+- `ImageRun`
+
+That is much stronger than â€œsave HTML as .docxâ€.
+
+### It includes document-level structure
+
+The DOCX generator supports:
+
+- headers/footers: `src/utils/docxGenerator.js:299-367`
+- cover-page concept: `src/utils/docxGenerator.js:372-386`
+- table of contents concept: `src/utils/docxGenerator.js:389-398`
+- per-section page breaks: `src/utils/docxGenerator.js:400-404`
+
+This shows the right architectural goal.
+
+### It parses multiple content types
+
+`htmlToDocxParagraphs()` supports:
+
+- headings
+- paragraphs
+- lists
+- tables
+- images
+- figures
+- code blocks
+
+That is a respectable starting point for a custom DOCX renderer.
+
+## Weak points
+
+### DOCX is not truly WYSIWYG with the editor
+
+This is the biggest product truth gap.
+
+PDF export is DOM-first.
+DOCX export is state-and-parser-first.
+
+Specifically:
+
+- PDF clones the live editor DOM: `src/app/page.js:1438-1452`
+- DOCX exports `answersToExport`: `src/app/page.js:1506-1508`
+- Body edits only persist to `localReport` on blur: `src/components/editor/DocumentEditor.js:965`
+
+Meaning:
+
+- If a user is still focused inside a contentEditable section and clicks DOCX export, the most recent edit may not be saved yet.
+- PDF is more likely to include the live text.
+- DOCX can lag behind what the screen currently shows.
+
+That is a serious fidelity mismatch.
+
+### DOCX ignores many visual editor settings
+
+The editor exposes a rich visual system:
+
+- text alignment
+- paragraph indent
+- paragraph spacing
+- canvas theme
+- live formatting from `document.execCommand()`
+- custom border styles
+- visual page breaks
+
+But the DOCX path only receives a narrow subset:
+
+- `reportData`
+- `answers`
+- `lineSpacing`
+- margin preset
+
+Most actual inline styling inside contentEditable HTML is not faithfully mapped into Word runs/paragraph styles. So â€œtrue DOCXâ€ is overstated.
+
+### DOCX cover page / TOC settings do not line up with editor form names
+
+The generator expects:
+
+- `includeCoverPage`: `src/utils/docxGenerator.js:372`
+- `includeTableOfContents`: `src/utils/docxGenerator.js:389`
+
+But the editor/page flow uses:
+
+- `coverPage`: `src/components/editor/DocumentEditor.js:737`
+- `includeTOC`: `src/app/page.js:929`
+
+This naming mismatch strongly suggests the DOCX generator may not honor the UI options the user actually edits.
+
+### Header/footer visibility is not respected cleanly in DOCX either
+
+The editor visually hides header/footer using `form.showHeader` and `form.showFooter`, but the DOCX generator always builds headers and footers with defaults:
+
+- header creation: `src/utils/docxGenerator.js:299-330`
+- footer creation: `src/utils/docxGenerator.js:331-367`
+
+There is no clear conditional path that removes them when the user disables them visually.
+
+### Bullet encoding is corrupted
+
+At `src/utils/docxGenerator.js:84`, the list bullet is inserted as `Ã¢â‚¬Â¢ ` instead of a proper bullet character.
+
+That indicates an encoding problem in source or copy path and is not professional in an export engine.
+
+### Image handling is rough and can distort content
+
+In `src/utils/docxGenerator.js:127-130`, images are forced to `450x450`.
+
+That means:
+
+- aspect ratio is not preserved
+- wide diagrams can become squashed
+- tall images can become unnaturally resized
+
+For academic reports and architecture diagrams, that hurts quality.
+
+### SVG support is downgraded into placeholder text
+
+At `src/utils/docxGenerator.js:99-105`, SVG images are not rendered and are replaced by a note telling the user to export as PDF.
+
+That is understandable as a fallback, but it means the DOCX path is not feature-equivalent for generated diagrams.
+
+### DOCX generator performs remote image fetches without SSRF protection
+
+At `src/utils/docxGenerator.js:112-121`, any `http` image URL is fetched server-side.
+
+This bypasses the existing SSRF protection utility entirely and is unsafe for a production export surface.
+
+---
+
+## Generation Terminal Review
+
+## What is good
+
+### The streamed text preview is real
+
+`src/utils/aiClient.js:24-92` genuinely consumes an SSE stream and incrementally builds text via `onChunk`.
+
+That means the right-hand live preview in `GenerationTerminal` is based on actual stream data, not a fake animation.
+
+### The generation steps in the logs map to real pipeline stages
+
+`src/app/page.js:879-1429` logs real phases:
+
+- grounding
+- citation pass
+- research pass
+- fact-check pass
+- typesetting pass
+- diagram generation
+- verification
+- persistence
+
+So the log narrative is useful and tied to actual work.
+
+## Weak points
+
+### The terminal presents fake telemetry as if it were real telemetry
+
+`src/components/wizard/shared/GenerationTerminal.js:35-66` simulates:
+
+- CPU load
+- memory allocation
+- network ops / active agents
+
+These are random drift values, not real measurements.
+
+For a flashy landing/demo experience, this is fine.
+For a professional â€œsystem terminalâ€ claim, it is misleading.
+
+### Elapsed time is simulated, not tied to actual runtime
+
+`src/components/wizard/shared/GenerationTerminal.js:40-44` increments elapsed seconds using a timer trick every ~900ms. It is not measuring real start/end wall time from the generation job.
+
+### Progress stages are heuristic
+
+`src/components/wizard/shared/GenerationTerminal.js:76-82` maps progress percentages to stage names. That is UI logic, not actual job-state reporting.
+
+This is acceptable, but it should be described as progress UI rather than as precise system status.
+
+### Character encoding is visibly damaged
+
+Multiple strings in terminal and page logs show mojibake in the source review:
+
+- checkmarks
+- warning icons
+- celebration icons
+
+Examples appear across:
+
+- `src/components/wizard/shared/GenerationTerminal.js`
+- `src/app/page.js`
+
+Even if some of this may render acceptably in-browser depending on encoding, the source quality is not clean and hurts professionalism.
+
+### The terminal is client-local, not resumable
+
+If the user refreshes or navigates away during generation, the terminal state is not clearly recoverable from a durable job source. It is attached to in-memory React state, not a proper backend job event stream.
+
+That limits enterprise robustness.
+
+---
+
+## Editor Review
+
+## What is good
+
+### The editor is the strongest UX surface in this subsystem
+
+`src/components/editor/DocumentEditor.js` gives the user:
+
+- a true A4 canvas mindset
+- live headers/footers
+- section ordering
+- inline content editing
+- page break hints
+- print preview
+- export controls
+- email handoff
+
+From a product feel perspective, this is one of the strongest parts of the app.
+
+### DOMPurify is used when rendering stored HTML
+
+`src/components/editor/DocumentEditor.js:5-7` and `:966` show client-side sanitization before `dangerouslySetInnerHTML`.
+
+That is a good defensive step on the display side.
+
+### Print preview is integrated well
+
+`src/components/editor/DocumentEditor.js:173-189` and `:1093-1145` create a full-screen preview modal backed by the actual server PDF blob. That is a good user-facing flow.
+
+## Weak points
+
+### The editor mixes DOM truth and state truth
+
+This is the core architectural inconsistency.
+
+Examples:
+
+- Body edits are stored on blur only: `src/components/editor/DocumentEditor.js:965`
+- Header/footer edits are also state-driven via blur: `src/components/editor/DocumentEditor.js:836-837`, `985-986`
+- PDF export reads cloned DOM body plus some form state: `src/app/page.js:1440-1464`
+- DOCX export reads state, not DOM: `src/app/page.js:1497-1508`
+
+This means the system has no single authoritative document model.
+
+That creates:
+
+- stale export risk
+- preview/export divergence
+- harder bug fixing
+- inconsistent behavior between PDF and DOCX
+
+### The editor relies on deprecated `document.execCommand`
+
+`src/components/editor/DocumentEditor.js:254-255`
+
+`execCommand` still works in many browsers, but it is deprecated and notoriously inconsistent. For a long-term professional editor, this is a weak foundation.
+
+### Generated preview URLs are never revoked
+
+`src/components/editor/DocumentEditor.js:180-183` creates object URLs for preview blobs, but there is no `URL.revokeObjectURL()` cleanup.
+
+This can lead to small memory leaks over repeated previews.
+
+### The â€œsavedâ€ indicator is cosmetic
+
+The sidebar shows a live â€œSavedâ€ badge at `src/components/editor/DocumentEditor.js:457-459`, but there is no robust save state machine tied to actual persistence success.
+
+That is a UI honesty issue.
+
+### Editor formatting is richer than export fidelity
+
+The editor allows many visual tweaks, but the DOCX generator in particular cannot faithfully reproduce most of them. So the editing surface promises more than the export engines can truly preserve.
+
+---
+
+## Efficiency Review
+
+## Efficient choices
+
+- Reusing one PDF backend for preview/download/email is efficient design.
+- Streaming AI output improves perceived speed.
+- Converting HTML to native DOCX on the server avoids client-side complexity.
+- The editorâ€™s A4 canvas keeps the user focused on final layout early.
+
+## Inefficient or fragile choices
+
+### PDF generation is heavyweight per request
+
+Every PDF request launches a browser:
+
+- `src/utils/pdfGenerator.js:51-56`
+
+That is expensive in memory and CPU. Fine at low scale, but it needs careful concurrency control in production.
+
+### No effective throttling on expensive export routes
+
+Because `src/utils/rateLimit.js` is a bypass stub, the system currently has no real protection against repeated export bursts.
+
+### Google Fonts dependency adds render latency
+
+Each PDF export may wait on remote font requests.
+
+### Multiple truth representations increase conversion work
+
+The system stores:
+
+- streamed markdown-ish text
+- cleaned HTML
+- live DOM mutations
+- parsed DOCX structures
+
+This is flexible, but it increases transformation cost and fidelity loss risk.
+
+---
+
+## Professionalism Review
+
+To be blunt but fair: this subsystem feels **premium in demo quality**, but **not yet premium in engineering certainty**.
+
+### Premium/demo strengths
+
+- Strong visual polish
+- Good perceived responsiveness
+- Rich editor
+- Strong â€œAI operating systemâ€ feel
+
+### Engineering gaps preventing full professional status
+
+- no single source of truth for the document
+- export option mismatch between UI and generators
+- fake telemetry presented as system metrics
+- server-side export sanitization/security gaps
+- disabled rate limit on expensive routes
+- DOCX fidelity claims stronger than actual behavior
+
+---
+
+## Priority Fixes
+
+## P0
+
+1. Make one canonical document model for export.
+   Use the same normalized document data for PDF preview, PDF download, DOCX export, and email attachments.
+
+2. Fix header/footer visibility propagation.
+   Pass `showHeader` and `showFooter` through validated payloads and honor them in both PDF and DOCX generators.
+
+3. Sanitize export HTML server-side.
+   Strip scripts, unsafe tags, unsafe URLs, and block arbitrary remote resource fetching during export.
+
+4. Re-enable real rate limiting for export/email endpoints.
+
+## P1
+
+5. Unify option naming.
+   `coverPage` vs `includeCoverPage`, `includeTOC` vs `includeTableOfContents`.
+
+6. Preserve unsaved inline edits before DOCX export.
+   Force a content sync from DOM to state before export begins.
+
+7. Replace fake telemetry labels with honest labels.
+   Keep the visuals, but label them as â€œactivity indicatorsâ€ unless they are real measurements.
+
+8. Revoke preview object URLs after close/replacement.
+
+## P2
+
+9. Improve DOCX image handling.
+   Preserve aspect ratio and better support diagrams.
+
+10. Replace `execCommand` over time with a more reliable editor model.
+
+11. Bundle fonts locally for PDF generation.
+
+---
+
+## Bottom Line
+
+If the question is:
+
+â€œDoes this system already look full, efficient, and professional?â€
+
+The honest answer is:
+
+- **Visually and conceptually:** yes, mostly.
+- **Operationally and architecturally:** not yet.
+
+The PDF path is the strongest and closest to professional readiness.
+The DOCX path is useful but not truly equivalent to what the editor shows.
+The generation terminal is excellent product theater with some real streaming underneath, but it should not be mistaken for a real telemetry console.
+The editor is impressive, but it needs a stricter single-source-of-truth model before the export stack can be called fully reliable.
+

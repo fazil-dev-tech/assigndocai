@@ -43,7 +43,7 @@ export const faqs = [
   { q: 'What file formats are supported?', a: 'AssignAI exports to both PDF and DOCX formats. PDFs are rendered via a headless Chromium engine for pixel-perfect fidelity, while DOCX files are constructed natively for full Microsoft Word compatibility.' },
   { q: 'Can I edit the generated content?', a: 'Absolutely. After generation, the built-in document editor lets you modify any text, reorder sections, and make inline edits before exporting. You have full control over the final output.' },
   { q: 'How does the batch feature work?', a: 'Upload a CSV file containing student names, topics, or variations. AssignAI generates a unique, personalized report for each row and packages them into a ZIP archive or sends them individually via email.' },
-  { q: 'Is my data secure?', a: 'Yes. AssignAI uses HMAC-SHA256 signed session tokens, timing-safe comparison to prevent attacks, and DOMPurify sanitization on all content. Your documents are never stored on our servers after generation.' },
+  { q: 'Is my data secure?', a: 'Yes. AssignAI uses HMAC-SHA256 signed session tokens, timing-safe comparison to prevent attacks, and DOMPurify sanitization on all content. Your documents are securely stored in your personal dashboard and can be deleted at any time.' },
 ];
 
 export const universities = [

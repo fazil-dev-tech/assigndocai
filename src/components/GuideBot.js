@@ -97,19 +97,10 @@ export default function GuideBot({ onNavigate }) {
     setIsTyping(true);
 
     try {
-      const token = (() => {
-        try {
-          return JSON.parse(window.localStorage.getItem('assignai_user') || '{}')?.token || '';
-        } catch {
-          return '';
-        }
-      })();
-
       const res = await fetch('/api/nvidia', {
         method: 'POST',
         headers: { 
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({ 
           stream: true,

@@ -20,7 +20,7 @@ import { saveAs } from 'file-saver';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
-// ─── 3D TILT CARD COMPONENT ───
+// â”€â”€â”€ 3D TILT CARD COMPONENT â”€â”€â”€
 const AdminScene3D = dynamic(() => import('@/components/admin/AdminScene3D'), { ssr: false });
 
 const TiltCard = ({ children, style, className }) => {
@@ -101,7 +101,7 @@ export default function FuturisticAdminPortal() {
     try {
       const updated = { ...systemConfig, ...newConfig };
       setSystemConfig(updated);
-      const res = await fetch('/api/admin/config', {
+      const res = await fetch('/api/admin786/config', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ config: updated })
@@ -180,12 +180,13 @@ export default function FuturisticAdminPortal() {
       window.removeEventListener('keydown', handleInteraction);
       window.removeEventListener('keydown', handleKeyDown);
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const fetchAdminData = async () => {
     try {
       const adminToken = localStorage.getItem('assignai_admin_token') || '';
-      const res = await fetch('/api/admin', {
+      const res = await fetch('/api/admin786', {
         method: 'GET',
         headers: {
           'Authorization': `Bearer ${adminToken}`
@@ -207,7 +208,7 @@ export default function FuturisticAdminPortal() {
       }
 
       // Fetch System Config
-      const configRes = await fetch('/api/admin/config');
+      const configRes = await fetch('/api/admin786/config');
       if (configRes.ok) {
         const configData = await configRes.json();
         if (configData.config) setSystemConfig(prev => ({ ...prev, ...configData.config }));
@@ -258,7 +259,7 @@ export default function FuturisticAdminPortal() {
   const handleLogin = async (e) => {
     e.preventDefault();
     try {
-      const loginRes = await fetch('/api/admin/login', {
+      const loginRes = await fetch('/api/admin786/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: authEmail, password: authPassword })
@@ -272,7 +273,7 @@ export default function FuturisticAdminPortal() {
       const data = await loginRes.json();
       localStorage.setItem('assignai_admin_token', data.token);
 
-      const res = await fetch('/api/admin', { 
+      const res = await fetch('/api/admin786', { 
         method: 'GET',
         headers: { 'Authorization': `Bearer ${data.token}` }
       });
@@ -309,7 +310,7 @@ export default function FuturisticAdminPortal() {
     const newStatus = !currentStatus;
     const adminToken = localStorage.getItem('assignai_admin_token') || '';
     try {
-      const res = await fetch('/api/admin', {
+      const res = await fetch('/api/admin786', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -331,7 +332,7 @@ export default function FuturisticAdminPortal() {
   const executeDeleteUser = async (email) => {
     const adminToken = localStorage.getItem('assignai_admin_token') || '';
     try {
-      const res = await fetch('/api/admin', {
+      const res = await fetch('/api/admin786', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -355,7 +356,7 @@ export default function FuturisticAdminPortal() {
   const executeDeleteReport = async (id) => {
     const adminToken = localStorage.getItem('assignai_admin_token') || '';
     try {
-      const res = await fetch('/api/admin', {
+      const res = await fetch('/api/admin786', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -619,7 +620,7 @@ export default function FuturisticAdminPortal() {
       <div style={{ position: 'absolute', top: '-10%', left: '-10%', width: '50vw', height: '50vw', background: 'radial-gradient(circle, rgba(251, 207, 232, 0.6) 0%, rgba(255,255,255,0) 70%)', filter: 'blur(100px)', pointerEvents: 'none', zIndex: 1 }} />
       <div style={{ position: 'absolute', bottom: '-20%', right: '-10%', width: '60vw', height: '60vw', background: 'radial-gradient(circle, rgba(255, 228, 230, 0.6) 0%, rgba(255,255,255,0) 70%)', filter: 'blur(120px)', pointerEvents: 'none', zIndex: 1 }} />
 
-      {/* ─── MAC-STYLE LOGIN SCREEN ─── */}
+      {/* â”€â”€â”€ MAC-STYLE LOGIN SCREEN â”€â”€â”€ */}
       <AnimatePresence mode="wait">
         {!isAdminLoggedIn && (
           <motion.div 
@@ -672,7 +673,7 @@ export default function FuturisticAdminPortal() {
                   <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.5 }} style={{ marginBottom: '1.25rem', position: 'relative' }}>
                     <Users size={18} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', transition: 'color 0.3s' }} className="input-icon" />
                     <input 
-                      type="email" placeholder="System ID / Email" value={authEmail} onChange={e => setAuthEmail(e.target.value)} required 
+                      type="text" placeholder="System ID / Email" value={authEmail} onChange={e => setAuthEmail(e.target.value)} required 
                       style={{ width: '100%', padding: '16px 16px 16px 44px', background: 'rgba(255,255,255,0.8)', border: '1px solid rgba(226, 232, 240, 1)', borderRadius: '18px', color: '#0f172a', fontSize: '0.95rem', outline: 'none', transition: 'all 0.3s', boxShadow: 'inset 0 2px 6px rgba(0,0,0,0.02)', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }} 
                       onFocus={(e) => {e.target.style.borderColor = '#e11d48'; e.target.style.background = '#fff'; e.target.style.boxShadow = '0 0 0 4px rgba(225, 29, 72, 0.15), inset 0 2px 6px rgba(0,0,0,0.02)'; e.target.previousSibling.style.color = '#e11d48';}} 
                       onBlur={(e) => {e.target.style.borderColor = 'rgba(226, 232, 240, 1)'; e.target.style.background = 'rgba(255,255,255,0.8)'; e.target.style.boxShadow = 'inset 0 2px 6px rgba(0,0,0,0.02)'; e.target.previousSibling.style.color = '#94a3b8';}} 
@@ -707,7 +708,7 @@ export default function FuturisticAdminPortal() {
         )}
       </AnimatePresence>
 
-      {/* ─── ULTIMATE MAC-STYLE DASHBOARD ─── */}
+      {/* â”€â”€â”€ ULTIMATE MAC-STYLE DASHBOARD â”€â”€â”€ */}
       {isAdminLoggedIn && (
         <motion.div className="admin-layout" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1 }} style={{ display: 'flex', flexDirection: 'row', flex: 1, overflow: 'hidden', zIndex: 10, position: 'relative' }}>
           
@@ -751,7 +752,7 @@ export default function FuturisticAdminPortal() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                   <Search size={16} /> Spotlight
                 </div>
-                <div style={{ background: 'rgba(226,232,240,0.8)', padding: '2px 8px', borderRadius: '6px', fontSize: '0.7rem', fontWeight: 700, color: '#0f172a' }}>⌘K</div>
+                <div style={{ background: 'rgba(226,232,240,0.8)', padding: '2px 8px', borderRadius: '6px', fontSize: '0.7rem', fontWeight: 700, color: '#0f172a' }}>âŒ˜K</div>
               </button>
             </div>
 
@@ -796,7 +797,7 @@ export default function FuturisticAdminPortal() {
                   {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
                 </div>
                 <button onClick={() => window.location.href = '/'} style={{ padding: '8px 18px', background: 'linear-gradient(135deg, #e11d48, #be123c)', border: 'none', borderRadius: '20px', color: '#ffffff', fontSize: '0.85rem', fontWeight: 700, cursor: 'pointer', transition: 'all 0.2s', boxShadow: '0 4px 12px rgba(225, 29, 72, 0.2)' }} onMouseOver={(e) => {e.target.style.transform = 'translateY(-1px)'}} onMouseOut={(e) => {e.target.style.transform = 'translateY(0)'}}>
-                  Launch Web App ↗
+                  Launch Web App â†—
                 </button>
               </div>
             </div>
@@ -896,6 +897,40 @@ export default function FuturisticAdminPortal() {
                           </div>
                         ))}
                       </motion.div>
+                    </div>
+                  </div>
+                  {/* QUICK ACTIONS */}
+                  <div style={{ marginBottom: '2.5rem' }}>
+                    <h3 style={{ fontSize: '1.2rem', fontWeight: 800, margin: '0 0 1.2rem 0', color: '#0f172a' }}>Quick Actions</h3>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1.5rem' }}>
+                      <TiltCard 
+                        className="glass-panel" 
+                        style={{ padding: '1.5rem', cursor: 'pointer', borderRadius: '20px', transition: 'transform 0.2s' }}
+                      >
+                        <div 
+                          onClick={() => {
+                            // Using sessionStorage to pass the intent to start Batch Wizard on the main app
+                            if (typeof window !== 'undefined') {
+                              sessionStorage.setItem('auto_start_batch', 'true');
+                              window.location.href = '/';
+                            }
+                          }}
+                          style={{ display: 'flex', flexDirection: 'column', height: '100%' }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem' }}>
+                            <div style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)', padding: '10px', borderRadius: '12px', color: '#fff', display: 'flex' }}>
+                              <ExternalLink size={20} />
+                            </div>
+                            <h4 style={{ margin: 0, color: '#0f172a', fontSize: '1.1rem', fontWeight: 700 }}>Batch Generator</h4>
+                          </div>
+                          <p style={{ color: '#475569', fontSize: '0.9rem', margin: '0 0 1.5rem 0', lineHeight: 1.5 }}>
+                            Boot up the Batch Generation module on the main application interface. Upload CSVs for bulk student report generation.
+                          </p>
+                          <div style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#f59e0b', fontSize: '0.9rem', fontWeight: 700 }}>
+                            Launch Tool <ChevronRight size={16} />
+                          </div>
+                        </div>
+                      </TiltCard>
                     </div>
                   </div>
 
@@ -1250,7 +1285,7 @@ export default function FuturisticAdminPortal() {
                           {/* Action Buttons */}
                           <div style={{ padding: '1.5rem', display: 'flex', gap: '1rem', background: 'rgba(255,255,255,0.4)', borderBottom: '1px solid rgba(226,232,240,1)', position: 'relative' }}>
                             <button onClick={() => setUserMenuOpen(!userMenuOpen)} style={{ padding: '10px 16px', background: '#ffffff', border: '1px solid rgba(226,232,240,1)', borderRadius: '12px', color: '#0f172a', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', transition: 'all 0.2s', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }} onMouseOver={e=>e.currentTarget.style.background='rgba(241, 245, 249, 1)'} onMouseOut={e=>e.currentTarget.style.background='#ffffff'}>
-                              Manage User Controls <span style={{ fontSize: '0.7rem' }}>▼</span>
+                              Manage User Controls <span style={{ fontSize: '0.7rem' }}>â–¼</span>
                             </button>
                             
                             <AnimatePresence>
@@ -1337,7 +1372,7 @@ export default function FuturisticAdminPortal() {
 
                     {/* AI & Model Configuration */}
                     <div style={{ background: 'rgba(255,255,255,0.8)', border: '1px solid rgba(226,232,240,1)', borderRadius: '16px', padding: '2rem', marginBottom: '2rem' }}>
-                      <h3 style={{ margin: '0 0 1.5rem', fontSize: '1.1rem', color: '#0f172a', fontWeight: 700 }}>🧠 Advanced AI Routing & Hyperparameters</h3>
+                      <h3 style={{ margin: '0 0 1.5rem', fontSize: '1.1rem', color: '#0f172a', fontWeight: 700 }}>ðŸ§  Advanced AI Routing & Hyperparameters</h3>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <div>
@@ -1389,7 +1424,7 @@ export default function FuturisticAdminPortal() {
 
                     {/* Enterprise Security & Rate Limiting */}
                     <div style={{ background: 'rgba(255,255,255,0.8)', border: '1px solid rgba(226,232,240,1)', borderRadius: '16px', padding: '2rem', marginBottom: '2rem' }}>
-                      <h3 style={{ margin: '0 0 1.5rem', fontSize: '1.1rem', color: '#0f172a', fontWeight: 700 }}>🛡️ Enterprise Security & Rate Limits</h3>
+                      <h3 style={{ margin: '0 0 1.5rem', fontSize: '1.1rem', color: '#0f172a', fontWeight: 700 }}>ðŸ›¡ï¸ Enterprise Security & Rate Limits</h3>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                         
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(226,232,240,0.6)', paddingTop: '1rem' }}>
@@ -1405,10 +1440,10 @@ export default function FuturisticAdminPortal() {
                             <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>Max Concurrent PDF Engines</div>
                             <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '2px' }}>Limits Puppeteer headless browser threads to preserve RAM.</div>
                           </div>
-                          <select style={{ background: '#ffffff', color: '#0f172a', border: '1px solid rgba(226,232,240,1)', padding: '8px 12px', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 600, width: '100px' }}>
+                          <select defaultValue="50 Threads" style={{ background: '#ffffff', color: '#0f172a', border: '1px solid rgba(226,232,240,1)', padding: '8px 12px', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 600, width: '100px' }}>
                             <option>10 Threads</option>
                             <option>25 Threads</option>
-                            <option selected>50 Threads</option>
+                            <option>50 Threads</option>
                             <option>Unlimited</option>
                           </select>
                         </div>
@@ -1429,7 +1464,7 @@ export default function FuturisticAdminPortal() {
 
                     {/* API Keys & Integrations */}
                     <div style={{ background: 'rgba(255,255,255,0.8)', border: '1px solid rgba(226,232,240,1)', borderRadius: '16px', padding: '2rem', marginBottom: '2rem' }}>
-                      <h3 style={{ margin: '0 0 1.5rem', fontSize: '1.1rem', color: '#0f172a', fontWeight: 700 }}>🔑 Service Integrations & API Keys</h3>
+                      <h3 style={{ margin: '0 0 1.5rem', fontSize: '1.1rem', color: '#0f172a', fontWeight: 700 }}>ðŸ”‘ Service Integrations & API Keys</h3>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                         
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -1489,7 +1524,7 @@ export default function FuturisticAdminPortal() {
         </motion.div>
       )}
 
-      {/* ─── ENTERPRISE REPORT VIEWER MODAL (MATCHING USER FORMAT) ─── */}
+      {/* â”€â”€â”€ ENTERPRISE REPORT VIEWER MODAL (MATCHING USER FORMAT) â”€â”€â”€ */}
       <AnimatePresence>
         {viewingReport && (
           <motion.div 
@@ -1537,7 +1572,10 @@ export default function FuturisticAdminPortal() {
                       
                       const res = await fetch('/api/export/pdf', {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: { 
+                          'Content-Type': 'application/json',
+                          'Authorization': `Bearer ${localStorage.getItem('assignai_admin_token') || ''}`
+                        },
                         body: JSON.stringify(payload)
                       });
                       
@@ -1558,7 +1596,7 @@ export default function FuturisticAdminPortal() {
                       toast(`PDF Export Error: ${e.message}`, 'error');
                     }
                   }} style={{ background: 'linear-gradient(135deg, #ef4444, #dc2626)', border: 'none', color: '#fff', padding: '8px 16px', borderRadius: '8px', cursor: 'pointer', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px', transition: 'opacity 0.2s' }} onMouseOver={e=>e.currentTarget.style.opacity='0.8'} onMouseOut={e=>e.currentTarget.style.opacity='1'}>
-                    📕 Download PDF
+                    ðŸ“• Download PDF
                   </button>
                   <button onClick={async () => {
                     toast('Initializing Secure DOCX Export...', 'info');
@@ -1569,7 +1607,10 @@ export default function FuturisticAdminPortal() {
                       
                       const res = await fetch('/api/export/docx', {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: { 
+                          'Content-Type': 'application/json',
+                          'Authorization': `Bearer ${localStorage.getItem('assignai_admin_token') || ''}`
+                        },
                         body: JSON.stringify({
                           reportData: { subject: viewingReport.course_name || viewingReport.assignment_title || 'General' },
                           answers: answers,

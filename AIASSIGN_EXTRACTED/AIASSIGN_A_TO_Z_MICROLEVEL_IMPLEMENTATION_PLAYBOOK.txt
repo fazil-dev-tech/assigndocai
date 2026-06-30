@@ -1,0 +1,1077 @@
+﻿# AIASSIGN A-to-Z Microlevel Implementation Playbook
+
+Prepared on: 2026-06-30  
+Purpose: full A-to-Z improvement, enhancement, next-upgrade, and implementation playbook  
+Based on: re-verified project analysis already completed against the AIASSIGN source
+
+## 1. What This File Is
+
+This is not another summary report.
+
+This file is the missing execution layer:
+
+- what to improve
+- what to enhance
+- what to rebuild
+- what to hide
+- what to add next
+- what to implement first
+- what files or subsystems are likely involved
+- what "done" should mean at micro level
+
+Use this as the practical build plan after the bigger review files.
+
+## 2. How To Use This Playbook
+
+Use this in four passes:
+
+1. Fix all `P0` trust and platform risks.
+2. Build the canonical document engine.
+3. Make every user-visible option truthful.
+4. Upgrade product lanes, exports, UX, and operations in phases.
+
+Each section below includes:
+
+- present state
+- target state
+- micro-level implementation tasks
+- likely code areas
+- done criteria
+
+## 3. Non-Negotiable Product Rules
+
+These rules should guide every implementation decision.
+
+### 3.1 Truth rule
+
+If the UI shows an option, that option must change real downstream behavior.
+
+### 3.2 Single-source-of-truth rule
+
+Editor, preview, PDF, DOCX, email, cloud save, and reload must all derive from one document model.
+
+### 3.3 Recovery rule
+
+No long-running generation or export flow should fail without preserving recoverable state.
+
+### 3.4 Security rule
+
+Intentional unlimited generation cannot mean intentional unlimited abuse everywhere else.
+
+### 3.5 Product lane rule
+
+Professional Report, Project Assignment, and Question Paper should become fully specialized flows, not just prompt variants.
+
+## 4. A-to-Z Improvement Plan
+
+## A. Admin, Access, and Authorization
+
+### Present state
+
+- Admin behavior is split across UI assumptions and server logic.
+- Some admin access is still underprotected.
+- Dashboard admin tools are partly exposed by hardcoded email checks.
+
+### Target state
+
+- Role-based admin access
+- server-enforced authorization
+- audited config changes
+- environment-safe credential handling
+
+### Implementation tasks
+
+1. Replace hardcoded admin email checks in dashboard rendering with role data from authenticated user state.
+2. Require `requireAdmin()` or equivalent strict role check in all admin routes.
+3. Add server-side role claims or a secure user-role lookup.
+4. Add config change audit logging:
+   - who changed it
+   - when
+   - previous value
+   - new value
+5. Add admin route test coverage.
+6. Remove misleading comments that claim stronger security than the code actually implements.
+
+### Likely code areas
+
+- `src/components/views/DashboardView.js`
+- `src/app/admin/page.js`
+- `src/app/api/admin/route.js`
+- `src/app/api/admin/config/route.js`
+- `src/app/api/admin/login/route.js`
+- `src/utils/authMiddleware.js`
+
+### Done means
+
+- No admin behavior depends on a hardcoded frontend email.
+- All admin writes are server-protected.
+- All admin changes are attributable.
+
+## B. Batch Generation
+
+### Present state
+
+- Batch intent is good.
+- Queue, worker, and status flow exist.
+- Ownership, retries, status granularity, and durability are still underbuilt.
+
+### Target state
+
+- secure job ownership
+- resumable batch jobs
+- per-student status
+- partial success support
+- exportable result packs
+
+### Implementation tasks
+
+1. Add explicit batch-job ownership:
+   - `jobId`
+   - `createdByUserId`
+   - `createdAt`
+   - `status`
+2. Require auth on queue, status, and download-related job actions.
+3. Validate that the requesting user owns the job before returning status/results.
+4. Replace broad Redis key scanning with indexed result tracking.
+5. Track per-student state:
+   - queued
+   - processing
+   - generated
+   - verification_failed
+   - export_failed
+   - completed
+6. Add retry endpoint for failed subset only.
+7. Add cancel endpoint for active job.
+8. Add expiry and cleanup policy.
+9. Add downloadable partial ZIP when some items finish.
+10. Add a batch summary artifact:
+   - total students
+   - success count
+   - failed count
+   - reasons
+
+### Likely code areas
+
+- `src/app/page.js`
+- `src/app/api/batch/queue/route.js`
+- `src/app/api/batch/worker/route.js`
+- `src/app/api/batch/status/route.js`
+
+### Done means
+
+- Batch jobs are user-owned, resumable, and partially recoverable.
+
+## C. Canonical Document Engine
+
+### Present state
+
+- HTML, DOM, form state, and export payloads all share responsibility.
+- This causes drift.
+
+### Target state
+
+One `DocumentModel` drives everything.
+
+### Required schema
+
+Define a model with at least:
+
+- `documentId`
+- `mode`
+- `templateId`
+- `metadata`
+- `structure`
+- `sections`
+- `assets`
+- `references`
+- `layout`
+- `exportConfig`
+- `generationAudit`
+- `userEdits`
+
+### Implementation tasks
+
+1. Create a shared document schema file.
+2. Normalize report answers/sections into structured nodes.
+3. Distinguish generated text from edited text.
+4. Add stable node IDs.
+5. Add section type enum:
+   - cover_page
+   - abstract
+   - toc
+   - chapter
+   - question
+   - formula_sheet
+   - bibliography
+   - appendix
+   - architecture
+   - code_block
+   - table
+   - figure
+6. Add `renderHints` for export control.
+7. Add `sourceProvenance` for citations and generation metadata.
+8. Add conversion adapters:
+   - old report data -> `DocumentModel`
+   - `DocumentModel` -> preview render tree
+   - `DocumentModel` -> PDF render data
+   - `DocumentModel` -> DOCX render data
+9. Migrate cloud save format to structured payloads.
+10. Add schema validation tests.
+
+### Likely code areas
+
+- new shared document model under `src/lib` or `src/domain`
+- `src/app/page.js`
+- `src/components/editor/DocumentEditor.js`
+- `src/components/preview/PreviewView.js`
+- `src/utils/pdfGenerator.js`
+- `src/utils/docxGenerator.js`
+- `src/app/api/reports/route.js`
+
+### Done means
+
+- PDF, DOCX, editor, preview, and storage all use the same document structure.
+
+## D. Dashboard and Workspace Entry
+
+### Present state
+
+- Dashboard is product-rich but mixes normal and admin concerns.
+- Recent reports loading is useful but not yet a true workspace system.
+
+### Target state
+
+- clean task entry
+- proper recent-work management
+- role-based tools
+- better continuity from last session
+
+### Implementation tasks
+
+1. Split dashboard into:
+   - user workspace
+   - admin tools
+   - recent work
+2. Add "continue draft" behavior.
+3. Add last-edited timestamp and mode badges.
+4. Add recent report filters:
+   - reports
+   - projects
+   - question papers
+5. Add empty-state shortcuts.
+6. Add recover unsaved local draft prompt.
+
+### Done means
+
+- Dashboard becomes a real starting workspace, not only a module launcher.
+
+## E. Editor
+
+### Present state
+
+- strong UX energy
+- too dependent on `contentEditable`
+- deprecated formatting commands
+- state and DOM truth are mixed
+
+### Target state
+
+- structured editor
+- review-friendly editing
+- reliable formatting
+- controlled document state
+
+### Implementation tasks
+
+1. Pick a real editor foundation:
+   - TipTap / ProseMirror
+   - Lexical
+   - Slate
+2. Map `DocumentModel` nodes into editor nodes.
+3. Replace raw `contentEditable` sections with schema-backed editing surfaces.
+4. Remove `document.execCommand` usage.
+5. Add outline sidebar.
+6. Add section reorder controls.
+7. Add insert controls:
+   - heading
+   - table
+   - figure
+   - appendix
+   - bibliography entry
+8. Add AI change-preview diff flow.
+9. Add version snapshots:
+   - before AI modify
+   - after AI modify
+10. Add track-changes-like state:
+   - added
+   - modified
+   - regenerated
+11. Add keyboard shortcuts and focus handling.
+12. Add safe object URL cleanup for preview blobs.
+
+### Likely code areas
+
+- `src/components/editor/DocumentEditor.js`
+- `src/components/preview/ReportEditor.js`
+- `src/components/preview/PreviewEngine.js`
+
+### Done means
+
+- Editor behavior is controlled, structured, and export-consistent.
+
+## F. File Parsing and OCR
+
+### Present state
+
+- OCR/extraction exists
+- editing extracted questions is possible
+- confidence and validation are underdeveloped
+
+### Target state
+
+- confidence-aware parsing
+- correction-first workflow
+- predictable extraction quality
+
+### Implementation tasks
+
+1. Add OCR confidence scores per question row.
+2. Highlight suspicious extraction:
+   - missing marks
+   - repeated numbers
+   - blank unit
+   - malformed numbering
+3. Add a normalization pass for question numbering.
+4. Add image cleanup pipeline before OCR:
+   - contrast
+   - crop
+   - rotation
+5. Add re-run extraction from selected page range.
+6. Add merge/split question controls in review UI.
+
+### Done means
+
+- Users can reliably correct OCR before generation instead of discovering errors after answer generation.
+
+## G. Generation Engine
+
+### Present state
+
+- generation is powerful but too centralized
+- giant prompt logic exists in main orchestration
+- progress messaging is partially simulated
+
+### Target state
+
+- modular generation services
+- real per-stage status
+- deterministic contracts
+
+### Implementation tasks
+
+1. Split generator into domain services:
+   - `OutlinePlanner`
+   - `SectionGenerator`
+   - `DiagramPlanner`
+   - `CitationResolver`
+   - `Verifier`
+   - `Formatter`
+2. Define generation contracts per mode.
+3. Add section-level state machine:
+   - planned
+   - generating
+   - verifying
+   - completed
+   - failed
+4. Add retry only for failed sections.
+5. Make latency/progress logs reflect real stages.
+6. Add provider fallback tracking.
+7. Add generation result normalization before editor insertion.
+
+### Likely code areas
+
+- `src/app/page.js`
+- `src/services/ai/*`
+- `src/utils/aiServer.js`
+- AI route handlers under `src/app/api`
+
+### Done means
+
+- Generation becomes modular, auditable, and recoverable.
+
+## H. Headers, Footers, and Page Formatting
+
+### Present state
+
+- there are controls
+- PDF and DOCX do not respect every control equally
+- header/footer visibility handling is incomplete
+
+### Target state
+
+- page configuration behaves identically across preview, PDF, DOCX
+
+### Implementation tasks
+
+1. Move page settings into canonical layout config.
+2. Add explicit booleans:
+   - `showHeader`
+   - `showFooter`
+   - `showPageNumber`
+3. Add consistent line spacing, margin, font, and page metadata handling.
+4. Add front-matter layout variants.
+5. Add per-template formatting defaults.
+6. Make preview reflect print spacing exactly.
+
+### Done means
+
+- A user changing header/footer/page settings sees those settings match in preview and exports.
+
+## I. Institution Templates
+
+### Present state
+
+- the product hints at institution-specific output
+- this is not yet a real system
+
+### Target state
+
+- true institution rules engine
+
+### Implementation tasks
+
+1. Create institution preset schema:
+   - name
+   - logo
+   - department labels
+   - header/footer defaults
+   - margin defaults
+   - mandatory pages
+   - citation style
+2. Add preset selector.
+3. Add override rules.
+4. Add admin-side preset management.
+5. Add export front-page templates per institution.
+
+### Done means
+
+- The app can reliably produce institution-compliant document sets.
+
+## J. Job Orchestration
+
+### Present state
+
+- queueing exists
+- orchestration is still light
+
+### Target state
+
+- robust long-running task system
+
+### Implementation tasks
+
+1. Add job schema for:
+   - generation jobs
+   - export jobs
+   - batch jobs
+   - email jobs
+2. Add consistent job state transitions.
+3. Add job audit log.
+4. Add resumable client polling or subscription model.
+5. Add job timeout handling and graceful failure statuses.
+
+### Done means
+
+- Long-running work behaves like managed jobs, not scattered fetch calls.
+
+## K. Knowledge, Grounding, and Citations
+
+### Present state
+
+- grounding exists
+- citation enrichment exists
+- professional-report path attempts Semantic Scholar grounding
+- bibliography is not yet fully structured end to end
+
+### Target state
+
+- source-aware academic writing
+- reference-backed sections
+- citation inspector
+
+### Implementation tasks
+
+1. Build structured citation objects rather than only HTML/text output.
+2. Store source metadata in document model.
+3. Add bibliography formatter by citation style.
+4. Add "unverified claim" flags.
+5. Add citation panel:
+   - source list
+   - usage count
+   - missing fields
+6. Add grounding fallback hierarchy.
+7. Add deduplication of repeated sources.
+
+### Done means
+
+- Bibliography is data-driven, not only AI-written reference-like text.
+
+## L. Landing, Onboarding, and Product Presentation
+
+### Present state
+
+- visually premium
+- potentially heavy on weaker devices
+- strong branding, weaker onboarding precision
+
+### Target state
+
+- premium but efficient
+- clearer first-run understanding
+
+### Implementation tasks
+
+1. Keep premium look, but reduce runtime cost on mobile/low power devices.
+2. Add guided CTA paths by user type:
+   - student
+   - project team
+   - faculty
+   - institution admin
+3. Add clearer positioning by lane.
+4. Add performance-aware 3D fallback strategy.
+5. Reduce overencoded characters and damaged symbol text in visible UI copy.
+
+### Done means
+
+- Landing remains premium while being clearer and lighter.
+
+## M. Monitoring, Metrics, and Observability
+
+### Present state
+
+- very limited operational insight
+
+### Target state
+
+- measurable system health
+
+### Implementation tasks
+
+1. Log structured events for:
+   - generation start/finish/failure
+   - export success/failure
+   - OCR success/failure
+   - batch progress
+2. Track:
+   - time to first output
+   - export latency
+   - provider fallback rate
+   - retry rate
+3. Build admin metrics dashboard.
+4. Add alert thresholds for abnormal failure spikes.
+
+### Done means
+
+- The team can see what is breaking and where.
+
+## N. Notifications and Email Delivery
+
+### Present state
+
+- email exists
+- logging and rate handling are weak
+
+### Target state
+
+- secure, auditable, user-friendly delivery
+
+### Implementation tasks
+
+1. Remove sensitive route logs.
+2. Add email delivery state tracking.
+3. Add retry/fail messages in UI.
+4. Allow selecting PDF, DOCX, or both intentionally.
+5. Add outbound email audit history.
+
+### Done means
+
+- Email becomes reliable and accountable, not a fire-and-forget route.
+
+## O. Output and Export System
+
+### Present state
+
+- PDF strongest
+- DOCX real but not equivalent
+- export fidelity gap remains
+
+### Target state
+
+- one export orchestration layer
+- consistent output across formats
+
+### Implementation tasks
+
+1. Build unified export orchestrator.
+2. Feed exporters from the canonical document model.
+3. Add export diagnostics:
+   - unsupported asset
+   - oversized table
+   - clipped image
+   - missing font
+4. Add artifact bundle export:
+   - PDF
+   - DOCX
+   - source figures
+   - references
+5. Add retry/fallback mode for failed exports.
+
+### Likely code areas
+
+- `src/utils/pdfGenerator.js`
+- `src/utils/docxGenerator.js`
+- `src/app/api/export/pdf/route.js`
+- `src/app/api/export/docx/route.js`
+- `src/app/api/email/route.js`
+
+### Done means
+
+- Export becomes a platform capability, not separate ad-hoc converters.
+
+## P. Performance
+
+### Present state
+
+- rich visual behavior
+- potentially heavy on mobile and large documents
+
+### Target state
+
+- premium feel with controlled cost
+
+### Implementation tasks
+
+1. Add performance budget targets.
+2. Lazy-load non-critical visual modules.
+3. Reduce heavy blur and 3D costs on mobile.
+4. Virtualize long report preview where needed.
+5. Defer non-essential analysis work until after first useful render.
+6. Profile long editor sessions.
+
+### Done means
+
+- The product remains smooth on both desktop and constrained devices.
+
+## Q. Question Paper Product Lane
+
+### Present state
+
+- useful base flow
+- answer-key and style controls still underbuilt
+
+### Target state
+
+- fully professional exam solution workflow
+
+### Implementation tasks
+
+1. Add answer style presets:
+   - exam concise
+   - topper style
+   - explanatory
+   - derivation-focused
+2. Add real answer-key output.
+3. Add formula-sheet quality controls.
+4. Add mark-weighted depth enforcement.
+5. Add unit-level grouping and section review.
+6. Add exam-paper template presets.
+
+### Done means
+
+- Question paper solving becomes a full product lane, not only OCR plus answer generation.
+
+## R. Reports, Storage, and Persistence
+
+### Present state
+
+- save/load exists
+- structure still not normalized enough
+
+### Target state
+
+- reliable structured document persistence
+
+### Implementation tasks
+
+1. Save structured document payloads, not only HTML-derived content.
+2. Add schema versioning.
+3. Add migration logic for older saved reports.
+4. Add autosave states:
+   - local draft
+   - cloud draft
+   - last synced
+5. Prevent accidental duplicate saves.
+
+### Done means
+
+- Saved documents reload consistently across product versions.
+
+## S. Security
+
+### Present state
+
+- biggest current risk area
+
+### Target state
+
+- public-production-safe default posture
+
+### Implementation tasks
+
+1. Replace no-op limiter with real implementation.
+2. Add route groups by cost/risk:
+   - auth
+   - export
+   - email
+   - admin
+   - image
+   - copilot
+   - batch
+3. Remove prompt-based auth bypass.
+4. Remove raw OTP from URLs.
+5. Stop OTP and query result logging.
+6. Harden remote asset fetching.
+7. Formalize auth token lifecycle and revocation expectations.
+8. Add abuse tests.
+
+### Done means
+
+- Core routes are protected, observable, and abuse-resistant.
+
+## T. Testing
+
+### Present state
+
+- not first-class in package workflow
+
+### Target state
+
+- production confidence through automated testing
+
+### Implementation tasks
+
+1. Add `test` script to `package.json`.
+2. Add unit tests for document model and converters.
+3. Add wizard option fidelity tests.
+4. Add export snapshot tests.
+5. Add auth route tests.
+6. Add batch lifecycle tests.
+7. Add question extraction tests.
+8. Add E2E happy paths and failure paths.
+
+### Done means
+
+- Changes stop breaking core flows silently.
+
+## U. UX, Accessibility, and Usability
+
+### Present state
+
+- premium visuals
+- still too much cognitive load in places
+- accessibility maturity is incomplete
+
+### Target state
+
+- powerful but calm product
+
+### Implementation tasks
+
+1. Separate basic and advanced controls.
+2. Add guided mode for first-time users.
+3. Add better focus states and keyboard flow.
+4. Add clearer error recovery messages.
+5. Add screen-reader labels to wizard controls, editor tools, and action bars.
+6. Improve small-screen stepper and workspace interaction.
+7. Replace decorative complexity where it harms clarity.
+
+### Done means
+
+- The app feels more professional and less fragile, especially to first-time and mobile users.
+
+## V. Versioning, Review, and Collaboration
+
+### Present state
+
+- editing exists
+- review and collaboration are shallow
+
+### Target state
+
+- revision-safe writing workflow
+
+### Implementation tasks
+
+1. Add section revision history.
+2. Add AI edit comparison UI.
+3. Add manual comments.
+4. Add locked sections.
+5. Add reviewer mode.
+6. Add restore previous version.
+
+### Done means
+
+- Users can trust AI modifications without fear of losing work.
+
+## W. Wizard System
+
+### Present state
+
+- one of the strongest conceptual areas
+- one of the biggest truthfulness gaps
+
+### Target state
+
+- wizards become real planning engines
+
+### Implementation tasks
+
+1. Build template definition registry.
+2. Make wizard step outputs produce a validated plan object.
+3. Make review screens show actual effect of selected options.
+4. Remove or hide options that do not have real engine behavior yet.
+5. Add preview-of-structure before generation.
+6. Add per-mode required field enforcement.
+7. Add better project-only and question-only specialized steps.
+
+### Done means
+
+- Wizards are no longer attractive wrappers around partially connected options.
+
+## X. eXport Parity
+
+### Present state
+
+- preview and export do not always match
+
+### Target state
+
+- "what you see is what exports" within declared format limits
+
+### Implementation tasks
+
+1. Define parity rules per format.
+2. Create render adapters from one document model.
+3. Add preview comparison modes:
+   - screen
+   - print
+   - DOCX approximation
+4. Add user-facing warnings when parity cannot be exact.
+
+### Done means
+
+- Users are not surprised when PDF or DOCX differs from editor expectations.
+
+## Y. Yield, Quality, and Trust Scoring
+
+### Present state
+
+- quality analysis exists, but still limited
+
+### Target state
+
+- measurable document quality system
+
+### Implementation tasks
+
+1. Add quality rubric by document lane.
+2. Score:
+   - completeness
+   - structure
+   - citation quality
+   - readability
+   - formatting readiness
+3. Add explainable feedback panel.
+4. Add "fix these issues" action buttons that map to actual AI transforms.
+
+### Done means
+
+- Quality analysis becomes actionable, not only informative.
+
+## Z. Zero-Downtime Release, Rollout, and Productionization
+
+### Present state
+
+- no evidence of a mature release discipline in the reviewed setup
+
+### Target state
+
+- safe rollout path
+
+### Implementation tasks
+
+1. Add environment-specific config validation.
+2. Add migration checks for saved documents.
+3. Add feature flags for risky subsystem replacements:
+   - new editor
+   - new export pipeline
+   - new document model
+4. Add rollout checklist before production changes.
+5. Add fallback path for legacy documents while migration is active.
+
+### Done means
+
+- Major upgrades can ship without breaking existing users.
+
+## 5. File-by-File High-Value Upgrade Map
+
+This is the shortest file-level action map for the most important areas.
+
+### `src/utils/rateLimit.js`
+
+- Replace no-op limiter with real implementation.
+- Add policy by route category.
+- Add structured error shape.
+
+### `src/app/api/nvidia/route.js`
+
+- Remove prompt-based auth bypass.
+- Route GuideBot through a proper scoped auth model.
+
+### `src/app/api/admin/config/route.js`
+
+- Add strict admin auth.
+- Add audit logging.
+- Add validation and rollback behavior.
+
+### `src/app/api/admin/login/route.js`
+
+- Replace direct password comparison with proper secure verification strategy.
+- Align code and comments.
+
+### `src/app/api/auth/send-otp/route.js`
+
+- Remove OTP logging.
+- stop putting raw OTP in magic URLs.
+- harden rate limits and audit.
+
+### `src/app/api/auth/verify-otp/route.js`
+
+- Remove query result logging.
+- clean up payload naming consistency.
+- strengthen verification hygiene.
+
+### `src/app/page.js`
+
+- extract generation orchestration into services
+- reduce monolithic branching
+- move to `DocumentModel`
+- clean up batch and generation state handling
+- stop using it as the forever home of every feature
+
+### `src/components/wizard/ReportWizard.js`
+
+- wire every option to engine behavior
+- formalize template and report-type effects
+
+### `src/components/wizard/ProjectWizard.js`
+
+- expose architecture-related controls fully
+- complete hidden or partial features
+
+### `src/components/wizard/QuestionWizard.js`
+
+- finish answer-key, answer-style, OCR review, and diagram behaviors
+
+### `src/components/editor/DocumentEditor.js`
+
+- migrate off HTML-first editing
+- clean up preview blob lifecycle
+- move page controls into canonical layout model
+
+### `src/components/preview/PreviewView.js`
+
+- move from raw editable preview blocks to structured render
+- add paginated mode and parity diagnostics
+
+### `src/utils/pdfGenerator.js`
+
+- refactor around canonical render data
+- remove implicit webfont dependence where possible
+- add diagnostics
+
+### `src/utils/docxGenerator.js`
+
+- stop direct remote fetch pattern
+- improve structured render parity
+- improve image and list handling
+
+### `src/app/api/batch/*`
+
+- add ownership, retries, cancellation, partial status, and indexed result handling
+
+### `package.json`
+
+- add test scripts
+- add validation tasks if the team adopts schema-driven models
+
+## 6. 30-60-90 Day Execution Model
+
+## First 30 days
+
+- fix route protection
+- harden OTP/admin flows
+- define canonical document model
+- remove obviously untruthful options or finish the easiest ones
+- start extracting orchestration out of `page.js`
+
+## Days 31-60
+
+- migrate preview and export to shared render data
+- finish project and question wizard truthfulness
+- add paginated preview
+- add batch ownership and retry support
+- add structured citation support
+
+## Days 61-90
+
+- structured editor rollout
+- institution presets
+- export diagnostics
+- collaboration/versioning features
+- operational telemetry and tests
+
+## 7. Definition of Done For The Whole Product
+
+The project reaches a professional milestone when all of these are true:
+
+- no critical public route is effectively unprotected
+- every visible option changes real output behavior
+- editor, preview, PDF, DOCX, email, and save/load all depend on one document model
+- batch jobs are owned, resumable, and partially recoverable
+- question parsing errors can be corrected before solving
+- project mode behaves like a real technical documentation assistant
+- bibliography and citations are data-driven
+- institution presets are real
+- tests protect core flows
+- operational logs explain failures quickly
+
+## 8. Final Bottom Line
+
+The biggest missing layer was not more analysis.  
+It was the implementation map.
+
+This playbook is that map.
+
+The real order is:
+
+1. secure the platform
+2. build the canonical document engine
+3. make every wizard option truthful
+4. unify preview/PDF/DOCX behavior
+5. professionalize editing, batch, and operations
+6. then add premium differentiators
+
+If this order is followed, AIASSIGN can move from a powerful but stretched prototype into a serious, real-world academic AI platform.
+
+

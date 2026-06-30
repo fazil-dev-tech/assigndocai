@@ -21,11 +21,15 @@ import { fetchSecure } from './fetchSecure';
  * @param {Function} [onChunk] - Callback for streaming (receives accumulated text)
  * @returns {Promise<string>} The completed AI response text
  */
-export async function askAI(prompt, onChunk) {
+export async function askAI(prompt, onChunk, options = {}) {
   try {
     const res = await fetchSecure('/api/nvidia', {
       method: 'POST',
-      body: JSON.stringify({ prompt, stream: !!onChunk })
+      body: JSON.stringify({ 
+        prompt, 
+        stream: !!onChunk,
+        role: options.role || 'researcher' 
+      })
     });
 
     if (res.ok) {

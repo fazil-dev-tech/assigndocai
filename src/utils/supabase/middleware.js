@@ -36,7 +36,7 @@ export async function updateSession(request) {
   if (
     !user &&
     (request.nextUrl.pathname.startsWith('/dashboard') || 
-     request.nextUrl.pathname.startsWith('/admin'))
+     request.nextUrl.pathname.startsWith('/admin786'))
   ) {
     // no user, potentially respond by redirecting the user to the login page
     const url = request.nextUrl.clone();
@@ -45,7 +45,7 @@ export async function updateSession(request) {
   }
 
   // Optional: protect admin route strictly
-  if (user && request.nextUrl.pathname.startsWith('/admin')) {
+  if (user && request.nextUrl.pathname.startsWith('/admin786')) {
     // Need to check if user has admin role. For now, simple check or rely on RLS.
     // Ideally we query profiles table or read app_metadata from user token
   }

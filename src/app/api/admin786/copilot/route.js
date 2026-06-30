@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
+import { requireAdmin } from '@/utils/authMiddleware';
 
 export async function POST(req) {
   try {
+    await requireAdmin(req);
     const { stats, users, uptime } = await req.json();
 
     const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;

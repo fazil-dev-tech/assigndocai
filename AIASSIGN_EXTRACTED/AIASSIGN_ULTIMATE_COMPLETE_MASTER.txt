@@ -1,0 +1,723 @@
+﻿# AIASSIGN Ultimate Complete Master
+
+Prepared on: 2026-06-30  
+Purpose: one all-in-one master document covering major, minor, product, engineering, security, operations, and scale improvements  
+Source basis: full reviewed report set and direct source re-verification already completed for AIASSIGN
+
+## 1. What This Document Is
+
+This is the final all-in-one master reference for the AIASSIGN project.
+
+It is meant to answer:
+
+- what the project is today
+- what is already strong
+- what is weak or broken
+- what major work is needed
+- what minor work is needed
+- what next upgrades are needed
+- what infrastructure and production work is still missing
+- what the exact implementation order should be
+
+This document combines the intent of:
+
+- executive review
+- re-verified action report
+- implementation blueprint
+- A-to-Z microlevel playbook
+- missing coverage addendum
+
+## 2. Final Overall Verdict
+
+AIASSIGN is a strong, high-ambition academic AI platform foundation with unusually broad scope for its current stage.
+
+It already has real promise in:
+
+- guided report generation
+- project assignment generation
+- question paper solving
+- editing and preview workflow
+- PDF export
+- premium visual presentation
+
+But it is still not a fully production-grade system.
+
+The biggest gap is still not visual polish.  
+The biggest gap is still system truthfulness, safety, and architectural unification.
+
+In simple terms:
+
+- the product idea is strong
+- the UI ambition is strong
+- the PDF/export base is promising
+- the user-facing experience is ahead of the platform discipline
+- the feature surface is broader than the implementation maturity
+
+## 3. What The Product Is Trying To Become
+
+AIASSIGN is effectively trying to become all of the following:
+
+- AI academic report platform
+- AI technical project documentation platform
+- AI exam/question solving platform
+- live editing and formatting workspace
+- PDF and DOCX publishing/export engine
+- institution-compliant academic formatting assistant
+- faculty/student productivity platform
+
+This is a very large product scope.
+
+That is not a problem by itself, but it means the system must stop being feature-fragmented and start behaving like one coordinated platform.
+
+## 4. What Is Already Strong
+
+### 4.1 Product lane selection
+
+The three main product lanes are correct:
+
+- Professional Report
+- Project Assignment
+- Question Paper Solver
+
+These are meaningful real-world jobs to be done.
+
+### 4.2 PDF export base
+
+The PDF pipeline is the strongest subsystem currently because it already has:
+
+- server-side rendering
+- page rules
+- header/footer handling
+- export flow reuse
+- print-oriented styling
+
+### 4.3 Guided generation direction
+
+The app is already trying to guide the user through wizard-based flows rather than only asking for one raw prompt.
+
+That is the right direction for trust and usability.
+
+### 4.4 Editing-after-generation mindset
+
+The presence of:
+
+- live editing
+- section reroll
+- bibliography generation
+- AI quality review
+- preview/export actions
+
+shows the product is trying to support a full document workflow, not only generation.
+
+### 4.5 Premium front-end ambition
+
+The visual system already demonstrates:
+
+- premium branding
+- motion
+- glass-like surfaces
+- dynamic sections
+- responsive layout intent
+
+This gives the product a strong presentation layer.
+
+## 5. What Is Still Fundamentally Weak
+
+### 5.1 Security and abuse posture
+
+Critical routes still need hardening.
+
+### 5.2 Canonical document architecture
+
+The product still lacks one shared document engine across edit, preview, PDF, DOCX, and persistence.
+
+### 5.3 Wizard truthfulness
+
+Some visible controls are still not fully real in end-to-end behavior.
+
+### 5.4 Batch and admin maturity
+
+These areas are present, but not yet governed at real production standard.
+
+### 5.5 Testing and observability
+
+These are still underdeveloped relative to the complexity of the product.
+
+## 6. Full Major Workstreams
+
+These are the main major workstreams that must be executed.
+
+## 6.1 Security Hardening
+
+Major items:
+
+- real route throttling
+- auth boundary cleanup
+- admin route protection
+- OTP handling security
+- export abuse prevention
+- batch abuse prevention
+- remote asset safety
+- secret hygiene
+
+## 6.2 Canonical Document Platform
+
+Major items:
+
+- define `DocumentModel`
+- structured section schema
+- asset schema
+- citation schema
+- layout schema
+- export schema
+- storage migration
+
+## 6.3 Wizard and Template Truthfulness
+
+Major items:
+
+- all options must affect output
+- all templates must have real behavior
+- mode-specific planning contracts
+- structure previews before generation
+
+## 6.4 Editor and Preview Modernization
+
+Major items:
+
+- move off fragile HTML-first editing
+- replace `contentEditable` as the long-term core
+- add paginated preview
+- add diff-based AI changes
+- add revision history
+
+## 6.5 Export Professionalization
+
+Major items:
+
+- PDF diagnostics
+- DOCX parity improvements
+- institution front matter
+- asset normalization
+- export consistency rules
+
+## 6.6 Product Lane Specialization
+
+Major items:
+
+- professional report lane upgrades
+- project assignment lane upgrades
+- question paper lane upgrades
+
+## 6.7 Batch and Operational Workflow
+
+Major items:
+
+- job ownership
+- retries
+- cancellation
+- partial results
+- durable orchestration
+
+## 6.8 Institution and Commercial Readiness
+
+Major items:
+
+- institution presets
+- role-based controls
+- faculty/student segmentation
+- billing/usage governance
+- branding isolation
+
+## 6.9 Reliability and Quality Engineering
+
+Major items:
+
+- tests
+- snapshots
+- telemetry
+- failure tracking
+- rollout and recovery
+
+## 7. Full Minor Workstreams
+
+These are minor compared to the major architecture themes, but still important and should not be ignored.
+
+## 7.1 Text and encoding cleanup
+
+- fix damaged symbols
+- normalize bullets and special characters
+- clean export text rendering
+
+## 7.2 Copy and microcopy cleanup
+
+- improve empty states
+- improve error messages
+- improve progress labels
+- reduce fake or overly dramatic system wording where trust matters
+
+## 7.3 UI consistency cleanup
+
+- align button labels across flows
+- align page settings terminology
+- align wizard step labels
+- align export terminology
+
+## 7.4 Accessibility cleanup
+
+- focus states
+- keyboard navigation
+- screen reader labels
+- reduced motion consistency
+
+## 7.5 Mobile optimization cleanup
+
+- better workspace tool stacking
+- smaller action density
+- lower visual cost on mobile
+- stronger touch targets
+
+## 7.6 Saved-work polish
+
+- continue draft prompt
+- last edited timestamps
+- saved mode badges
+- draft/synced indicators
+
+## 7.7 Asset handling cleanup
+
+- better SVG fallback strategy
+- image size normalization
+- safer attachment naming
+
+## 7.8 Logging cleanup
+
+- remove noisy dev-style logs
+- keep structured operational logs only
+
+## 8. Detailed Product-Area Upgrade Map
+
+## 8.1 Professional Report lane
+
+Needs:
+
+- real report type specialization
+- citation style control that truly affects output
+- structured bibliography handling
+- appendix support
+- institution-ready front matter
+- better abstract generation
+- better TOC generation from actual structure
+- diagram control parity
+
+## 8.2 Project Assignment lane
+
+Needs:
+
+- true architecture planning behavior
+- real ER diagram support
+- real API docs generation
+- schema prediction surfaced cleanly
+- deployment section generation
+- module breakdown support
+- testing/verification sections
+- code and infra deliverable modes
+
+## 8.3 Question Paper lane
+
+Needs:
+
+- OCR confidence
+- extraction correction flow
+- real answer-key mode
+- real answer style presets
+- mark-weighted answer depth
+- formula sheet quality control
+- better diagram applicability logic
+
+## 8.4 Editor lane
+
+Needs:
+
+- structured editing engine
+- section reorder
+- sidebar outline
+- comments
+- revision history
+- AI diff apply/reject
+- safe preview lifecycle
+
+## 8.5 Preview lane
+
+Needs:
+
+- paginated rendering
+- PDF view mode
+- DOCX approximation mode
+- warning overlays
+- page-break diagnostics
+
+## 8.6 PDF lane
+
+Needs:
+
+- shared render contract
+- better diagnostics
+- stronger sanitization
+- reduced dependency surprises
+- header/footer parity
+
+## 8.7 DOCX lane
+
+Needs:
+
+- real structural parity
+- list and bullet correction
+- safer images
+- figure/caption logic
+- TOC support
+- front matter support
+
+## 8.8 Email lane
+
+Needs:
+
+- better controls
+- delivery state
+- retries
+- auditability
+- cleaner logs
+
+## 8.9 Batch lane
+
+Needs:
+
+- secure job ownership
+- partial completion model
+- retries
+- cancel
+- result packaging
+- progress fidelity
+
+## 8.10 Admin lane
+
+Needs:
+
+- role-based access
+- audit history
+- config governance
+- analytics
+- operational controls
+
+## 9. Architecture That Should Exist
+
+The correct long-term platform pipeline should be:
+
+`Intent -> Structured Plan -> Canonical Document Model -> Editing Layer -> Preview Layer -> Export Adapters -> Delivery -> Persistence`
+
+This is the single biggest unifying direction the whole project needs.
+
+## 10. The Canonical Document Engine: What It Must Include
+
+At minimum:
+
+- `documentId`
+- `mode`
+- `templateId`
+- `metadata`
+- `sections`
+- `sectionTypes`
+- `assets`
+- `references`
+- `layout`
+- `exportConfig`
+- `generationAudit`
+- `userEdits`
+- `qualityStatus`
+
+Each section should support:
+
+- stable ID
+- title
+- type
+- source provenance
+- generated content
+- edited content
+- render hints
+- export hints
+- status
+
+## 11. Security Program: Full Required Coverage
+
+Security must include:
+
+- proper limiter implementation
+- per-route risk categories
+- no prompt-based auth exceptions
+- admin-only protected writes
+- OTP secrecy
+- magic-login redesign
+- token lifecycle clarity
+- upload validation
+- SSRF prevention
+- environment/secret governance
+- abuse-cost control
+
+## 12. Missing Meta-Level Production Coverage That Must Be Included
+
+These were the last major meta categories that also need to be considered part of the full scope:
+
+### 12.1 CI/CD and release engineering
+
+- branch rules
+- PR checks
+- build/test gates
+- preview deploys
+- rollback process
+
+### 12.2 Database and migrations
+
+- normalized storage
+- schema versioning
+- migration strategy
+- rollback plan
+
+### 12.3 Environment and secrets governance
+
+- env inventory
+- rotation policy
+- missing-config detection
+- leak response plan
+
+### 12.4 Infra and hosting readiness
+
+- browser/runtime compatibility
+- Chrome/Puppeteer compatibility
+- Redis/QStash health
+- timeout expectations
+
+### 12.5 Backup and disaster recovery
+
+- backup policy
+- restore expectations
+- queue loss handling
+- broken export recovery
+
+### 12.6 Legal/privacy/compliance
+
+- privacy policy
+- terms
+- PII handling
+- deletion/export requests
+- institution data isolation
+
+### 12.7 AI cost governance
+
+- provider cost ceilings
+- route cost profile
+- batch spend protection
+- quota and usage attribution
+
+### 12.8 Dependency and package hygiene
+
+- dependency audit
+- deprecated API replacement
+- update cadence
+
+### 12.9 Browser/device support matrix
+
+- supported browsers
+- mobile constraints
+- fallback behavior
+
+### 12.10 Docs and runbooks
+
+- developer setup
+- export troubleshooting
+- AI failure runbooks
+- batch failure runbooks
+
+## 13. Everything That Needs To Be Done By Severity
+
+## P0
+
+- real throttling
+- remove auth bypasses
+- secure admin config
+- secure OTP flow
+- harden export routes
+- harden remote image and asset handling
+- protect batch routes properly
+
+## P1
+
+- canonical document engine
+- structured editor migration path
+- wizard-option truthfulness
+- PDF/DOCX shared render contracts
+- batch reliability model
+- save/load normalization
+
+## P2
+
+- paginated preview
+- institution presets
+- bibliography/citation data model
+- stronger question paper correction flow
+- stronger project assignment specialization
+- export diagnostics
+
+## P3
+
+- collaboration
+- faculty tooling
+- institution scaling
+- richer analytics
+- research-specific feature expansion
+
+## 14. Everything That Needs To Be Done By Program Phase
+
+## Phase 1: Stabilize and Secure
+
+- security
+- auth
+- admin
+- OTP
+- route protection
+- logging cleanup
+
+## Phase 2: Unify Core Document Architecture
+
+- document schema
+- shared render model
+- persistence normalization
+
+## Phase 3: Make The Product Truthful
+
+- all options wired
+- templates behaviorally real
+- generation contracts
+
+## Phase 4: Upgrade Editing and Export
+
+- structured editor
+- paginated preview
+- stronger PDF
+- stronger DOCX
+
+## Phase 5: Operationalize
+
+- batch durability
+- telemetry
+- tests
+- CI/CD
+- rollback/runbooks
+
+## Phase 6: Differentiate
+
+- institution presets
+- faculty features
+- collaboration
+- research workflows
+
+## 15. Everything That Needs To Be Done By Stakeholder
+
+## For students
+
+- clearer wizards
+- better edit/review
+- better export reliability
+- draft recovery
+- institution compliance
+
+## For faculty
+
+- answer-key workflows
+- rubrics
+- review mode
+- quality and verification tools
+
+## For institution admins
+
+- config presets
+- user management
+- auditability
+- branding isolation
+- usage insight
+
+## For engineering
+
+- architecture unification
+- tests
+- telemetry
+- release discipline
+- secrets governance
+
+## 16. Minor But Important â€œDonâ€™t Missâ€ Items
+
+Do not miss:
+
+- object URL cleanup
+- broken symbol cleanup
+- empty state quality
+- encoding normalization
+- object naming consistency
+- local draft management clarity
+- old wizard deprecation plan
+- legacy file retirement
+- saved report schema migration
+- export filename hygiene
+
+## 17. â€œDone Meansâ€ Definition For The Whole Product
+
+AIASSIGN is truly at a strong production milestone when:
+
+- no high-cost or high-risk route is effectively unprotected
+- every visible option changes actual behavior
+- editor, preview, PDF, DOCX, email, and save/load use one document model
+- question parsing can be corrected before solving
+- project mode behaves like a real technical documentation product
+- citations are structured, not only decorative
+- batch jobs are owned, resumable, and partially recoverable
+- institution presets are real
+- tests guard critical flows
+- telemetry makes failures diagnosable
+- release and rollback processes are defined
+
+## 18. Final Complete Recommendation
+
+The correct full direction is:
+
+1. Secure the system.
+2. Build the canonical document engine.
+3. Make every option and template truthful.
+4. Upgrade editing, preview, PDF, and DOCX around that shared model.
+5. Harden batch, admin, persistence, and observability.
+6. Add institution-grade, faculty-grade, and premium differentiators after the foundation is solid.
+
+## 19. Companion Files In The Full Set
+
+This master is strongest when used with:
+
+- `AIASSIGN_A_TO_Z_MICROLEVEL_IMPLEMENTATION_PLAYBOOK.md`
+- `AIASSIGN_REVERIFIED_SINGLE_FULL_ACTION_REPORT.md`
+- `AIASSIGN_MASTER_IMPLEMENTATION_BLUEPRINT.md`
+- `AIASSIGN_MISSING_COVERAGE_ADDENDUM.md`
+
+## 20. Final Bottom Line
+
+Yes, the project can become a serious real-world platform.
+
+But that will not happen by adding more surface features first.
+
+It will happen by:
+
+- hardening the platform
+- unifying the document architecture
+- making the product truthful
+- professionalizing operations
+- then scaling into institution-grade workflows
+
+That is the full major-plus-minor, high-level-plus-micro-level, product-plus-production path.
+
+

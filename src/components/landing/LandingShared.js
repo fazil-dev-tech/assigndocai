@@ -43,9 +43,11 @@ export const MagneticButton = ({ children, onClick, primary = true, style: extra
     const x = (clientX - (left + width / 2)) * 0.12;
     const y = (clientY - (top + height / 2)) * 0.12;
     ref.current.style.transform = `translate(${x}px, ${y}px) scale(1.02)`;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const handleLeave = useCallback(() => {
     if (ref.current) ref.current.style.transform = 'translate(0, 0) scale(1)';
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
     <button
@@ -271,7 +273,7 @@ export const FeatureCard = ({ title, desc, Icon, index, accent }) => {
       glowRef.current.style.background = `radial-gradient(400px circle at ${e.clientX - left}px ${e.clientY - top}px, ${accentColor}25, transparent 55%)`;
       glowRef.current.style.opacity = '1';
     }
-  }, [accentColor, x, y]);
+  }, [accentColor, x, y, prefersReducedMotion]);
 
   const handleMouseLeave = useCallback(() => {
     x.set(0);
@@ -605,7 +607,7 @@ export const UseCaseCard = ({ title, desc, Icon, accent, index }) => {
       glowRef.current.style.background = `radial-gradient(300px circle at ${e.clientX - left}px ${e.clientY - top}px, ${accentColor}25, transparent 55%)`;
       glowRef.current.style.opacity = '1';
     }
-  }, [accentColor, x, y]);
+  }, [accentColor, x, y, prefersReducedMotion]);
 
   const handleMouseLeave = useCallback(() => {
     x.set(0);

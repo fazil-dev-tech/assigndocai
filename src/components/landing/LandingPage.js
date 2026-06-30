@@ -931,10 +931,11 @@ export default function LandingPage({ onStart, isLoggedIn }) {
               viewport={{ once: true }}
               transition={{ duration: 1 }}
               style={{
-                maxWidth: '780px', margin: '0 auto', padding: isMobile ? '3.5rem 2rem' : '5.5rem 4.5rem',
+                maxWidth: '780px', margin: '0 auto', padding: 'clamp(3.5rem, 8vw, 5.5rem) clamp(2rem, 5vw, 4.5rem)',
                 position: 'relative', overflow: 'hidden',
                 borderTop: '1px solid rgba(168,85,247,0.25)',
                 background: 'linear-gradient(180deg, rgba(168,85,247,0.06) 0%, rgba(15,10,30,0.8) 100%)',
+                boxSizing: 'border-box'
               }}
             >
               {/* Constellation dots */}

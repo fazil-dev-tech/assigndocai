@@ -16,7 +16,7 @@ const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.
 export async function POST(request) {
   const supabase = createClient(supabaseUrl, supabaseServiceKey);
   const sendOtpSchema = z.object({
-    email: z.string().email("Invalid email address"),
+    email: z.string().trim().toLowerCase().email("Invalid email address"),
     type: z.enum(['login', 'signup']).optional()
   });
   try {
@@ -61,11 +61,6 @@ export async function POST(request) {
     // Generate 6-digit OTP using cryptographically secure random
     const code = crypto.randomInt(100000, 999999).toString();
     
-    // 🔥 VERY IMPORTANT FOR TESTING: Log the OTP to the terminal so the user can see it even if email is delayed/spammed
-    console.log(`\n\n=========================================`);
-    console.log(`🔑 ASSIGNAI OTP FOR [${email}]: ${code}`);
-    console.log(`=========================================\n\n`);
-
     const hashedCode = crypto.createHash('sha256').update(code).digest('hex');
     
     // Calculate expiration (10 minutes from now)
@@ -101,7 +96,9 @@ export async function POST(request) {
     const host = request.headers.get('host') || 'localhost:3000';
     const protocol = host.includes('localhost') || host.startsWith('172.') || host.startsWith('192.') ? 'http' : 'https';
     const baseUrl = `${protocol}://${host}`;
-    const magicLink = `${baseUrl}?email=${encodeURIComponent(email)}&otp=${code}&type=${type}`;
+    // Replaced OTP with a hashed signature in the magic link for UI handling if needed, without exposing raw OTP
+    const signature = crypto.createHmac('sha256', process.env.SESSION_SECRET || 'fallback_secret').update(`${email}:${hashedCode}`).digest('hex');
+    const magicLink = `${baseUrl}?email=${encodeURIComponent(email)}&sig=${signature}&type=${type}`;
 
     const mailOptions = {
       from: `"AssignAI" <${process.env.EMAIL_USER}>`,
@@ -163,13 +160,7 @@ export async function POST(request) {
                       </div>
                       <p style="color: rgba(255,255,255,0.95); margin: 0; font-size: 16px; font-weight: 600;">Your Ultimate Assignment Assistant</p>
                       
-                      <div style="margin-top: 35px; padding-top: 25px; border-top: 1px solid rgba(255,255,255,0.3);">
-                        <p style="margin: 0 0 12px 0; color: rgba(255,255,255,0.9); font-size: 11px; text-transform: uppercase; letter-spacing: 3px; font-weight: 700;">Officially Signed & Secured By</p>
-                        <div style="display: inline-block; background-color: #fbbf24; background: linear-gradient(90deg, #fcd34d, #fbbf24); color: #0f172a; padding: 10px 20px; border-radius: 10px; box-shadow: 0 4px 20px rgba(251, 191, 36, 0.3);">
-                          <span style="display: block; font-size: 18px; font-weight: 900; letter-spacing: 2px; margin-bottom: 4px;">MOHAMED FAZIL PASHA</span>
-                          <span style="display: block; font-size: 12px; font-weight: 700; color: #1e293b; letter-spacing: 1px; text-transform: uppercase; opacity: 0.9;">Founder & Lead Engineer, AssignAI</span>
-                        </div>
-                      </div>
+
                     </td>
                   </tr>
 

@@ -114,7 +114,7 @@ export default function TopicRelatedDocumentFlow({ form, setForm, askAI, onCompl
                 {selectedDirection?.title === s.title && (
                   <div style={{ position: 'absolute', top: 0, left: 0, width: '4px', height: '100%', background: '#8b5cf6' }} />
                 )}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
                   <h4 style={{ margin: 0, color: '#f8fafc', fontSize: '1.5rem' }}>{s.title}</h4>
                   <span style={{ fontSize: '0.9rem', padding: '4px 12px', background: s.difficulty === 'High' ? 'rgba(239, 68, 68, 0.2)' : 'rgba(16, 185, 129, 0.2)', color: s.difficulty === 'High' ? '#fca5a5' : '#6ee7b7', borderRadius: '20px', fontWeight: 'bold' }}>
                     {s.difficulty} Complexity
@@ -122,7 +122,7 @@ export default function TopicRelatedDocumentFlow({ form, setForm, askAI, onCompl
                 </div>
                 <p style={{ color: '#cbd5e1', marginBottom: '1.5rem', fontSize: '1.1rem', lineHeight: '1.6' }}>{s.description}</p>
                 
-                <div style={{ display: 'flex', gap: '2rem', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '1.5rem' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2rem', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '1.5rem' }}>
                   <div>
                     <strong style={{ color: '#94a3b8', display: 'block', marginBottom: '0.5rem', fontSize: '0.9rem', textTransform: 'uppercase' }}>Tech Stack</strong>
                     <span style={{ color: '#a78bfa', fontWeight: 'bold' }}>{s.stack}</span>
@@ -136,7 +136,7 @@ export default function TopicRelatedDocumentFlow({ form, setForm, askAI, onCompl
             ))}
           </div>
 
-          <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', justifyContent: 'flex-end' }}>
             <button className="btn btn-secondary" onClick={() => { setSuggestions([]); setSelectedDirection(null); }} style={{ padding: '1rem 2rem' }}>
               ← Change Topic
             </button>

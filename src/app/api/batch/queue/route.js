@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireAuth } from '@/utils/authMiddleware';
 import { Redis } from '@upstash/redis';
 import { Client } from '@upstash/qstash';
 
@@ -9,6 +10,7 @@ const qstash = process.env.QSTASH_TOKEN ? new Client({ token: process.env.QSTASH
 
 export async function POST(req) {
   try {
+    await requireAuth(req);
     const { batchMode, form, activeStudents, extractedQuestions, includeImages, token } = await req.json();
 
     if (!activeStudents || activeStudents.length === 0) {

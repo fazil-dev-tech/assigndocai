@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server';
+import { requireAuth } from '@/utils/authMiddleware';
 import { askServerAI } from '@/utils/aiServer';
 
 export async function POST(req) {
   try {
+    await requireAuth(req);
     const { topic } = await req.json();
 
     if (!topic) {

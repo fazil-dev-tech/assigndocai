@@ -1,0 +1,201 @@
+﻿# AIASSIGN Missing Coverage Addendum
+
+Prepared on: 2026-06-30  
+Purpose: capture the few important implementation and production categories not fully expanded in the three master reports
+
+## 1. Why This Addendum Exists
+
+The three master files already cover the majority of the product, engineering, security, export, wizard, editor, UX, batch, and platform work.
+
+What they do not fully expand are the meta-level operational areas that matter when the product moves from strong application build to fully production-run system.
+
+This addendum fills that gap.
+
+## 2. Additional Areas That Should Be Explicitly Added
+
+## A. CI/CD and Release Engineering
+
+Add explicit plans for:
+
+- branch strategy
+- pull request checks
+- lint/type/test/build gates
+- preview deployment flow
+- production deployment checklist
+- rollback steps
+- release notes process
+- post-release verification checklist
+
+## B. Database and Migration Strategy
+
+Add explicit plans for:
+
+- current schema audit
+- report storage normalization
+- versioned document schema migrations
+- OTP table lifecycle policy
+- user/account/role schema evolution
+- migration rollback strategy
+- seed data and local-dev bootstrap
+
+## C. Environment and Secret Governance
+
+Add explicit plans for:
+
+- `.env` key inventory
+- secret rotation policy
+- service-role key restrictions
+- local vs preview vs production config matrix
+- missing-config startup validation
+- incident response for leaked secrets
+
+## D. Infrastructure and Hosting Readiness
+
+Add explicit plans for:
+
+- runtime environment assumptions
+- Puppeteer/Chrome hosting compatibility
+- QStash/Redis dependency health checks
+- storage strategy for generated artifacts
+- scale expectations per route type
+- cold-start and timeout strategy
+
+## E. Backup, Restore, and Disaster Recovery
+
+Add explicit plans for:
+
+- report backup policy
+- batch result retention policy
+- recovery from Redis flush or queue loss
+- database restore expectations
+- export regeneration fallback
+- incident playbooks for broken production auth/export/generation
+
+## F. Legal, Privacy, and Compliance
+
+Add explicit plans for:
+
+- privacy policy requirements
+- terms of use
+- academic-content handling policy
+- user deletion/data export requests
+- student PII handling rules
+- institution data segregation policy
+- audit retention requirements
+
+## G. AI Cost Governance and FinOps
+
+Add explicit plans for:
+
+- route-by-route cost profile
+- generation token budget policy
+- provider fallback cost ceilings
+- batch cost controls
+- institution billing attribution
+- abuse-related spend protection
+
+## H. Dependency and Package Hygiene
+
+Add explicit plans for:
+
+- unused dependency audit
+- deprecated API replacement audit
+- package update cadence
+- security advisory monitoring
+- bundle size review by dependency
+
+## I. Browser, Device, and Compatibility Matrix
+
+Add explicit plans for:
+
+- supported browsers
+- supported mobile constraints
+- print/export browser assumptions
+- low-memory device fallback mode
+- degraded 3D/animation handling
+
+## J. Encoding, Text Quality, and Content Cleanliness
+
+Add explicit plans for:
+
+- Unicode/encoding cleanup across UI
+- bullet/symbol rendering consistency
+- export text normalization
+- OCR text normalization rules
+
+## K. Repo and Codebase Modularization Plan
+
+Add explicit plans for:
+
+- domain folder structure
+- service layer separation
+- API route grouping standards
+- naming conventions
+- shared schema location
+- legacy file retirement plan
+
+## L. Documentation and Runbooks
+
+Add explicit plans for:
+
+- developer setup guide
+- environment setup guide
+- export troubleshooting runbook
+- AI provider failure runbook
+- batch failure runbook
+- admin operational handbook
+
+## M. Product Analytics and Experimentation
+
+Add explicit plans for:
+
+- funnel tracking by wizard
+- export conversion tracking
+- mode usage tracking
+- failure-to-retry conversion tracking
+- A/B test support for onboarding and wizard options
+
+## N. Multi-Tenant / Institution Scale Design
+
+If the product is meant to grow into institution use, add explicit plans for:
+
+- institution tenancy model
+- branding isolation
+- config isolation
+- quota isolation
+- admin hierarchy
+- audit boundary per institution
+
+## 3. Final Coverage Verdict
+
+The three main master files already cover most of the application-level and platform-level work.
+
+With this addendum, the combined set now covers:
+
+- core product improvements
+- security and auth
+- editor, preview, PDF, DOCX
+- wizard and template truthfulness
+- batch and admin operations
+- UX and performance
+- testing and observability
+- deployment and release concerns
+- infra and secrets
+- data migration
+- DR and backups
+- legal/privacy/compliance
+- AI cost controls
+- scaling to institution-grade operations
+
+## 4. Practical Recommendation
+
+Treat the implementation set as:
+
+1. `AIASSIGN_A_TO_Z_MICROLEVEL_IMPLEMENTATION_PLAYBOOK.md`
+2. `AIASSIGN_REVERIFIED_SINGLE_FULL_ACTION_REPORT.md`
+3. `AIASSIGN_MASTER_IMPLEMENTATION_BLUEPRINT.md`
+4. `AIASSIGN_MISSING_COVERAGE_ADDENDUM.md`
+
+That four-file set is the closest to a complete end-to-end program plan.
+
+

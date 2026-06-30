@@ -1,7 +1,8 @@
 import { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle, AlignmentType, HeadingLevel, Header, Footer, PageNumber, ImageRun } from 'docx';
 import { parse } from 'node-html-parser';
+import { isSafeUrl } from './ssrfProtection';
 
-export async function htmlToDocxParagraphs(html, fontFamily) {
+export async function htmlToDocxParagraphs(html, fontFamily, typography = {}) {
   const paragraphs = [];
   const cleanHtml = (html || '')
     .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '')
@@ -22,6 +23,18 @@ export async function htmlToDocxParagraphs(html, fontFamily) {
     'Inter': 'Inter'
   };
   const font = docxFontMap[fontFamily] || fontFamily || 'Times New Roman';
+
+  // Map typography settings
+  const alignMap = {
+    'left': AlignmentType.LEFT,
+    'center': AlignmentType.CENTER,
+    'right': AlignmentType.RIGHT,
+    'justify': AlignmentType.JUSTIFIED
+  };
+  const alignment = alignMap[typography.textAlign] || AlignmentType.JUSTIFIED;
+  const paragraphIndentTwips = parseInt(typography.paragraphIndent || '0', 10) * 15 || 0; // rough px to twips conversion
+  const spacingBefore = parseInt(typography.paragraphSpacingBefore || '0', 10) * 15 || 0;
+  const spacingAfter = parseInt(typography.paragraphSpacingAfter || '12px', 10) * 15 || 120;
 
   function parseTextRuns(node, currentFormat = {}) {
     let runs = [];
@@ -78,21 +91,29 @@ export async function htmlToDocxParagraphs(html, fontFamily) {
           widowControl: true
         }));
       } else if (tag === 'ul' || tag === 'ol') {
+        const isOrdered = tag === 'ol';
         const items = node.querySelectorAll('li');
-        items.forEach(li => {
+        items.forEach((li, liIdx) => {
           const runs = parseTextRuns(li);
-          runs.unshift(new TextRun({ text: '• ', size: 24, font: font, color: '000000' }));
+          const prefix = isOrdered ? `${liIdx + 1}. ` : '• ';
+          runs.unshift(new TextRun({ text: prefix, size: 24, font: font, color: '000000' }));
           paragraphs.push(new Paragraph({
             children: runs,
             spacing: { after: 60 },
             indent: { left: 720 },
-            alignment: AlignmentType.JUSTIFIED,
+            alignment: alignment,
             widowControl: true
           }));
         });
       } else if (tag === 'p') {
         const runs = parseTextRuns(node);
-        if (runs.length > 0) paragraphs.push(new Paragraph({ children: runs, spacing: { after: 120 }, alignment: AlignmentType.JUSTIFIED, widowControl: true }));
+        if (runs.length > 0) paragraphs.push(new Paragraph({ 
+          children: runs, 
+          spacing: { before: spacingBefore, after: spacingAfter }, 
+          indent: { firstLine: paragraphIndentTwips },
+          alignment: alignment, 
+          widowControl: true 
+        }));
       } else if (tag === 'img') {
         const src = node.getAttribute('src');
         if (src) {
@@ -110,6 +131,10 @@ export async function htmlToDocxParagraphs(html, fontFamily) {
             const base64Data = src.replace(/^data:image\/\w+;base64,/, '');
             imageBuffer = Buffer.from(base64Data, 'base64');
           } else if (src.startsWith('http')) {
+            if (!isSafeUrl(src)) {
+              console.warn('Blocked unsafe URL in DOCX generator:', src);
+              continue;
+            }
             try {
               const res = await fetch(src);
               if (res.ok) {
@@ -121,12 +146,15 @@ export async function htmlToDocxParagraphs(html, fontFamily) {
             }
           }
           if (imageBuffer) {
+            // Proportional sizing: 500px wide, auto height (default to 16:9 ratio)
+            const imgWidth = 500;
+            const imgHeight = Math.round(imgWidth * 0.5625); // 16:9 aspect ratio default
             paragraphs.push(
               new Paragraph({
                 children: [
                   new ImageRun({
                     data: imageBuffer,
-                    transformation: { width: 450, height: 450 }
+                    transformation: { width: imgWidth, height: imgHeight }
                   })
                 ],
                 alignment: AlignmentType.CENTER,
@@ -220,7 +248,7 @@ export async function generateDocxBuffer(parsedData) {
 
   const marginMap = { narrow: 720, normal: 1440, wide: 2880 };
   const docxMargin = marginMap[reqMargins] || 1440;
-  const docxLineSpacing = Math.round(parseFloat(reqLineSpacing || '1') * 240);
+  const docxLineSpacing = Math.round(parseFloat(reqLineSpacing || '1.5') * 240);
   const accentColorHex = wizardMode === 'project_assignment' 
       ? '10b981' 
       : (wizardMode === 'question_paper' ? '1d4ed8' : '8B0000');
@@ -432,7 +460,7 @@ export async function generateDocxBuffer(parsedData) {
               );
             }
 
-            const paras = await htmlToDocxParagraphs(a.answerHTML, font);
+            const paras = await htmlToDocxParagraphs(a.answerHTML, font, parsedData.typography || {});
             blocks.push(...paras);
           }
           return blocks;

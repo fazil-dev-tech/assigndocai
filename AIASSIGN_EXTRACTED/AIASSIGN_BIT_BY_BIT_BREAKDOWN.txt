@@ -1,0 +1,781 @@
+﻿# AssignAI Bit-By-Bit Breakdown
+
+## 1. What This Folder Contains
+This is a full Next.js application workspace, not just source snippets.
+
+Top-level notable folders:
+
+- `src/`: main application code
+- `public/`: static assets
+- `docs/`: internal project docs and readiness notes
+- `supabase/`: SQL migrations
+- `tests/`: currently only one test file
+- `scripts/`: helper scripts
+- `.next/`: generated build artifacts
+- `node_modules/`: installed dependencies
+
+Top-level notable files:
+
+- `package.json`
+- `next.config.mjs`
+- `.env.example`
+- `.env.local`
+- `ARCHITECTURE.md`
+- `FULL_ENTERPRISE_AUDIT.md`
+- `FULL_PROJECT_VERIFICATION_REPORT.md`
+
+## 2. Stack Breakdown
+
+### Frontend
+- Next.js `16.2.6`
+- React `19.2.4`
+- Framer Motion
+- React Three Fiber / Drei / Postprocessing
+- Recharts
+- DOMPurify
+- Zustand present, but not actively used by the main runtime flow
+
+### Backend/Infra
+- Next.js App Router API routes
+- Supabase
+- Upstash Redis
+- Upstash QStash
+- Nodemailer
+- Puppeteer Core + `@sparticuz/chromium`
+- `docx`
+
+### AI
+- Central router through NVIDIA-oriented provider logic
+- Text route: `/api/nvidia`
+- Image route: `/api/nvidia/image`
+- Multiple helper â€œcopilotâ€ routes for citations, summaries, outlines, diagrams, etc.
+
+## 3. Real Application Shape
+The codebase says â€œmodular,â€ but the running app is still mostly driven by giant controller files.
+
+Largest files I confirmed:
+
+- `src/app/page.js`: about `2314` lines
+- `src/app/admin/page.js`: about `1776` lines
+- `src/components/landing/LandingPage.js`: about `1173` lines
+- `src/components/editor/DocumentEditor.js`: about `1052` lines
+
+This means:
+
+- business logic is heavily concentrated
+- UI state and workflow state are tightly coupled
+- maintenance cost is high
+- refactors are harder and regressions more likely
+
+## 4. Entry Layer
+
+### `src/app/layout.js`
+This is the root shell.
+
+What it does:
+
+- loads Google fonts
+- imports global CSS
+- defines SEO metadata
+- injects JSON-LD
+- mounts `SceneClientWrapper`
+- wraps the app in `GlobalErrorBoundary`
+
+Observations:
+
+- visually polished
+- marketing-heavy metadata
+- includes hardcoded claims like ratings and verification placeholders
+
+### `src/app/loading.js`
+Pure loading overlay.
+
+What it does:
+
+- renders a branded fullscreen loading experience
+- no business logic
+
+### `src/app/page.js`
+This is the true application brain.
+
+Main responsibilities:
+
+- session/bootstrap
+- local view routing
+- OTP auth
+- dashboard loading
+- wizard orchestration
+- question extraction
+- generation pipeline
+- save/delete reports
+- batch generation
+- export
+- email
+- AI analyzer
+- AI auto-optimization
+
+This file is acting like:
+
+- router
+- controller
+- state machine
+- service orchestrator
+- notification manager
+
+all at once.
+
+## 5. View Model Inside `page.js`
+The app does not mainly rely on URL routes for user experience. It uses internal `view` state values like:
+
+- `landing`
+- `auth`
+- `transition`
+- `dashboard`
+- `mode_header`
+- `wizard`
+- `batch-wizard`
+- `editor`
+- `admin`
+
+That means the app behaves more like a single-page app living inside one Next page.
+
+Benefits:
+
+- fast transitions
+- easy â€œwizard feelâ€
+
+Downsides:
+
+- too much state packed into one place
+- complicated lifecycle interactions
+- hard to isolate bugs
+
+## 6. Authentication System
+
+### Active auth model
+The app is using a custom OTP + signed token flow, with partial Supabase integration.
+
+Key files:
+
+- `src/app/api/auth/send-otp/route.js`
+- `src/app/api/auth/verify-otp/route.js`
+- `src/utils/token.js`
+- `src/utils/authMiddleware.js`
+
+### How it works
+1. user submits email
+2. server creates OTP
+3. OTP is hashed and stored in Supabase table `otps`
+4. OTP is emailed
+5. verify route checks hash
+6. custom HMAC-signed token is generated
+7. token is set as `assignai_token` cookie
+8. user info is also stored in localStorage client-side
+
+### Good parts
+- token signing uses HMAC
+- timing-safe comparison exists in `token.js`
+- cookie path is set
+
+### Weak parts
+- OTP is logged to the server
+- magic link includes raw OTP in query string
+- auth model is inconsistent between custom token and Supabase session patterns
+- some code expects token in user object, while auth route returns token separately
+
+## 7. Frontend Auth UI
+
+### `src/components/auth/AuthModal.jsx`
+This is the polished auth modal layer.
+
+What it handles:
+
+- sign in / create account tab switch
+- email entry
+- OTP verification UI
+- loading states
+
+It is mainly presentational. The real auth actions still live higher in `page.js`.
+
+## 8. Dashboard Layer
+
+### `src/components/dashboard/DashboardView.js`
+Main dashboard display.
+
+What it does:
+
+- greets user
+- shows stats cards
+- shows the three main generation modules
+- lists saved reports
+- opens editor on report click
+
+Good:
+
+- simple, understandable flow
+- recent documents are easy to access
+
+Risk:
+
+- report loading depends on saved `html_content` shape being parseable JSON
+- legacy fallback exists, suggesting storage format drift over time
+
+### Duplicate dashboard component
+There is also:
+
+- `src/components/views/DashboardView.js`
+
+Searches suggest the app currently imports the one under `components/dashboard`, not the one under `components/views`.
+This is a sign of unfinished cleanup.
+
+## 9. Wizard Layer
+There are separate wizard components for each product mode.
+
+### `src/components/wizard/ReportWizard.js`
+Purpose:
+
+- build professional-report outlines
+- generate personas
+- refine chapter structures
+
+Behavior:
+
+- calls server outline/persona helpers first
+- falls back to client AI prompts if needed
+
+### `src/components/wizard/ProjectWizard.js`
+Purpose:
+
+- collect project metadata
+- suggest tech stack and architecture details
+- generate project sections
+
+Behavior:
+
+- uses multiple helper AI calls
+- mixes server and client fallback patterns
+
+### `src/components/wizard/QuestionWizard.js`
+Purpose:
+
+- upload PDF/image/text
+- OCR and parse questions
+- infer metadata
+- let user review extracted questions
+
+Behavior:
+
+- uses PDF.js
+- uses Tesseract OCR
+- uses AI parser on top of extracted text
+
+Observation across all wizards:
+
+- the product experience is rich
+- but the wizard logic is partly duplicated between wizard files and `page.js`
+- there are multiple layers doing similar extraction/generation tasks
+
+## 10. File Parsing And OCR
+
+### In `page.js`
+The main question-paper path does:
+
+1. PDF text extraction through PDF.js
+2. if text is weak, OCR through Tesseract
+3. AI parsing via `/api/question-paper/extract`
+4. fallback simple line splitting if AI parsing fails
+
+### In `QuestionWizard.js`
+There is another similar flow:
+
+- PDF text extraction
+- OCR fallback
+- AI parsing with metadata inference
+- fallback extraction
+
+This duplication matters because:
+
+- fixes may land in one place but not the other
+- behavior can drift across paths
+
+## 11. AI Text Pipeline
+
+### Client-side helper
+`src/utils/aiClient.js`
+
+Purpose:
+
+- call `/api/nvidia`
+- optionally read streamed SSE output
+
+Strength:
+
+- streaming accumulation logic is present
+
+Weakness:
+
+- error handling depends heavily on route correctness
+
+### Server-side wrapper
+`src/utils/aiServer.js`
+
+Purpose:
+
+- call provider router
+- cache repeated prompts in memory
+
+Strength:
+
+- simple cache to reduce repeated work
+
+Weakness:
+
+- in-memory cache is local-process only
+- not suitable for distributed consistency
+
+### Router
+`src/services/ai/providerRouter.js`
+
+Purpose:
+
+- choose model tier
+- fetch `system_config`
+- try fallback cascade
+
+Current tiers:
+
+- `meta/llama-3.1-70b-instruct`
+- `meta/llama-3.1-8b-instruct`
+- `google/gemma-4-31b-it`
+
+Strength:
+
+- one centralized text-routing point
+
+Weakness:
+
+- some routes still misuse its return shape
+- config lookup depends on a service-role path
+
+## 12. AI Image Pipeline
+
+### `src/services/ai/imageProvider.js`
+Purpose:
+
+- try NVIDIA image generation
+- fall back to procedural SVG
+
+Strength:
+
+- graceful fallback exists
+
+Weakness:
+
+- comments say one thing, model URL says another history
+- image generation is still tied to route quality/auth correctness
+
+### Route layer
+- `/api/copilot/image`
+- `/api/nvidia/image`
+
+Both are used as attempts/fallbacks in the main generation flow.
+
+## 13. Actual Generation Flow
+The big pipeline in `src/app/page.js` does:
+
+1. initialize logs/progress
+2. fetch grounding context from `/api/grounding`
+3. build question/chapter list
+4. optionally inject abstract/TOC/formula sheet/architecture intro
+5. for each item:
+- build large prompt
+- call AI for draft
+- sanitize envelope markers
+- for question paper, inspect confidence score
+- for professional report, run an audit pass
+- run a formatting/typesetting pass
+- optionally generate image
+- optionally run verification pass
+6. push final HTML answer
+7. save report
+8. update progress/UI
+
+This is a sophisticated workflow on paper.
+
+Problems:
+
+- too much logic lives in one component
+- repeated AI calls per section can be expensive
+- multiple fallback branches are hard to reason about
+- verification route is likely broken
+
+## 14. Editor Layer
+
+### `src/components/editor/DocumentEditor.js`
+Purpose:
+
+- display/edit the generated document
+- manage typography/page setup
+- generate TOC
+- generate bibliography
+- preview PDF
+- modify diagram prompts
+- floating AI tools
+
+Strengths:
+
+- lots of user control
+- tries to approximate WYSIWYG editing
+
+Weaknesses:
+
+- extremely large for a single component
+- mixes editor concerns, AI actions, layout settings, modal state, and export helpers
+- higher risk of state bugs
+
+## 15. Preview Layer
+
+### `src/components/preview/PreviewEngine.js`
+Older/smaller preview/export surface.
+
+What it does:
+
+- inline text formatting
+- simple export buttons
+- simple email sender
+
+Problem:
+
+- appears to use payload shapes that do not match current `/api/email`
+- includes hardcoded dummy `pdfBase64` behavior in email path
+
+This looks partly stale.
+
+### `src/components/preview/PreviewView.js`
+Another preview/export surface.
+
+What it does:
+
+- download PDF/DOCX
+- load SIT front-page template
+- quality analyzer button
+- boilerplate download button
+- inline editing
+
+This suggests there are multiple generations of preview/editor UX in the codebase.
+
+## 16. GuideBot
+
+### `src/components/GuideBot.js`
+Purpose:
+
+- floating assistant/chat widget
+- supports canned actions plus streamed AI replies
+
+Observations:
+
+- visually elaborate
+- manually streams `/api/nvidia`
+- tries to read token from `assignai_user.token`
+
+Problem:
+
+- OTP auth stores token separately in localStorage, not inside the user object
+- this means GuideBot token lookup is inconsistent with the real auth response shape
+
+## 17. Export Pipeline
+
+### PDF
+- route: `src/app/api/export/pdf/route.js`
+- generator: `src/utils/pdfGenerator.js`
+
+Strengths:
+
+- print CSS is thoughtful
+- pagination rules are detailed
+- tries to support local Chrome and cloud chromium
+
+Risks:
+
+- external font loading in PDF render path
+- large HTML payloads
+- dependence on headless browser stability
+
+### DOCX
+- route: `src/app/api/export/docx/route.js`
+- generator: `src/utils/docxGenerator.js`
+
+Strengths:
+
+- nicely separated from route layer
+- handles images and paragraph conversion
+
+Risks:
+
+- remote image fetching without safe URL validation
+- complex HTML-to-DOCX conversion always carries formatting edge cases
+
+### Email
+- route: `src/app/api/email/route.js`
+
+What it does:
+
+- auth check
+- generate PDF/DOCX attachments server-side
+- send through Gmail SMTP
+
+Strength:
+
+- attachments are generated inside the backend, not trusted from the client
+
+Risk:
+
+- route protection only helps if auth and rate limiting are real
+- rate limiting is currently bypassed globally
+
+## 18. Report Storage Layer
+
+### Route
+`src/app/api/reports/route.js`
+
+What it does:
+
+- POST new report
+- GET current user reports
+- DELETE own report
+
+Good:
+
+- tries to scope reads/deletes by resolved user id
+
+Risk:
+
+- save logic appears duplicated from the frontend
+- storage schema uses email-like identifiers in practice, not a clean universal identity model
+
+## 19. Admin Portal
+
+### `src/app/admin/page.js`
+This is a very large admin SPA.
+
+What it includes:
+
+- custom admin login
+- analytics dashboard
+- report viewing
+- user management
+- config management
+- realtime subscriptions
+- export actions
+
+Strengths:
+
+- broad operations surface
+- live admin feel
+
+Risks:
+
+- own auth model is inconsistent with user auth
+- directly calls public config endpoints
+- large complexity footprint
+
+## 20. Admin API Surface
+
+### `/api/admin`
+Protected by manual `verifyAdmin` logic.
+
+### `/api/admin/login`
+Plaintext password check, despite stronger comments.
+
+### `/api/admin/users`
+Protected with duplicated `verifyAdmin`.
+
+### `/api/admin/config`
+No auth protection even though it reads/writes system config.
+
+### `/api/admin/copilot`
+No admin auth protection despite being an admin intelligence endpoint.
+
+This admin area is one of the clearest examples of inconsistent backend security standards.
+
+## 21. Batch System
+
+### `/api/batch/queue`
+Creates a job ID, seeds Redis metadata, enqueues per-student work.
+
+### `/api/batch/status`
+Polls progress and returns results when complete.
+
+### `/api/batch/worker`
+Processes one studentâ€™s work by calling internal APIs.
+
+Architecturally good idea:
+
+- background fan-out
+- async orchestration
+- separate queue and worker
+
+Implementation risks:
+
+- no route auth
+- token propagation mismatch
+- stream-vs-JSON mismatch for internal helper route
+
+## 22. Database Schema
+
+### `supabase/migrations/001_initial_schema.sql`
+Defines:
+
+- `users`
+- `otps`
+- `reports`
+- `system_config`
+
+Important detail:
+
+- `reports.user_id` is stored as text, effectively aligned to email-based identity in current usage
+
+RLS:
+
+- enabled on tables
+- â€œdeny all public accessâ€ policies exist
+
+Reality:
+
+- service-role patterns bypass RLS in several server routes
+- so application-layer route protection matters a lot
+
+## 23. Security Helpers
+
+### `src/utils/token.js`
+One of the better utility files.
+
+Strengths:
+
+- requires `SESSION_SECRET`
+- supports timing-safe comparison
+- rejects future timestamps
+- enforces expiration window
+
+### `src/utils/authMiddleware.js`
+Purpose:
+
+- resolve current user from Supabase session, custom cookie, or Bearer fallback
+
+Good:
+
+- layered auth fallback design
+
+Risk:
+
+- logs auth internals
+- returns only email in some fallback paths
+- overall auth consistency across routes is still uneven
+
+### `src/utils/ssrfProtection.js`
+Good idea, weak adoption.
+
+### `src/utils/rateLimit.js`
+Most dangerous mismatch in the project:
+
+- every caller thinks it is protected
+- it actually allows everything
+
+## 24. Unused / Half-Integrated Refactor Pieces
+These exist but are not driving the main runtime:
+
+- `src/store/useAppStore.js`
+- `src/features/auth/useAuthSession.js`
+- `src/features/generation/useReportGeneration.js`
+- `src/features/reports/useReportForm.js`
+
+Interpretation:
+
+- the team started extracting concerns
+- the extraction did not become the primary architecture
+
+## 25. Testing State
+
+### Current test footprint
+- only `tests/planConfig.test.js`
+
+Problem:
+
+- uses Jest-style globals
+- no Jest dependency
+- no Vitest dependency
+- no `test` script in `package.json`
+
+Meaning:
+
+- test presence is symbolic right now
+- real automated regression protection is effectively absent
+
+## 26. Build And Tooling State
+
+### Lint
+Works, but with warnings.
+
+### Build
+Webpack-based production build can succeed in a writable environment.
+
+Warnings observed during build:
+
+- missing Supabase env configuration
+- missing Upstash env configuration
+
+Interpretation:
+
+- code compiles
+- runtime readiness still depends on environment wiring
+
+## 27. Docs Reliability
+The docs are not fully trustworthy.
+
+Examples of mismatch:
+
+- docs say rate limiting is configured
+- code bypasses it
+
+- docs say admin auth is secure/hashed
+- code compares plaintext password
+
+- docs say SSRF protections are active
+- DOCX exporter fetches remote images directly
+
+- docs imply strong auth coverage
+- several AI/admin routes are public
+
+Use the code, not the docs, as the source of truth.
+
+## 28. Real Strengths
+This codebase does have meaningful strengths:
+
+- clear product concept
+- strong breadth of features
+- export subsystem is real
+- OCR + AI parsing pipeline is substantive
+- App Router route separation is at least partially respected
+- `zod` validation is common
+- there is real effort in UX polish and perceived premium feel
+
+## 29. Real Weaknesses
+The most important structural weaknesses are:
+
+- security inconsistency
+- giant component/controller files
+- duplicated flow logic
+- incomplete refactor
+- public or weakly protected expensive routes
+- near-zero executable test coverage
+- documentation overclaiming readiness
+
+## 30. Practical Conclusion
+This is best described as:
+
+- a strong, ambitious, feature-rich prototype
+- with meaningful engineering effort
+- but not yet hardened enough for confident production exposure
+
+If hardened properly, it could become solid. Right now, it has enough real product structure to be worth fixing, but not enough operational discipline to trust â€œas is.â€
+

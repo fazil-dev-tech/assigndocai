@@ -34,7 +34,6 @@ export async function requireAuth(request) {
   try {
     if (request.cookies && typeof request.cookies.get === 'function') {
       token = request.cookies.get('assignai_token')?.value;
-      console.log("[AuthMiddleware] Found token via request.cookies:", !!token);
     } else {
       const cookiesHeader = request.headers.get('cookie') || '';
       const cookies = {};
@@ -47,14 +46,12 @@ export async function requireAuth(request) {
         }
       });
       token = cookies['assignai_token'];
-      console.log("[AuthMiddleware] Found token via headers fallback:", !!token);
     }
   } catch (e) {
     console.error("[AuthMiddleware] Cookie parse error:", e);
   }
   
   if (!token) {
-    console.log("[AuthMiddleware] No token found in cookies.");
     // Provide a fallback for legacy Bearer token during transition
     const authHeader = request.headers.get('authorization');
     if (authHeader && authHeader.startsWith('Bearer ')) {

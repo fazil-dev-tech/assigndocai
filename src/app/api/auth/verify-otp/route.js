@@ -15,7 +15,7 @@ const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.
 export async function POST(request) {
   const supabase = createClient(supabaseUrl, supabaseServiceKey);
   const verifyOtpSchema = z.object({
-    email: z.string().email("Invalid email address"),
+    email: z.string().trim().toLowerCase().email("Invalid email address"),
     code: z.string().length(6, "OTP must be 6 digits"),
     name: z.string().optional(),
     type: z.enum(['login', 'signup']).optional()
@@ -31,7 +31,7 @@ export async function POST(request) {
     const rawBody = await request.json();
     const parsed = verifyOtpSchema.safeParse(rawBody);
 
-    if (!parsed.success) { console.log('ZOD ERROR:', parsed.error.issues);
+    if (!parsed.success) {
       return NextResponse.json({ error: "Invalid request payload", details: parsed.error.issues }, { status: 400 });
     }
 
@@ -50,7 +50,7 @@ export async function POST(request) {
       .order('created_at', { ascending: false })
       .limit(1);
 
-    console.log('SUPABASE QUERY RESULT:', { otps, error }); if (error || !otps || otps.length === 0) {
+    if (error || !otps || otps.length === 0) {
       return NextResponse.json({ error: "Invalid or expired OTP" }, { status: 400 });
     }
 

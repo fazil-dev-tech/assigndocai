@@ -1,0 +1,575 @@
+﻿# AssignAI Full Enhancement Roadmap
+
+## Goal
+
+This document lists the full set of improvements needed to turn the current AssignAI codebase into a more complete, reliable, professional, and scalable product.
+
+It covers:
+
+- critical fixes
+- architectural upgrades
+- user-facing feature additions
+- export/editor improvements
+- AI workflow improvements
+- admin/analytics/compliance additions
+- testing, security, and deployment readiness
+
+---
+
+## 1. Highest-Priority Fixes
+
+These are not optional polish items. These are the things that should be fixed first before calling the project production-ready.
+
+### Security and API protection
+
+- Restore real rate limiting across all AI, export, email, and batch routes.
+- Remove public access from admin configuration routes.
+- Remove prompt-based auth bypasses from AI routes.
+- Add strict auth checks to all expensive or privileged endpoints.
+- Add server-side HTML sanitization before PDF/DOCX generation.
+- Add SSRF-safe remote asset handling for export pipelines.
+- Stop logging OTPs or sensitive tokens in plain text.
+- Separate normal user access from admin/service access more cleanly.
+
+### Export/editor reliability
+
+- Create one canonical document model used by preview, PDF, DOCX, email, and saved reports.
+- Make PDF and DOCX honor the same header/footer, cover-page, TOC, and section settings.
+- Ensure inline edits are always persisted before any export starts.
+- Replace mixed DOM-state export logic with a normalized export payload.
+- Add deterministic export validation for large and multi-page reports.
+
+### Data and workflow correctness
+
+- Fix duplicate report-save behavior.
+- Fix broken batch token flow and worker/export flow mismatches.
+- Fix route/schema naming mismatches like `coverPage` vs `includeCoverPage`.
+- Add versioned report schema so saved documents can be reopened safely later.
+
+---
+
+## 2. Core Architecture Enhancements
+
+These changes make the product easier to extend and maintain.
+
+### Canonical document engine
+
+Build a shared internal document structure like:
+
+- document metadata
+- sections
+- headings
+- paragraphs
+- lists
+- tables
+- figures
+- citations
+- header/footer settings
+- export settings
+
+Then generate from that single source into:
+
+- editor view
+- PDF
+- DOCX
+- email attachments
+- print preview
+- cloud-saved report snapshots
+
+This is the biggest structural upgrade the project needs.
+
+### Feature modularization
+
+The current app has large controller-heavy files. Break the system into:
+
+- generation engine
+- export engine
+- editor engine
+- report persistence layer
+- usage/billing layer
+- admin/reporting layer
+
+This will reduce regression risk and make future features faster to build.
+
+### Real job orchestration
+
+Long-running tasks should move to a proper job system:
+
+- AI generation
+- batch generation
+- PDF rendering
+- DOCX rendering
+- email delivery
+- diagram generation
+
+Add:
+
+- queued
+- processing
+- retrying
+- failed
+- completed
+
+job states with resumable progress.
+
+---
+
+## 3. Editor Enhancements Needed
+
+The editor is already one of the strongest parts of the project, but it can become much more professional.
+
+### Replace fragile content editing model
+
+Current `contentEditable + execCommand` editing should be replaced or wrapped with a more structured editor approach.
+
+Options:
+
+- Lexical
+- TipTap / ProseMirror
+- Slate
+
+Benefits:
+
+- cleaner formatting model
+- better undo/redo
+- cleaner HTML generation
+- safer serialization
+- better collaboration support later
+
+### Add full document controls
+
+- section drag-and-drop reordering
+- multi-select block actions
+- duplicate section
+- split/merge section
+- lock section
+- mark section as draft/final
+- hide section from export
+- page-break before/after controls
+
+### Better academic editing tools
+
+- equation block editor
+- citation block editor
+- bibliography manager
+- footnotes/endnotes
+- table builder
+- code block language selection
+- image caption editor
+- figure/table numbering automation
+
+### Better save and revision behavior
+
+- autosave drafts
+- version history
+- restore previous revision
+- compare two revisions
+- named checkpoints like â€œbefore exportâ€
+
+---
+
+## 4. PDF / DOCX / Export Features To Add
+
+Beyond fixing the current export logic, these are the features that would make the export system complete.
+
+### PDF export features
+
+- selectable page templates
+- watermark modes
+- department branding
+- page number styles
+- appendix handling
+- custom first-page header/footer
+- export quality presets
+- embedded fonts bundle
+- print-safe color rules
+
+### DOCX export features
+
+- true Word styles mapping
+- editable heading hierarchy
+- proper Word TOC field support
+- better image scaling and wrapping
+- equation compatibility strategy
+- custom cover page layouts
+- appendix section formatting
+- section breaks instead of simple page breaks where needed
+
+### Export workflows
+
+- export history
+- re-export previous version
+- bulk export
+- zip package export
+- export audit trail
+- email after export
+- export to Google Drive / OneDrive
+- â€œshare as read-only linkâ€
+
+### Extra formats
+
+- Markdown export
+- HTML export
+- plain text export
+- PPT/slide outline export
+- LaTeX export for technical users
+
+---
+
+## 5. AI Generation Enhancements Needed
+
+The AI pipeline is ambitious, but it can become much smarter and more controllable.
+
+### Better generation pipeline design
+
+Split generation into explicit stages:
+
+1. planning
+2. outline generation
+3. source grounding
+4. drafting
+5. verification
+6. style pass
+7. formatting pass
+8. export preparation
+
+Then let users regenerate only one stage instead of rerunning everything.
+
+### Better grounding and citations
+
+- source list panel
+- citation confidence score
+- â€œshow where this claim came fromâ€
+- manual citation replacement
+- source quality ranking
+- plagiarism-risk warning
+- unsupported-claim detection
+
+### More control over output
+
+- tone presets
+- university style presets
+- technical depth slider
+- verbosity slider
+- audience mode
+- strict word/page target
+- beginner / examiner / viva / report mode
+
+### Smarter AI editing inside the editor
+
+- rewrite selected block
+- shorten/expand selected block
+- convert paragraph to bullets
+- formalize language
+- simplify language
+- generate examples
+- add diagram suggestion
+- add references for selected section
+
+### Real multi-model routing
+
+- cheap model for outline
+- stronger model for chapter generation
+- verification model for fact-check
+- vision model for question-paper extraction
+- diagram model for figures
+
+This gives better cost control and better quality.
+
+---
+
+## 6. Batch and Automation Features
+
+This area can become a major differentiator if upgraded properly.
+
+### Batch generation improvements
+
+- per-student preview before final export
+- failed-student retry only
+- batch validation before start
+- progress dashboard
+- export per student and whole class
+- student-specific personalization rules
+- batch run history
+
+### Classroom automation
+
+- upload class list with metadata mapping
+- assign topic automatically by rules
+- generate cover pages per student
+- auto-email finished reports
+- submission package generator
+- roll-number naming enforcement
+
+### Scheduled workflows
+
+- nightly batch generation
+- deadline reminders
+- auto-regenerate low-quality reports
+- auto-archive finished work
+
+---
+
+## 7. User Account and Subscription Features
+
+The project can feel much more complete with stronger account-level capability.
+
+### User account features
+
+- user profile
+- institution profile
+- saved templates
+- saved brand presets
+- recent documents
+- favorites
+- team/shared library
+
+### Usage and quota features
+
+- real monthly usage meter
+- page/export count
+- AI word/token usage tracking
+- batch quota tracking
+- export quota tracking
+
+### Plan-based capabilities
+
+- feature gates that actually map to working routes
+- premium export templates
+- advanced AI models
+- larger batch size
+- collaboration features
+- branded export removal
+
+---
+
+## 8. Admin Panel Enhancements
+
+The admin side should become a true operational console, not just a basic portal.
+
+### Admin controls
+
+- secure admin auth only
+- user search/filter
+- plan upgrades/downgrades
+- manual quota adjustment
+- document moderation tools
+- resend failed emails
+- retry failed jobs
+
+### Business analytics
+
+- daily active users
+- document generation trends
+- export type usage
+- failure rate by route
+- latency by provider
+- cost by model/provider
+- batch usage trends
+
+### Operational insight
+
+- live queue monitor
+- job retry monitor
+- export failure logs
+- AI route error dashboard
+- provider availability status
+
+---
+
+## 9. Quality, Testing, and Reliability Enhancements
+
+This is one of the biggest missing areas.
+
+### Test coverage needed
+
+- auth middleware tests
+- export schema tests
+- PDF payload tests
+- DOCX structure tests
+- batch flow tests
+- report save/load tests
+- editor serialization tests
+- AI route contract tests
+
+### Snapshot / artifact tests
+
+- golden PDF samples
+- golden DOCX samples
+- report HTML snapshots
+- multi-page layout regression samples
+
+### Reliability tooling
+
+- structured error handling
+- request IDs
+- trace IDs across generation and export
+- failure classification
+- retry policy by job type
+
+---
+
+## 10. Performance Enhancements
+
+These improvements will make the product feel much more mature.
+
+### Frontend performance
+
+- reduce oversized page/controller components
+- lazy-load heavy editor/admin/3D sections
+- reduce hydration load
+- memoize expensive preview transforms where appropriate
+- virtualize large report lists/admin tables
+
+### Backend performance
+
+- queue browser-based exports
+- cache reusable templates
+- avoid repeated AI verification when unchanged
+- reuse processed assets
+- dedupe repeated prompts
+
+### Large document handling
+
+- chunk large documents safely
+- incremental save/load
+- section-by-section regeneration
+- background export with notification
+
+---
+
+## 11. UX and Product Completeness Features To Add
+
+These additions would make the app feel like a finished platform.
+
+### Document experience
+
+- recent files dashboard
+- pinned reports
+- folder/tag organization
+- search across reports
+- duplicate document
+- archive document
+
+### Collaboration
+
+- shared document links
+- comments
+- reviewer mode
+- approval workflow
+- faculty review notes
+- export approval state
+
+### Academic workflow tools
+
+- rubric-aware generation
+- lab report template pack
+- seminar report template pack
+- project report template pack
+- exam-solution pack
+- mini-project / final-year-project pack
+
+### Accessibility and polish
+
+- keyboard shortcut help
+- better mobile editor fallback
+- screen-reader improvements
+- high-contrast mode
+- cleaner loading/error empty states
+
+---
+
+## 12. Compliance and Trust Features
+
+For a professional academic platform, these matter a lot.
+
+- privacy policy flow
+- consent for document storage
+- data retention controls
+- delete-my-data workflow
+- export audit trail
+- plagiarism notice
+- AI-generated content disclaimer options
+- institution-safe configuration presets
+
+---
+
+## 13. Best New Features To Add
+
+If the goal is not just fixing but making the product stronger than competitors, these are the best additions.
+
+### High-value product features
+
+- citation inspector
+- AI claim verifier
+- viva voce question generator
+- presentation/slides generator from report
+- summary sheet / cheat sheet generator
+- faculty evaluation rubric formatter
+- plagiarism-risk heatmap
+- report-to-poster conversion
+
+### Premium differentiators
+
+- institution-branded template marketplace
+- real-time collaborative editing
+- AI supervisor mode
+- auto defense Q&A generator
+- research-paper-to-assignment converter
+- scanned handwritten answer enhancement
+
+---
+
+## 14. Recommended Implementation Order
+
+### Phase 1: Stabilize
+
+- security fixes
+- route auth fixes
+- real rate limiting
+- canonical document model
+- export correctness fixes
+
+### Phase 2: Professionalize
+
+- editor architecture cleanup
+- DOCX parity improvements
+- autosave/version history
+- batch flow correction
+- admin hardening
+
+### Phase 3: Scale
+
+- job queue system
+- provider routing improvements
+- analytics dashboards
+- artifact testing
+- performance optimization
+
+### Phase 4: Differentiate
+
+- collaboration
+- institution templates
+- citation intelligence
+- presentation generation
+- advanced academic workflow tools
+
+---
+
+## 15. Final Bottom Line
+
+To make this a complete professional product, the project needs more than prettier exports.
+
+The real missing pieces are:
+
+- stronger architecture
+- reliable document modeling
+- export consistency
+- secure APIs
+- real operational tooling
+- better editor foundations
+- proper testing
+- more complete academic workflows
+
+If those are added, this project can move from â€œimpressive prototype with premium UI energyâ€ to â€œserious academic document generation platform.â€
+

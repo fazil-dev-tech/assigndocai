@@ -8,7 +8,7 @@ const sanitizeHtml = (html) => typeof window !== 'undefined' ? DOMPurify.sanitiz
 
 export default function DocumentEditor({ form, setForm, docConfig, setDocConfig, report, onBack, onDownloadPdf, onDownloadDocx, onPrintPreview, onSendEmail, emailTo, setEmailTo, emailSending, onAnalyzeQuality, onOptimize, isOptimizing }) {
   const [localReport, setLocalReport] = useState(report?.answers || []);
-  const [isEditing, setIsEditing] = useState(true);
+  const [isEditing, setIsEditing] = useState(false);
   const [showAI, setShowAI] = useState(false);
   const [selectedSectionIndex, setSelectedSectionIndex] = useState(null);
   const [showHeadings, setShowHeadings] = useState(true);
@@ -33,7 +33,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   // Disclaimer
-  const [showDisclaimer, setShowDisclaimer] = useState(true);
+  const [showDisclaimer, setShowDisclaimer] = useState(false);
 
   // Page Setup State
   const [fontFamily, setFontFamily] = useState('Inter');
@@ -91,7 +91,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
         currentNumber++;
       }
       
-      return `<li style="display: flex; justify-content: space-between; border-bottom: 1px dotted rgba(0,0,0,0.3); margin-bottom: 0.5rem;">
+      return `<li class="toc-item" style="display: flex; justify-content: space-between; border-bottom: 1px dotted rgba(0,0,0,0.3); margin-bottom: 0.5rem;">
           <a href="#section-${actualIndex}" style="color: inherit; text-decoration: none; font-weight: 500;">${displayHeading}</a>
         </li>`;
     });
@@ -331,84 +331,12 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
   return (
     <div className="page active editor-layout">
       {/* DISCLAIMER MODAL */}
-      <AnimatePresence>
-        {showDisclaimer && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            transition={{ duration: 0.3, ease: 'easeOut' }}
-            style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', background: 'rgba(0,0,0,0.85)', zIndex: 99999, display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '1.5rem' }}
-          >
-            <div style={{
-              background: 'linear-gradient(145deg, rgba(30, 41, 59, 0.9) 0%, rgba(15, 23, 42, 0.95) 100%)',
-              backdropFilter: 'blur(30px)',
-              padding: 'clamp(2rem, 5vw, 3rem)',
-              borderRadius: '28px',
-              border: '1px solid rgba(139, 92, 246, 0.3)',
-              maxWidth: '550px',
-              width: '100%',
-              color: '#fff',
-              textAlign: 'center',
-              boxShadow: '0 30px 60px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.1)'
-            }}>
-              <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '70px', height: '70px', borderRadius: '50%', background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.2), rgba(236, 72, 153, 0.2))', marginBottom: '1.5rem', border: '1px solid rgba(139, 92, 246, 0.4)', boxShadow: '0 0 20px rgba(139, 92, 246, 0.3)' }}>
-                <span style={{ fontSize: '2.5rem' }}>⚡</span>
-              </div>
-              <h3 style={{ marginTop: 0, fontSize: '2.2rem', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', fontWeight: '900', letterSpacing: '-1px' }}>
-                Focus <span style={{ background: 'linear-gradient(to right, #a855f7, #ec4899)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Mode</span> Active
-              </h3>
-              <p style={{ fontSize: '1.05rem', lineHeight: '1.7', color: '#cbd5e1', marginBottom: '1.5rem', fontWeight: '500' }}>
-                You are currently in a fluid environment optimized purely for <strong style={{ color: '#fff' }}>editing speed and efficiency</strong>. This is not the final layout.
-              </p>
-              
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginBottom: '2.5rem' }}>
-                <div style={{ background: 'rgba(59, 130, 246, 0.1)', border: '1px solid rgba(59, 130, 246, 0.2)', padding: '1rem 1.2rem', borderRadius: '14px', display: 'flex', alignItems: 'flex-start', gap: '0.8rem', textAlign: 'left' }}>
-                  <span style={{ fontSize: '1.2rem', marginTop: '2px' }}>✨</span>
-                  <p style={{ margin: 0, fontSize: '0.95rem', color: '#94a3b8', lineHeight: '1.5' }}>
-                    <strong>Rest assured:</strong> Your document is perfectly formatted in the background. Click <strong style={{ color: '#60a5fa' }}>Print Preview</strong> to view the ultra-high-fidelity PDF layout at any time.
-                  </p>
-                </div>
-                
-                {/* Mobile Tips Box */}
-                <div style={{ background: 'rgba(245, 158, 11, 0.08)', border: '1px solid rgba(245, 158, 11, 0.2)', padding: '1rem 1.2rem', borderRadius: '14px', display: 'flex', alignItems: 'flex-start', gap: '0.8rem', textAlign: 'left' }}>
-                  <span style={{ fontSize: '1.2rem', marginTop: '2px' }}>📱</span>
-                  <p style={{ margin: 0, fontSize: '0.95rem', color: '#fbbf24', lineHeight: '1.5' }}>
-                    <strong>Mobile User?</strong> For the best editing experience, please rotate your phone to <strong>landscape mode</strong>.
-                  </p>
-                </div>
-              </div>
-
-              <button
-                onClick={() => setShowDisclaimer(false)}
-                style={{
-                  background: 'linear-gradient(135deg, #ec4899, #8b5cf6)',
-                  color: '#fff',
-                  border: 'none',
-                  padding: '1.2rem 3rem',
-                  borderRadius: '100px',
-                  fontSize: '1.15rem',
-                  fontWeight: '800',
-                  cursor: 'pointer',
-                  transition: 'all 0.3s ease',
-                  boxShadow: '0 10px 25px rgba(236, 72, 153, 0.4)',
-                  width: '100%'
-                }}
-                onMouseOver={(e) => { e.currentTarget.style.transform = 'translateY(-3px)'; e.currentTarget.style.boxShadow = '0 15px 30px rgba(236, 72, 153, 0.6)'; }}
-                onMouseOut={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 10px 25px rgba(236, 72, 153, 0.4)'; }}
-              >
-                Let&apos;s Start Editing 🚀
-              </button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       <style>{`
         .editor-layout { display: flex; flex-direction: row; height: 100vh; width: 100%; overflow: hidden; background: transparent; position: relative; }
         .editor-sidebar { width: 340px; background: rgba(15, 23, 42, 0.82); backdrop-filter: blur(20px); border-right: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; padding: 1.5rem; overflow-y: auto; color: #f8fafc; box-shadow: 4px 0 25px rgba(0,0,0,0.5); z-index: 50; transition: margin-left 0.4s cubic-bezier(0.16, 1, 0.3, 1), transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); flex-shrink: 0; }
         .editor-sidebar.collapsed { margin-left: -340px; }
-        .editor-canvas-container { flex: 1; overflow: auto; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 4rem 2rem; position: relative; }
+        .editor-canvas-container { flex: 1; overflow: auto; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: clamp(1rem, 5vw, 4rem) clamp(0.5rem, 3vw, 2rem); position: relative; box-sizing: border-box; }
         .sidebar-toggle-btn { position: absolute; left: ${isSidebarCollapsed ? '1rem' : '350px'}; top: 1.5rem; z-index: 60; background: rgba(15, 23, 42, 0.9); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.15); color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: left 0.4s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s; box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
         .sidebar-toggle-btn:hover { transform: scale(1.1); background: rgba(139, 92, 246, 0.8); }
         .mobile-menu-btn { display: none; position: fixed; bottom: 20px; right: 20px; z-index: 100; background: linear-gradient(135deg, #8b5cf6, #6d28d9); color: white; border: none; border-radius: 50%; width: 56px; height: 56px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); cursor: pointer; font-size: 24px; }
@@ -462,7 +390,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
         {/* ═══ EXPORT ═══ */}
         <h3 style={sectionLabel}>Export</h3>
         <button className="btn btn-primary" onClick={onDownloadPdf} style={{ marginBottom: '0.5rem', width: '100%', justifyContent: 'center', background: 'linear-gradient(135deg, #ef4444, #b91c1c)' }}>📕 Export as PDF</button>
-        <button className="btn btn-primary" onClick={() => onDownloadDocx(localReport)} style={{ marginBottom: '0.5rem', width: '100%', justifyContent: 'center', background: 'linear-gradient(135deg, #2563eb, #1d4ed8)' }}>📝 Export as DOCX</button>
+        <button className="btn btn-primary" onClick={() => onDownloadDocx(localReport, { textAlign, paragraphIndent, paragraphSpacingBefore, paragraphSpacingAfter })} style={{ marginBottom: '0.5rem', width: '100%', justifyContent: 'center', background: 'linear-gradient(135deg, #2563eb, #1d4ed8)' }}>📝 Export as DOCX</button>
         <button className="btn btn-primary" onClick={handlePrintPreview} disabled={isPreviewLoading} style={{ marginBottom: '1.5rem', width: '100%', justifyContent: 'center', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.15)', color: '#cbd5e1' }}>{isPreviewLoading ? '⏳ Generating...' : '🖨️ Print Preview'}</button>
 
 
@@ -474,20 +402,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
           {emailSending ? 'Sending...' : '📧 Send Email'}
         </button>
 
-        {/* ═══ EDITOR ACTIONS ═══ */}
-        <h3 style={sectionLabel}>Editor Actions</h3>
-        <button className="btn btn-primary" onClick={() => setIsEditing(!isEditing)} style={{ marginBottom: '0.5rem', width: '100%', justifyContent: 'center', background: isEditing ? 'linear-gradient(135deg, #10b981, #059669)' : 'rgba(255,255,255,0.05)', border: isEditing ? 'none' : '1px solid rgba(255,255,255,0.2)', transition: 'all 0.3s' }}>
-          {isEditing ? '✓ Done Editing' : '✏️ Live Edit'}
-        </button>
-        <button className="btn btn-secondary" onClick={handleRemoveBlankSpaces} style={{ marginBottom: '0.5rem', width: '100%', justifyContent: 'center', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.2)', color: '#fff' }}>
-          🧹 Remove Blank Spaces
-        </button>
 
-        {!isEditing && onAnalyzeQuality && (
-          <button className="btn btn-primary" onClick={onAnalyzeQuality} style={{ marginBottom: '0.5rem', width: '100%', justifyContent: 'center', background: 'linear-gradient(135deg, #ec4899, #be185d)', border: 'none', boxShadow: '0 4px 15px rgba(236, 72, 153, 0.3)' }}>
-            ✨ AI Quality Analyzer
-          </button>
-        )}
 
         {/* ═══ RICH-TEXT TOOLBAR (visible when editing) ═══ */}
         {isEditing && (
@@ -571,7 +486,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
               </div>
             </div>
 
-            {/* Row 3: Undo/Redo */}
+            {/* Row 3: Undo/Redo & Layout */}
             <div className="toolbar-row">
               <div style={{ display: 'flex', gap: '3px' }}>
                 <button onClick={() => handleFormatText('undo')} style={tbBtn()} title="Undo (Ctrl+Z)">↶</button>
@@ -581,26 +496,49 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
           </div>
         )}
 
-        {/* ═══ DOCUMENT STATISTICS ═══ */}
-        <h3 style={sectionLabel}>Statistics</h3>
-        <div style={{ background: 'rgba(0,0,0,0.25)', borderRadius: '10px', padding: '0.75rem', marginBottom: '1.5rem', border: '1px solid rgba(255,255,255,0.04)' }}>
-          <div className="stat-item">
-            <span className="stat-label">Words</span>
-            <span className="stat-value">{docStats.words.toLocaleString()}</span>
-          </div>
-          <div className="stat-item">
-            <span className="stat-label">Characters</span>
-            <span className="stat-value">{docStats.chars.toLocaleString()}</span>
-          </div>
-          <div className="stat-item">
-            <span className="stat-label">Est. Pages</span>
-            <span className="stat-value">{docStats.pages}</span>
-          </div>
-          <div className="stat-item">
-            <span className="stat-label">Reading Time</span>
-            <span className="stat-value">{docStats.readingTime} min</span>
-          </div>
+        {/* ═══ EDITOR ACTIONS ═══ */}
+        <h3 style={sectionLabel}>Editor Actions</h3>
+        
+        <div style={{ position: 'relative', marginBottom: '0.5rem' }}>
+          {!isEditing && (
+             <motion.div 
+                animate={{ scale: [1, 1.2, 1], opacity: [0.7, 0, 0.7] }} 
+                transition={{ duration: 1.5, repeat: Infinity }}
+                style={{ position: 'absolute', top: '-6px', right: '-6px', width: '14px', height: '14px', borderRadius: '50%', backgroundColor: '#f43f5e', zIndex: 10 }}
+             />
+          )}
+          {!isEditing && (
+             <div style={{ position: 'absolute', top: '-4px', right: '-4px', width: '10px', height: '10px', borderRadius: '50%', backgroundColor: '#e11d48', zIndex: 11 }} />
+          )}
+          <motion.button 
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+            className="btn btn-primary" 
+            onClick={() => setIsEditing(!isEditing)} 
+            style={{ 
+              width: '100%', 
+              justifyContent: 'center', 
+              background: isEditing ? 'linear-gradient(135deg, #10b981, #059669)' : 'linear-gradient(135deg, #8b5cf6, #6366f1)', 
+              border: 'none',
+              boxShadow: isEditing ? '0 4px 15px rgba(16, 185, 129, 0.3)' : '0 4px 20px rgba(139, 92, 246, 0.4)',
+              transition: 'background 0.3s',
+              color: '#fff',
+              fontWeight: 'bold',
+              letterSpacing: '0.5px'
+            }}>
+            {isEditing ? '✓ Done Editing' : '✏️ Enable Live Edit'}
+          </motion.button>
         </div>
+
+        <button className="btn btn-secondary" onClick={handleRemoveBlankSpaces} style={{ marginBottom: '0.5rem', width: '100%', justifyContent: 'center', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.2)', color: '#fff', transition: 'all 0.2s' }}>
+          🧹 Remove Blank Spaces
+        </button>
+
+        {!isEditing && onAnalyzeQuality && (
+          <button className="btn btn-primary" onClick={onAnalyzeQuality} style={{ marginBottom: '1.5rem', width: '100%', justifyContent: 'center', background: 'linear-gradient(135deg, #ec4899, #be185d)', border: 'none', boxShadow: '0 4px 15px rgba(236, 72, 153, 0.3)', transition: 'all 0.2s' }}>
+            ✨ AI Quality Analyzer
+          </button>
+        )}
 
         {/* ═══ PAGE SETUP ═══ */}
         <h3 style={sectionLabel}>Page Setup</h3>
@@ -637,19 +575,19 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '1.25rem' }}>
           <div>
             <label style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Top</label>
-            <input type="number" className="form-control" style={{ ...selectStyle, marginBottom: 0, padding: '8px' }} value={docConfig?.marginTop ?? 10} onChange={e => setDocConfig && setDocConfig({ ...docConfig, marginTop: parseInt(e.target.value) || 0 })} />
+            <input type="number" className="form-control" style={{ ...selectStyle, marginBottom: 0, padding: '8px' }} value={docConfig?.marginTop ?? 13} onChange={e => setDocConfig && setDocConfig({ ...docConfig, marginTop: parseInt(e.target.value) || 0 })} />
           </div>
           <div>
             <label style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Bottom</label>
-            <input type="number" className="form-control" style={{ ...selectStyle, marginBottom: 0, padding: '8px' }} value={docConfig?.marginBottom ?? 10} onChange={e => setDocConfig && setDocConfig({ ...docConfig, marginBottom: parseInt(e.target.value) || 0 })} />
+            <input type="number" className="form-control" style={{ ...selectStyle, marginBottom: 0, padding: '8px' }} value={docConfig?.marginBottom ?? 13} onChange={e => setDocConfig && setDocConfig({ ...docConfig, marginBottom: parseInt(e.target.value) || 0 })} />
           </div>
           <div>
             <label style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Left</label>
-            <input type="number" className="form-control" style={{ ...selectStyle, marginBottom: 0, padding: '8px' }} value={docConfig?.marginLeft ?? 15} onChange={e => setDocConfig && setDocConfig({ ...docConfig, marginLeft: parseInt(e.target.value) || 0 })} />
+            <input type="number" className="form-control" style={{ ...selectStyle, marginBottom: 0, padding: '8px' }} value={docConfig?.marginLeft ?? 13} onChange={e => setDocConfig && setDocConfig({ ...docConfig, marginLeft: parseInt(e.target.value) || 0 })} />
           </div>
           <div>
             <label style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Right</label>
-            <input type="number" className="form-control" style={{ ...selectStyle, marginBottom: 0, padding: '8px' }} value={docConfig?.marginRight ?? 15} onChange={e => setDocConfig && setDocConfig({ ...docConfig, marginRight: parseInt(e.target.value) || 0 })} />
+            <input type="number" className="form-control" style={{ ...selectStyle, marginBottom: 0, padding: '8px' }} value={docConfig?.marginRight ?? 13} onChange={e => setDocConfig && setDocConfig({ ...docConfig, marginRight: parseInt(e.target.value) || 0 })} />
           </div>
         </div>
 
@@ -685,6 +623,27 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
           <option value="0.5in" style={optStyle}>0.5 inch (Academic)</option>
           <option value="1in" style={optStyle}>1 inch</option>
         </select>
+
+        {/* ═══ DOCUMENT STATISTICS ═══ */}
+        <h3 style={sectionLabel}>Statistics</h3>
+        <div style={{ background: 'rgba(0,0,0,0.25)', borderRadius: '10px', padding: '0.75rem', marginBottom: '1.5rem', border: '1px solid rgba(255,255,255,0.04)' }}>
+          <div className="stat-item">
+            <span className="stat-label">Words</span>
+            <span className="stat-value">{docStats.words.toLocaleString()}</span>
+          </div>
+          <div className="stat-item">
+            <span className="stat-label">Characters</span>
+            <span className="stat-value">{docStats.chars.toLocaleString()}</span>
+          </div>
+          <div className="stat-item">
+            <span className="stat-label">Est. Pages</span>
+            <span className="stat-value">{docStats.pages}</span>
+          </div>
+          <div className="stat-item">
+            <span className="stat-label">Reading Time</span>
+            <span className="stat-value">{docStats.readingTime} min</span>
+          </div>
+        </div>
 
         {/* ═══ SPACING ═══ */}
         <h3 style={sectionLabel}>Spacing</h3>
@@ -857,7 +816,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
 
             {/* If Cover Page is checked, force a page break after the title block */}
             {form.showTitle !== false && form.coverPage && (
-              <div className="visual-page-break" style={{ pageBreakAfter: 'always', breakAfter: 'page', marginBottom: '3rem', paddingBottom: '1rem', borderBottom: '2px dashed rgba(148, 163, 184, 0.4)' }}></div>
+              <div className="visual-page-break" style={{ pageBreakAfter: 'always', breakAfter: 'page' }}></div>
             )}
 
             <style>{`

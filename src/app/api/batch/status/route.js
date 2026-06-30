@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireAuth } from '@/utils/authMiddleware';
 import { Redis } from '@upstash/redis';
 
 const redis = Redis.fromEnv();

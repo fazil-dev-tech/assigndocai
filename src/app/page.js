@@ -139,6 +139,7 @@ export default function Home() {
     } else {
       setIsLoadingData(false);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, user]);
 
   const saveReportToDB = async (repData) => {
@@ -154,11 +155,9 @@ export default function Home() {
         })
       });
       if (!res.ok) throw new Error('API save failed');
-      toast('Document auto-saved to cloud', 'success');
       loadReports();
     } catch (e) {
-      console.error('Failed to save to Cloud', e);
-      toast('Failed to auto-save document', 'error');
+      console.error('Failed to auto-save to Cloud', e);
     }
   };
 
@@ -177,6 +176,7 @@ export default function Home() {
   // Dynamic import for the 3D Transition Scene
   const TransitionScene = useMemo(() => {
     return dynamic(() => import('../components/landing/Scene3D'), { ssr: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const [authEmail, setAuthEmail] = useState('');
@@ -186,7 +186,7 @@ export default function Home() {
   const [isAuthenticating, setIsAuthenticating] = useState(false);
   const [loginType, setLoginType] = useState('login'); // 'login' or 'signup'
   const [includeImages, setIncludeImages] = useState(true);
-  const [streamPreview, setStreamPreview] = useState('');
+  const [streamPreviews, setStreamPreviews] = useState({});
   const [wizardMode, setWizardMode] = useState('professional_report');
   const [isMounted, setIsMounted] = useState(false);
   const [isSplashActive, setIsSplashActive] = useState(true);
@@ -211,6 +211,7 @@ export default function Home() {
     } else {
       setIsSplashActive(false);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   /* ── THEME ── */
@@ -225,6 +226,7 @@ export default function Home() {
     const id = Date.now() + Math.random().toString(36).substring(2, 9);
     setToasts(t => [...t, { id, msg, type }]);
     setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 4000);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   /* ── AUTH ── */
@@ -243,7 +245,7 @@ export default function Home() {
       } catch (e) {
         console.warn('Failed to parse user from local storage');
       }
-      
+
       setUser(null);
       // Only force auth view if they were trying to access protected areas
       if (view === 'dashboard' || view.startsWith('wizard')) {
@@ -266,34 +268,34 @@ export default function Home() {
       setAuthEmail(mEmail);
       setAuthOtp(mOtp);
       setLoginType(mType);
-      
+
       const verifyMagicLink = async () => {
         setIsAuthenticating(true);
         try {
           const res = await fetch('/api/auth/verify-otp', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ 
-              email: mEmail, 
-              code: mOtp, 
-              name: '', 
+            body: JSON.stringify({
+              email: mEmail,
+              code: mOtp,
+              name: '',
               type: mType
             })
           });
-          
+
           const result = await res.json();
           if (!res.ok || !result.success) throw new Error(result.error || 'Invalid Magic Link');
-          
+
           if (result.user) {
             if (result.token) localStorage.setItem('assignai_token', result.token);
             localStorage.setItem('assignai_user', JSON.stringify(result.user));
             setUser(result.user);
             setView('transition');
             toast('Logged in successfully via Magic Link!', 'success');
-            
+
             // Clean up URL
             window.history.replaceState({}, document.title, window.location.pathname);
-            
+
             setTimeout(() => setView('dashboard'), 2500);
           }
         } catch (e) {
@@ -303,9 +305,10 @@ export default function Home() {
           setIsAuthenticating(false);
         }
       };
-      
+
       verifyMagicLink();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const requestOtp = async () => {
@@ -317,10 +320,10 @@ export default function Home() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: authEmail, type: loginType })
       });
-      
+
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to send OTP');
-      
+
       setOtpSent(true);
       toast('Magic link sent to your email! You can also enter the OTP.', 'success');
     } catch (e) {
@@ -340,17 +343,17 @@ export default function Home() {
       const res = await fetch('/api/auth/verify-otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          email: authEmail, 
-          code: authOtp, 
-          name: authName, 
+        body: JSON.stringify({
+          email: authEmail,
+          code: authOtp,
+          name: authName,
           type: loginType
         })
       });
-      
+
       const result = await res.json();
       if (!res.ok || !result.success) throw new Error(result.error || 'Invalid OTP');
-      
+
       if (result.user) {
         // Save to localStorage so fetchSecure picks it up
         if (result.token) localStorage.setItem('assignai_token', result.token);
@@ -402,10 +405,10 @@ export default function Home() {
   const [showQNums, setShowQNums] = useState(true);
   const [showUnits, setShowUnits] = useState(true);
   const [docConfig, setDocConfig] = useState({
-    marginTop: 35,
-    marginBottom: 35,
-    marginLeft: 15,
-    marginRight: 15,
+    marginTop: 13,
+    marginBottom: 13,
+    marginLeft: 13,
+    marginRight: 13,
     fontSize: 12
   });
 
@@ -454,6 +457,7 @@ For example, for "operating systems memory paging", title might be "Memory Pagin
       } catch { }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
     if (form.title || form.subject) localStorage.setItem('assignai-form', JSON.stringify(form));
@@ -493,6 +497,16 @@ For example, for "operating systems memory paging", title might be "Memory Pagin
 
   const startBatchWizard = () => { setView('batch-wizard'); setBatchStep(0); setBatchLogs([]); setBatchProgress(0); setBatchZipBlob(null); setBatchStudents([]); setBatchMode('question_paper'); };
 
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const shouldStartBatch = sessionStorage.getItem('auto_start_batch');
+      if (shouldStartBatch === 'true') {
+        sessionStorage.removeItem('auto_start_batch');
+        startBatchWizard();
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const startAdmin = () => { setView('admin'); };
 
   const handleCSVUpload = (e) => {
@@ -565,7 +579,7 @@ For example, for "operating systems memory paging", title might be "Memory Pagin
     setIsBatchGenerating(true);
     setBatchStep(4);
     setBatchLogs(["🚀 Queueing High-Concurrency Batch Job..."]);
-    
+
     try {
       const res = await fetchSecure('/api/batch/queue', {
         method: 'POST',
@@ -581,10 +595,10 @@ For example, for "operating systems memory paging", title might be "Memory Pagin
       });
       const data = await res.json();
       if (!res.ok || !data.success) throw new Error(data.error || 'Failed to queue job');
-      
+
       const jobId = data.jobId;
       setBatchLogs(l => [...l, `✅ Job Queued! ID: ${jobId}`, `⏳ Waiting for background AI workers...`]);
-      
+
       const pollInterval = setInterval(async () => {
         try {
           const statusRes = await fetchSecure(`/api/batch/status?jobId=${jobId}`);
@@ -600,20 +614,20 @@ For example, for "operating systems memory paging", title might be "Memory Pagin
               }
               return newLogs.slice(-15);
             });
-            
+
             if (statusData.status === 'completed' && statusData.results) {
               clearInterval(pollInterval);
               setBatchLogs(l => [...l, `✅ All AI Generations Complete! Compiling ZIP...`]);
-              
+
               // Compile zip
               const zip = new JSZip();
               for (const resultStr of statusData.results) {
                 if (!resultStr) continue;
                 let result;
-                try { result = JSON.parse(resultStr); } catch(e) { continue; }
+                try { result = JSON.parse(resultStr); } catch (e) { continue; }
                 const { student, answers } = result;
                 if (!student || !answers) continue;
-                
+
                 try {
                   const docxResp = await fetchSecure('/api/export/docx', {
                     method: 'POST',
@@ -627,8 +641,8 @@ For example, for "operating systems memory paging", title might be "Memory Pagin
                     const blob = await docxResp.blob();
                     zip.file(`${student.roll}_${student.name.replace(/\s+/g, '_')}_Assignment.docx`, blob);
                   }
-                } catch(e) { console.error("Docx error:", e); }
-                
+                } catch (e) { console.error("Docx error:", e); }
+
                 if (user && form.saveToCloud) {
                   try {
                     await fetchSecure('/api/reports', {
@@ -642,21 +656,21 @@ For example, for "operating systems memory paging", title might be "Memory Pagin
                         content: { answers, form, student }
                       })
                     });
-                  } catch(err2) { console.error("Could not backup to cloud:", err2); }
+                  } catch (err2) { console.error("Could not backup to cloud:", err2); }
                 }
               }
-              
+
               const zipBlob = await zip.generateAsync({ type: "blob" });
               setBatchZipBlob(zipBlob);
               setIsBatchGenerating(false);
               setBatchLogs(l => [...l, `💾 Ready to download!`]);
             }
           }
-        } catch(err) {
+        } catch (err) {
           console.error("Polling error:", err);
         }
       }, 4000);
-      
+
     } catch (err) {
       setBatchLogs(l => [...l, `❌ Job Initialization Error: ${err.message}`]);
       setIsBatchGenerating(false);
@@ -902,18 +916,29 @@ Format: [{"unit": "Component Name", "num": 1, "text": "Detailed engineering impl
       setGenProgress(10);
 
       // 3. Generate each answer
-      const answers = [];
+      let answers = [];
       const questionsToGenerate = dataToProcess.filter(q => q.included !== false);
 
-      if (wizardMode === 'question_paper' && form.includeFormulaSheet !== false) {
-        questionsToGenerate.push({
-          id: 'formula-sheet',
-          text: "Generate a comprehensive mathematical and scientific formula sheet summarizing all the core concepts and equations needed to solve the preceding questions in this exam. Structure it cleanly using markdown tables and well-formatted equations.",
-          unit: "Formula Summary Sheet",
-          num: questionsToGenerate.length + 1,
-          marks: 0,
-          isFormulaSheet: true
-        });
+      if (wizardMode === 'question_paper') {
+        if (form.includeFormulaSheet !== false) {
+          questionsToGenerate.push({
+            id: 'formula-sheet',
+            text: "Generate a comprehensive mathematical and scientific formula sheet summarizing all the core concepts and equations needed to solve the preceding questions in this exam. Structure it cleanly using markdown tables and well-formatted equations.",
+            unit: "Formula Summary Sheet",
+            num: questionsToGenerate.length + 1,
+            marks: 0,
+            isFormulaSheet: true
+          });
+        }
+        if (form.includeAnswerKey) {
+          questionsToGenerate.push({
+            id: 'answer-key',
+            text: "Generate a final Answer Key summarizing all correct answers and grading rubric in tabular format.",
+            unit: "Final Answer Key",
+            num: questionsToGenerate.length + 2,
+            isAnswerKey: true
+          });
+        }
       }
 
       if (wizardMode === 'professional_report') {
@@ -935,6 +960,15 @@ Format: [{"unit": "Component Name", "num": 1, "text": "Detailed engineering impl
             isTOC: true
           });
         }
+        if (form.includeBibliography !== false) {
+          questionsToGenerate.push({
+            id: 'bibliography',
+            text: "Generate a comprehensive Bibliography and References section for all preceding chapters.",
+            unit: "Bibliography and References",
+            num: questionsToGenerate.length + 1,
+            isBibliography: true
+          });
+        }
       }
 
       if (wizardMode === 'project_assignment') {
@@ -953,49 +987,66 @@ Format: [{"unit": "Component Name", "num": 1, "text": "Detailed engineering impl
 
       if (total === 0) { toast('No questions selected!', 'error'); setGenerating(false); return; }
 
-      for (let i = 0; i < total; i++) {
-        const q = questionsToGenerate[i];
-        const seqNum = i + 1; // Always sequential: 1, 2, 3...
-        const qStr = wizardMode === 'project_assignment' ? `Step ${seqNum}` : (wizardMode === 'professional_report' ? `Chapter ${seqNum}` : `Q${seqNum}`);
-        setGenLogs(l => { const c = [...l]; if (c.length > 0) c[c.length - 1].status = 'done'; c.push({ text: `✨ ${qStr}: Preparing...`, status: 'active' }); return c; });
+      const answersArray = new Array(total);
+      let currentIndex = 0;
 
-        const needsDiagram = includeImages && /diagram|architecture|flowchart|block\s*diagram|structure|draw|image|illustrate|sketch|figure|picture|table/i.test(q.text);
+      async function worker() {
+        while (currentIndex < total) {
+          const i = currentIndex++;
+          const q = questionsToGenerate[i];
+          const seqNum = i + 1; // Always sequential: 1, 2, 3...
+          const qStr = wizardMode === 'project_assignment' ? `Step ${seqNum}` : (wizardMode === 'professional_report' ? `Chapter ${seqNum}` : `Q${seqNum}`);
+          setGenLogs(l => { const c = [...l]; if (c.length > 0) c[c.length - 1].status = 'done'; c.push({ text: `✨ ${qStr}: Preparing...`, status: 'active' }); return c; });
 
-        // Content Length Logic (Unlimited by default)
-        let minWords = form.contentLength === 'Short' ? 250 : form.contentLength === 'Medium' ? 500 : 1500;
-        let lengthRule = "This is an UNLIMITED generation task. Write exhaustively, maximizing detail. Expand every concept deeply. DO NOT summarize or truncate.";
-        if (form.contentLength === 'Short') {
-          lengthRule = "Be concise and brief. Get straight to the point without excessive filler.";
-        } else if (form.contentLength === 'Medium') {
-          lengthRule = "Write a well-balanced, standard length academic answer.";
-        }
+          const needsDiagram = form.includeDiagrams !== false && /diagram|architecture|flowchart|block\s*diagram|structure|draw|image|illustrate|sketch|figure|picture|table/i.test(q.text);
 
-        const seed = `${Date.now()}-${user?.email}-${Math.random().toString(36).slice(2)}`;
-
-        // --- ACADEMIC CITATION ENGINE (SEMANTIC SCHOLAR DEEP GROUNDING) ---
-        let citationsContext = '';
-        if (wizardMode === 'professional_report') {
-          try {
-            setGenLogs(l => { const c = [...l]; if (c.length > 0) c[c.length - 1].status = 'done'; c.push({ text: `🔍 Fetching Semantic Scholar deep grounding citations for ${qStr}...`, status: 'active' }); return c; });
-            const semanticRes = await fetch(`https://api.semanticscholar.org/graph/v1/paper/search?query=${encodeURIComponent(q.text)}&limit=3&fields=title,authors,year,url`);
-            if (semanticRes.ok) {
-              const semanticData = await semanticRes.json();
-              if (semanticData.data && semanticData.data.length > 0) {
-                const citations = semanticData.data.map(item => {
-                  const authorStr = item.authors && item.authors.length > 0 ? item.authors.map(a => a.name).join('; ') : 'Unknown Author';
-                  const year = item.year || 'n.d.';
-                  return `- ${authorStr} (${year}). "${item.title || 'Untitled'}". URL: ${item.url || 'N/A'}`;
-                }).join('\n');
-                citationsContext = `\n[REAL ACADEMIC CONTEXT (SEMANTIC SCHOLAR)]\nMandatory Sources to Cite in Literature Overview and bibliography:\n${citations}\n`;
-              }
-            }
-          } catch (e) {
-            console.warn("Semantic Scholar fetch failed", e);
+          // Content Length Logic (Unlimited by default)
+          let minWords = form.contentLength === 'Short' ? 250 : form.contentLength === 'Medium' ? 500 : 1500;
+          let lengthRule = "This is an UNLIMITED generation task. Write exhaustively, maximizing detail. Expand every concept deeply. DO NOT summarize or truncate.";
+          if (form.contentLength === 'Short') {
+            lengthRule = "Be concise and brief. Get straight to the point without excessive filler.";
+          } else if (form.contentLength === 'Medium') {
+            lengthRule = "Write a well-balanced, standard length academic answer.";
           }
-        }
 
-        // --- PASS 1: Content Agent (Researcher) ---
-        let contentPrompt = '';
+          const seed = `${Date.now()}-${user?.email}-${Math.random().toString(36).slice(2)}`;
+
+          // --- ACADEMIC CITATION ENGINE (SEMANTIC SCHOLAR DEEP GROUNDING) ---
+          let citationsContext = '';
+          if (wizardMode === 'professional_report') {
+            try {
+              setGenLogs(l => { const c = [...l]; if (c.length > 0) c[c.length - 1].status = 'done'; c.push({ text: `🔍 Fetching Semantic Scholar deep grounding citations for ${qStr}...`, status: 'active' }); return c; });
+              const semanticRes = await fetch(`https://api.semanticscholar.org/graph/v1/paper/search?query=${encodeURIComponent(q.text)}&limit=3&fields=title,authors,year,url`);
+              if (semanticRes.ok) {
+                const semanticData = await semanticRes.json();
+                if (semanticData.data && semanticData.data.length > 0) {
+                  const citations = semanticData.data.map(item => {
+                    const authorStr = item.authors && item.authors.length > 0 ? item.authors.map(a => a.name).join('; ') : 'Unknown Author';
+                    const year = item.year || 'n.d.';
+                    return `- ${authorStr} (${year}). "${item.title || 'Untitled'}". URL: ${item.url || 'N/A'}`;
+                  }).join('\n');
+                  citationsContext = `\n[REAL ACADEMIC CONTEXT (SEMANTIC SCHOLAR)]\nMandatory Sources to Cite in Literature Overview and bibliography:\n${citations}\n`;
+                }
+              }
+            } catch (e) {
+              console.warn("Semantic Scholar fetch failed", e);
+            }
+          }
+
+          // --- PASS 1: Content Agent (Researcher) ---
+          let contentPrompt = '';
+
+          let templateRules = "";
+          if (form.selectedTemplate === 'research') {
+            templateRules = "TEMPLATE RULE: Use extensive academic jargon, rigorous methodologies, and heavy inline citations.";
+          } else if (form.selectedTemplate === 'internship') {
+            templateRules = "TEMPLATE RULE: Write in a professional, reflective tone detailing practical industry experience and personal contributions. Use first-person perspective ('I', 'my team').";
+          } else if (form.selectedTemplate === 'web_app' || form.selectedTemplate === 'dbms') {
+            templateRules = "TEMPLATE RULE: Focus heavily on software engineering practices, code structures, system scalability, and technical implementation details.";
+          } else if (form.selectedTemplate === 'exam_model') {
+            templateRules = "TEMPLATE RULE: Format strictly as an official university evaluation with clear marking schemes and objective tone.";
+          }
+
           if (wizardMode === 'professional_report') {
             if (q.isAbstract) {
               contentPrompt = `You are a Senior Academic Researcher writing an Executive Summary for a professional report titled "${form.title}".
@@ -1013,6 +1064,13 @@ CRITICAL STRUCTURE RULES:
 Write ONLY a neat, nested markdown list representing the Table of Contents.
 Do not use headings, just bullet points.
 YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_REPORT]". DO NOT OUTPUT ANYTHING ELSE.`;
+            } else if (q.isBibliography) {
+              contentPrompt = `You are a strict Academic Referencing tool generating a Bibliography for "${form.title}".
+Outline: ${JSON.stringify(questionsToGenerate.filter(qq => !qq.isTOC && !qq.isAbstract && !qq.isBibliography).map(qq => qq.text))}
+CRITICAL STRUCTURE RULES:
+Write ONLY a valid academic Bibliography using ${form.citationStyle || 'IEEE'} formatting.
+Include at least 5 highly relevant academic references that would support the outline topics.
+YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_REPORT]". DO NOT OUTPUT ANYTHING ELSE.`;
             } else {
               contentPrompt = `You are a Senior Academic Researcher and strict Academic Report Writer generating a professional, comprehensive chapter on "${q.text}" for a report on "${form.title}".
 Subject: ${form.subject}
@@ -1022,6 +1080,7 @@ ${citationsContext}
 
 ${form.contextPersona ? `CRITICAL CONTEXT PERSONA:\nRead this persona: "${form.contextPersona}". Automatically infer the perfect writing tone, target audience, and stylistic complexity based on this persona.\n` : ''}
 ${form.customInstructions ? `USER SPECIFIC MAGIC INSTRUCTIONS (CRITICAL PRIORITY):\n${form.customInstructions}\n` : ''}
+${templateRules}
 CRITICAL STRUCTURE RULES:
 You MUST structure this chapter with these exact sections (use Markdown ## headings):
 1. Introduction
@@ -1058,6 +1117,7 @@ Variation seed: ${seed}
 Factual context: ${context || 'Use your knowledge.'}
 
 ${form.customInstructions ? `USER SPECIFIC MAGIC INSTRUCTIONS (CRITICAL PRIORITY):\n${form.customInstructions}\n` : ''}
+${templateRules}
 CRITICAL STRUCTURE RULES:
 You MUST structure this technical section with these exact sections (use Markdown ## headings):
 1. Technical Overview and Architecture Decisions
@@ -1094,6 +1154,12 @@ Generate a clean, organized scientific/mathematical formula sheet summarizing th
 Structure it using markdown tables and well-formatted block equations (where possible).
 DO NOT use Step-by-Step explanation format.
 YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_REPORT]". DO NOT OUTPUT ANYTHING ELSE.`;
+            } else if (q.isAnswerKey) {
+              contentPrompt = `You are an Examiner summarizing the final Answer Key for "${form.title}".
+Outline: ${JSON.stringify(questionsToGenerate.filter(qq => !qq.isAnswerKey && !qq.isFormulaSheet).map(qq => qq.text))}
+CRITICAL STRUCTURE RULES:
+Write ONLY a structured Final Answer Key in markdown tables, outlining the correct responses, steps, and marking rubric for all questions.
+YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_REPORT]". DO NOT OUTPUT ANYTHING ELSE.`;
             } else {
               // Auto-scaling logic based on marks
               if (form.markScaling && q.marks > 0) {
@@ -1117,6 +1183,7 @@ Variation seed: ${seed}
 Factual context: ${context || 'Use your knowledge.'}
 
 ${form.customInstructions ? `USER SPECIFIC MAGIC INSTRUCTIONS (CRITICAL PRIORITY):\n${form.customInstructions}\n` : ''}
+${templateRules}
 CRITICAL STRUCTURE RULES:
 Solve the question with rigorous academic correctness. Break down the answer as follows:
 1. Question Analysis & Target Concepts
@@ -1140,67 +1207,67 @@ CRITICAL FORMATTING RULES:
             }
           }
 
-        let answerText = '';
-        let attempts = 0;
-        let success = false;
+          let answerText = '';
+          let attempts = 0;
+          let success = false;
 
-        // Dual-Pass Retry loop
-        while (attempts < 3 && !success) {
-          try {
-            setGenLogs(l => { const c = [...l]; if (c.length > 0) c[c.length - 1].status = 'done'; c.push({ text: `✨ ${qStr}: Pass 1 (Researching)...`, status: 'active' }); return c; });
+          // Dual-Pass Retry loop
+          while (attempts < 3 && !success) {
+            try {
+              setGenLogs(l => { const c = [...l]; if (c.length > 0) c[c.length - 1].status = 'done'; c.push({ text: `✨ ${qStr}: Pass 1 (Researching)...`, status: 'active' }); return c; });
 
-            // Pass 1 Call
-            setStreamPreview('');
-            let rawMarkdown = await askAI(contentPrompt, (txt) => {
-              const wordCount = txt.split(/\s+/).filter(Boolean).length;
-              setStreamPreview(`${txt}\n\n📊 Words: ${wordCount}`);
-            });
+              // Pass 1 Call
+              setStreamPreviews(p => ({ ...p, [i]: '' }));
+              let rawMarkdown = await askAI(contentPrompt, (txt) => {
+                const wordCount = txt.split(/\s+/).filter(Boolean).length;
+                setStreamPreviews(p => ({ ...p, [i]: `[Core ${i % 2 === 0 ? 1 : 2}] ${txt}\n\n📊 Words: ${wordCount}` }));
+              }, { role: 'researcher' });
 
-            if (rawMarkdown.length < 50) throw new Error("Pass 1: Content too short");
+              if (rawMarkdown.length < 50) throw new Error("Pass 1: Content too short");
 
-            // Extract content strictly between delimiters if present
-            const delimMatch = rawMarkdown.match(/\[START_REPORT\]([\s\S]*?)\[END_REPORT\]/);
-            if (delimMatch) {
-              rawMarkdown = delimMatch[1].trim();
-            } else {
-              // Fallback: forcefully strip known fluff from the beginning and end
-              rawMarkdown = rawMarkdown.replace(/^(Here is.*|Sure.*|I have generated.*|Here's the.*)[\r\n]+/i, '').trim();
-            }
+              // Extract content strictly between delimiters if present
+              const delimMatch = rawMarkdown.match(/\[START_REPORT\]([\s\S]*?)\[END_REPORT\]/);
+              if (delimMatch) {
+                rawMarkdown = delimMatch[1].trim();
+              } else {
+                // Fallback: forcefully strip known fluff from the beginning and end
+                rawMarkdown = rawMarkdown.replace(/^(Here is.*|Sure.*|I have generated.*|Here's the.*)[\r\n]+/i, '').trim();
+              }
 
-            // BULLETPROOF SANITIZATION: Eliminate any stray tags that could leak into PDF/DOCX
-            rawMarkdown = rawMarkdown.replace(/\[START_REPORT\]/gi, '').replace(/\[END_REPORT\]/gi, '');
-            rawMarkdown = rawMarkdown.replace(/<think>[\s\S]*?<\/think>/gi, ''); // Strip DeepSeek thought blocks
-            rawMarkdown = rawMarkdown.trim();
+              // BULLETPROOF SANITIZATION: Eliminate any stray tags that could leak into PDF/DOCX
+              rawMarkdown = rawMarkdown.replace(/\[START_REPORT\]/gi, '').replace(/\[END_REPORT\]/gi, '');
+              rawMarkdown = rawMarkdown.replace(/<think>[\s\S]*?<\/think>/gi, ''); // Strip DeepSeek thought blocks
+              rawMarkdown = rawMarkdown.trim();
 
-            // --- CONFIDENCE REFINEMENT PASS (Question Paper Only) ---
-            if (wizardMode === 'question_paper') {
-              const confMatch = rawMarkdown.match(/\*\*AI Confidence Score:\s*(\d+)%\*\*/i);
-              if (confMatch) {
-                const confScore = parseInt(confMatch[1], 10);
-                if (confScore < 85) {
-                  throw new Error(`CONFIDENCE_LOW:${rawMarkdown}`);
+              // --- CONFIDENCE REFINEMENT PASS (Question Paper Only) ---
+              if (wizardMode === 'question_paper') {
+                const confMatch = rawMarkdown.match(/\*\*AI Confidence Score:\s*(\d+)%\*\*/i);
+                if (confMatch) {
+                  const confScore = parseInt(confMatch[1], 10);
+                  if (confScore < 85) {
+                    throw new Error(`CONFIDENCE_LOW:${rawMarkdown}`);
+                  }
                 }
               }
-            }
-            // Strip the confidence score completely so it doesn't leak into the final document
-            rawMarkdown = rawMarkdown.replace(/\*\*AI Confidence Score:\s*\d+%?\*\*/ig, '').trim();
+              // Strip the confidence score completely so it doesn't leak into the final document
+              rawMarkdown = rawMarkdown.replace(/\*\*AI Confidence Score:\s*\d+%?\*\*/ig, '').trim();
 
 
-            // --- PASS 1.5: Multi-Agent Fact Checking Auditor ---
-            if (wizardMode === 'professional_report') {
-              setGenLogs(l => { const c = [...l]; if (c.length > 0) c[c.length - 1].status = 'done'; c.push({ text: `🛡️ ${qStr}: Pass 1.5 (Fact Checking / Auditing)...`, status: 'active' }); return c; });
-              const auditorPrompt = `You are a strict Enterprise Academic Auditor. Review the following report chapter draft. Verify all claims, ensure logical flow, and absolutely eliminate any hallucinated statistics. Output the fully sanitized and verified markdown chapter. Keep the same structure.\n\nDraft:\n${rawMarkdown}`;
-              rawMarkdown = await askAI(auditorPrompt, (txt) => {
-                setStreamPreview(`🛡️ Fact-Checking in progress...\n\n${txt}`);
-              });
-            }
+              // --- PASS 1.5: Multi-Agent Fact Checking Auditor ---
+              if (wizardMode === 'professional_report') {
+                setGenLogs(l => { const c = [...l]; if (c.length > 0) c[c.length - 1].status = 'done'; c.push({ text: `🛡️ ${qStr}: Pass 1.5 (Fact Checking / Auditing)...`, status: 'active' }); return c; });
+                const auditorPrompt = `You are a strict Enterprise Academic Auditor. Review the following report chapter draft. Verify all claims, ensure logical flow, and absolutely eliminate any hallucinated statistics. Output the fully sanitized and verified markdown chapter. Keep the same structure.\n\nDraft:\n${rawMarkdown}`;
+                rawMarkdown = await askAI(auditorPrompt, (txt) => {
+                  setStreamPreviews(p => ({ ...p, [i]: `[Core ${i % 2 === 0 ? 1 : 2}] 🛡️ Fact-Checking...\n\n${txt}` }));
+                }, { role: 'researcher' });
+              }
 
-            // --- PASS 2: Formatter Agent (Typesetter) ---
-            setGenLogs(l => { const c = [...l]; if (c.length > 0) c[c.length - 1].status = 'done'; c.push({ text: `✨ ${qStr}: Pass 2 (Typesetting)...`, status: 'active' }); return c; });
+              // --- PASS 2: Formatter Agent (Typesetter) ---
+              setGenLogs(l => { const c = [...l]; if (c.length > 0) c[c.length - 1].status = 'done'; c.push({ text: `✨ ${qStr}: Pass 2 (Typesetting)...`, status: 'active' }); return c; });
 
-            let formatPrompt = '';
-            if (wizardMode === 'professional_report') {
-              formatPrompt = `You are a strict Academic Document Typesetter formatting a publication-ready report. I will provide raw markdown text. You must convert it into perfectly structured, professional Academic HTML.
+              let formatPrompt = '';
+              if (wizardMode === 'professional_report') {
+                formatPrompt = `You are a strict Academic Document Typesetter formatting a publication-ready report. I will provide raw markdown text. You must convert it into perfectly structured, professional Academic HTML.
 
 CRITICAL RULES:
 1. ONLY output raw HTML. No \`\`\`html markdown blocks.
@@ -1215,8 +1282,8 @@ CRITICAL RULES:
 
 Raw Text:
 ${rawMarkdown}`;
-            } else if (wizardMode === 'project_assignment') {
-              formatPrompt = `You are a strict Developer Documentation Typesetter formatting a software architecture blueprint. I will provide raw markdown text. You must convert it into clean, high-density HTML.
+              } else if (wizardMode === 'project_assignment') {
+                formatPrompt = `You are a strict Developer Documentation Typesetter formatting a software architecture blueprint. I will provide raw markdown text. You must convert it into clean, high-density HTML.
 
 CRITICAL RULES:
 1. ONLY output raw HTML. No \`\`\`html markdown blocks.
@@ -1231,8 +1298,8 @@ CRITICAL RULES:
 
 Raw Text:
 ${rawMarkdown}`;
-            } else {
-              formatPrompt = `You are a strict Examination Solver Typesetter formatting a student answer key. I will provide raw markdown text. You must convert it into structured exam solver HTML.
+              } else {
+                formatPrompt = `You are a strict Examination Solver Typesetter formatting a student answer key. I will provide raw markdown text. You must convert it into structured exam solver HTML.
 
 CRITICAL RULES:
 1. ONLY output raw HTML. No \`\`\`html markdown blocks.
@@ -1246,41 +1313,41 @@ CRITICAL RULES:
 
 Raw Text:
 ${rawMarkdown}`;
-            }
+              }
 
-            setStreamPreview('');
-            let currentText = await askAI(formatPrompt, (txt) => {
-              const wordCount = txt.split(/\s+/).filter(Boolean).length;
-              setStreamPreview(`${txt}\n\n📊 Words: ${wordCount} (Formatting...)`);
-            });
+              setStreamPreviews(p => ({ ...p, [i]: '' }));
+              let currentText = await askAI(formatPrompt, (txt) => {
+                const wordCount = txt.split(/\s+/).filter(Boolean).length;
+                setStreamPreviews(p => ({ ...p, [i]: `[Core ${i % 2 === 0 ? 1 : 2}] ${txt}\n\n📊 Words: ${wordCount} (Formatting...)` }));
+              }, { role: 'typesetter' });
 
-            currentText = String(currentText).replace(/```html/gi, '').replace(/```/g, '').trim();
+              currentText = String(currentText).replace(/```html/gi, '').replace(/```/g, '').trim();
 
-            // Final safety net: If typesetter failed and leaked markdown headings/bolding, wipe the markdown syntax
-            // Only do this if it obviously failed to write HTML headers
-            if (!currentText.includes('<h') && !currentText.includes('<p>')) {
-              currentText = currentText.replace(/^###?\s+(.*)$/gm, '<h4>$1</h4>');
+              // Final safety net: If typesetter failed and leaked markdown headings/bolding, wipe the markdown syntax
+              // Only do this if it obviously failed to write HTML headers
+              if (!currentText.includes('<h') && !currentText.includes('<p>')) {
+                currentText = currentText.replace(/^###?\s+(.*)$/gm, '<h4>$1</h4>');
+                currentText = currentText.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+              }
+              // Strip any accidental markdown bolding if it sneaked into text
               currentText = currentText.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-            }
-            // Strip any accidental markdown bolding if it sneaked into text
-            currentText = currentText.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
 
-            setStreamPreview('');
+              setStreamPreviews(p => ({ ...p, [i]: '' }));
 
-            if (currentText.length > 50) {
-              answerText = cleanHtmlContent(currentText);
-              success = true;
-            } else {
-              throw new Error("Answer too short or blank");
-            }
-          } catch (err) {
-            attempts++;
-            if (attempts < 3) {
-              const errMsg = err.message || '';
-              if (errMsg.startsWith("CONFIDENCE_LOW:")) {
-                setGenLogs(l => [...l, { text: `⚠️ Confidence score too low for ${qStr}. Triggering Deep Refinement Pass (${attempts}/3)...`, status: 'active' }]);
-                const previousOutput = errMsg.replace("CONFIDENCE_LOW:", "");
-                contentPrompt = `You are an expert University Examiner. Your previous answer to "${q.text}" lacked confidence.
+              if (currentText.length > 50) {
+                answerText = cleanHtmlContent(currentText);
+                success = true;
+              } else {
+                throw new Error("Answer too short or blank");
+              }
+            } catch (err) {
+              attempts++;
+              if (attempts < 3) {
+                const errMsg = err.message || '';
+                if (errMsg.startsWith("CONFIDENCE_LOW:")) {
+                  setGenLogs(l => [...l, { text: `⚠️ Confidence score too low for ${qStr}. Triggering Deep Refinement Pass (${attempts}/3)...`, status: 'active' }]);
+                  const previousOutput = errMsg.replace("CONFIDENCE_LOW:", "");
+                  contentPrompt = `You are an expert University Examiner. Your previous answer to "${q.text}" lacked confidence.
 Deeply analyze your previous steps, identify the mathematical or logical flaw, and provide a PERFECTLY corrected step-by-step derivation.
 [PREVIOUS FLAWED DRAFT]:
 ${previousOutput}
@@ -1292,47 +1359,29 @@ CRITICAL RULES:
 At the very end of your answer, you MUST evaluate your own factual accuracy and output a confidence score in this exact markdown format:
 **AI Confidence Score: XX%** (where XX is between 80-100 based on certainty).
 YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_REPORT]".`;
-              } else {
-                setGenLogs(l => [...l, { text: `⚠️ Generation failed for ${qStr}: ${errMsg}. Retrying (${attempts}/3)...`, status: 'active' }]);
+                } else {
+                  setGenLogs(l => [...l, { text: `⚠️ Generation failed for ${qStr}: ${errMsg}. Retrying (${attempts}/3)...`, status: 'active' }]);
+                }
+                await new Promise(r => setTimeout(r, 2000));
               }
-              await new Promise(r => setTimeout(r, 2000));
             }
           }
-        }
 
-        if (!success) {
-          answerText = `<p><em>Failed to generate answer for this question after 3 attempts. Please try regenerating.</em></p>`;
-        }
+          if (!success) {
+            answerText = `<p><em>Failed to generate answer for this question after 3 attempts. Please try regenerating.</em></p>`;
+          }
 
-        // 4. Auto-generate diagram if question mentions diagram/architecture/flowchart/image/draw
-        let diagramHtml = '';
-        if (needsDiagram) {
-          setGenLogs(l => [...l, { text: `🎨 Generating diagram for ${qStr}...`, status: 'active' }]);
-          try {
-            let imgSrc = '';
-            const visualPrompt = await buildVisualPrompt(form.subject || 'General Academic', q.text);
-
-            // 1. Try Gemini SVG Generator first
+          // 4. Auto-generate diagram if question mentions diagram/architecture/flowchart/image/draw
+          let diagramHtml = '';
+          if (needsDiagram) {
+            setGenLogs(l => [...l, { text: `🎨 Generating diagram for ${qStr}...`, status: 'active' }]);
             try {
-              const res = await fetchSecure('/api/copilot/image', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ prompt: visualPrompt })
-              });
-              if (res.ok) {
-                const data = await res.json();
-                if (data.base64) {
-                  imgSrc = data.base64;
-                }
-              }
-            } catch (geminiErr) {
-              console.warn('Gemini SVG Image API failed:', geminiErr);
-            }
+              let imgSrc = '';
+              const visualPrompt = await buildVisualPrompt(form.subject || 'General Academic', q.text);
 
-            // 2. Try NVIDIA Image API (NIM SDXL) fallback / procedural SVG
-            if (!imgSrc) {
+              // 1. Try Gemini SVG Generator first
               try {
-                const res = await fetchSecure('/api/nvidia/image', {
+                const res = await fetchSecure('/api/copilot/image', {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({ prompt: visualPrompt })
@@ -1343,42 +1392,65 @@ YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_
                     imgSrc = data.base64;
                   }
                 }
-              } catch (nvidiaErr) {
-                console.warn('NVIDIA Image API failed:', nvidiaErr);
+              } catch (geminiErr) {
+                console.warn('Gemini SVG Image API failed:', geminiErr);
               }
+
+              // 2. Try NVIDIA Image API (NIM SDXL) fallback / procedural SVG
+              if (!imgSrc) {
+                try {
+                  const res = await fetchSecure('/api/nvidia/image', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prompt: visualPrompt })
+                  });
+                  if (res.ok) {
+                    const data = await res.json();
+                    if (data.base64) {
+                      imgSrc = data.base64;
+                    }
+                  }
+                } catch (nvidiaErr) {
+                  console.warn('NVIDIA Image API failed:', nvidiaErr);
+                }
+              }
+
+              if (!imgSrc) throw new Error('All image generation methods failed');
+
+              if (imgSrc) {
+                diagramHtml = `<div style="text-align:center;margin:1rem 0"><img src="${imgSrc}" alt="Diagram" style="max-width:400px;width:100%;border:1px solid #ccc;border-radius:4px"/><p style="font-style:italic;font-size:10pt;color:#666">Fig: Illustration for ${q.text.substring(0, 40)}</p></div>`;
+              }
+              setGenLogs(l => { const c = [...l]; c[c.length - 1] = { text: `🎨 Diagram generated for ${qStr}`, status: 'done' }; return c; });
+            } catch (e) {
+              setGenLogs(l => { const c = [...l]; c[c.length - 1] = { text: `🎨 Diagram skipped (${e.message})`, status: 'error' }; return c; });
             }
+          }
 
-            if (!imgSrc) throw new Error('All image generation methods failed');
-
-            if (imgSrc) {
-              diagramHtml = `<div style="text-align:center;margin:1rem 0"><img src="${imgSrc}" alt="Diagram" style="max-width:400px;width:100%;border:1px solid #ccc;border-radius:4px"/><p style="font-style:italic;font-size:10pt;color:#666">Fig: Illustration for ${q.text.substring(0, 40)}</p></div>`;
+          let finalHtml = answerText + diagramHtml;
+          try {
+            setGenLogs(l => [...l, { text: `🔍 Verifying and formatting layout for ${qStr}...`, status: 'active' }]);
+            const vRes = await fetchSecure('/api/copilot/verify', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ draftHtml: finalHtml, topic: q.text, subject: form.subject })
+            });
+            if (vRes.ok) {
+              const vData = await vRes.json();
+              if (vData.verifiedHtml) finalHtml = vData.verifiedHtml;
             }
-            setGenLogs(l => { const c = [...l]; c[c.length - 1] = { text: `🎨 Diagram generated for ${qStr}`, status: 'done' }; return c; });
-          } catch (e) {
-            setGenLogs(l => { const c = [...l]; c[c.length - 1] = { text: `🎨 Diagram skipped (${e.message})`, status: 'error' }; return c; });
+          } catch (err) {
+            console.warn("AI Verification failed, continuing with draft", err);
           }
-        }
 
-        let finalHtml = answerText + diagramHtml;
-        try {
-          setGenLogs(l => [...l, { text: `🔍 Verifying and formatting layout for ${qStr}...`, status: 'active' }]);
-          const vRes = await fetchSecure('/api/copilot/verify', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ draftHtml: finalHtml, topic: q.text, subject: form.subject })
-          });
-          if (vRes.ok) {
-            const vData = await vRes.json();
-            if (vData.verifiedHtml) finalHtml = vData.verifiedHtml;
-          }
-        } catch (err) {
-          console.warn("AI Verification failed, continuing with draft", err);
+          answersArray[i] = { unit: q.unit, num: seqNum, text: q.text, answerHTML: finalHtml, wizardMode: wizardMode };
+          const completedCount = answersArray.filter(Boolean).length;
+          setGenProgress(10 + Math.round((completedCount / total) * 80));
+          setGenLogs(l => { const c = [...l]; const idx = c.findLastIndex(x => x.text.startsWith(`✨ ${qStr}`)); if (idx >= 0) c[idx] = { text: `✅ ${qStr} complete (${answerText.length} chars)`, status: 'done' }; return c; });
         }
-
-        answers.push({ unit: q.unit, num: seqNum, text: q.text, answerHTML: finalHtml, wizardMode: wizardMode });
-        setGenProgress(10 + Math.round(((i + 1) / total) * 80));
-        setGenLogs(l => { const c = [...l]; const idx = c.findLastIndex(x => x.text.startsWith(`✨ ${qStr}`)); if (idx >= 0) c[idx] = { text: `✅ ${qStr} complete (${answerText.length} chars)`, status: 'done' }; return c; });
       }
+
+      await Promise.all([worker(), worker()]);
+      answers = answersArray.filter(Boolean);
 
       // 5. Save to Supabase
       setGenLogs(l => [...l, { text: '💾 Archiving to cloud database...', status: 'active' }]);
@@ -1417,7 +1489,6 @@ YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_
 
       setGenProgress(100);
       setReport({ reportData: form, answers });
-      saveReportToDB({ reportData: form, answers });
       setGenLogs(l => [...l, { text: '🎉 All done! Report saved locally.', status: 'done' }]);
       toast('Report generated successfully!', 'success');
       localStorage.removeItem('assignai-form');
@@ -1491,7 +1562,7 @@ YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_
   };
 
   /* ── EXPORT: DOCX ── */
-  const exportDocx = async (liveAnswers = null) => {
+  const exportDocx = async (liveAnswers = null, liveConfig = {}) => {
     toast('Generating Word document...', 'info');
     try {
       // Read live editor settings from the DOM for WYSIWYG fidelity
@@ -1505,7 +1576,7 @@ YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_
 
       const answersToExport = liveAnswers || report?.answers || [];
 
-      const res = await fetchSecure('/api/export/docx', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reportData: { ...form, wizardMode }, answers: answersToExport, lineSpacing: liveLineSpacing, margins: marginsKey }) });
+      const res = await fetchSecure('/api/export/docx', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reportData: { ...form, wizardMode }, answers: answersToExport, lineSpacing: liveLineSpacing, margins: marginsKey, typography: liveConfig }) });
       if (!res.ok) throw new Error('Server error');
       const blob = await res.blob();
       saveAs(blob, `Report_${(form.subject || 'Assignment').replace(/\s+/g, '_')}.docx`);
@@ -1514,10 +1585,10 @@ YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_
     finally { setShowScannerModal(false); }
   };
 
-  const handleDownload = (type) => {
+  const handleDownload = (type, liveAnswers = null, liveConfig = {}) => {
     setShowScannerModal(true);
     if (type === 'pdf') exportPdf(false);
-    if (type === 'docx') exportDocx();
+    if (type === 'docx') exportDocx(liveAnswers, liveConfig);
   };
 
   /* ── EXPORT: EMAIL (sends HTML to backend to generate PDF internally) ── */
@@ -1988,7 +2059,7 @@ Return ONLY a valid JSON object:
                       <GenerationTerminal
                         progress={genProgress}
                         logs={genLogs}
-                        streamPreview={streamPreview}
+                        streamPreview={Object.values(streamPreviews).filter(Boolean).join('\n\n---\n\n')}
                         isComplete={genProgress === 100 && !generating}
                         onFinish={() => setView('editor')}
                         onDownloadTemplate={() => window.location.href = '/SIT_Front_Page.docx'}
@@ -2067,7 +2138,7 @@ Return ONLY a valid JSON object:
                       setDocConfig={setDocConfig}
                       onBack={() => setView('dashboard')}
                       onDownloadPdf={() => handleDownload('pdf')}
-                      onDownloadDocx={() => handleDownload('docx')}
+                      onDownloadDocx={(liveAnswers, liveConfig) => handleDownload('docx', liveAnswers, liveConfig)}
                       onPrintPreview={() => exportPdf(true)}
                       onSendEmail={sendEmail}
                       emailTo={emailTo}
@@ -2454,17 +2525,17 @@ Return ONLY a valid JSON object:
                     <button
                       onClick={handleAIAutoOptimize}
                       disabled={isOptimizing}
-                      style={{ 
-                        background: 'linear-gradient(270deg, #8b5cf6, #ec4899, #8b5cf6, #3b82f6)', 
+                      style={{
+                        background: 'linear-gradient(270deg, #8b5cf6, #ec4899, #8b5cf6, #3b82f6)',
                         backgroundSize: '300% 300%',
-                        color: '#fff', 
-                        border: 'none', 
-                        padding: '0.6rem 1.8rem', 
-                        borderRadius: '100px', 
-                        cursor: isOptimizing ? 'not-allowed' : 'pointer', 
-                        fontWeight: 'bold', 
-                        display: 'flex', 
-                        alignItems: 'center', 
+                        color: '#fff',
+                        border: 'none',
+                        padding: '0.6rem 1.8rem',
+                        borderRadius: '100px',
+                        cursor: isOptimizing ? 'not-allowed' : 'pointer',
+                        fontWeight: 'bold',
+                        display: 'flex',
+                        alignItems: 'center',
                         gap: '0.5rem',
                         animation: isOptimizing ? 'bg-gradient-x 2s ease infinite, pulse-glow-btn 2s infinite' : 'none',
                         transition: 'all 0.3s ease'

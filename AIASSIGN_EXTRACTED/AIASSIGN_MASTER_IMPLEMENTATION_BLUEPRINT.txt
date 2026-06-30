@@ -1,0 +1,1393 @@
+﻿# AIASSIGN Master Implementation Blueprint
+
+Prepared on: 2026-06-29  
+Project reviewed from: `C:\Users\moham\OneDrive\Desktop\AIASSIGN SOURCE CODE - Copy (2)`
+
+## 1. Executive Verdict
+
+This product already shows unusually strong ambition for a student and institution-focused AI document platform. It is not a basic generator. It is trying to be:
+
+- an AI assignment/report generation system
+- a project ideation and structured documentation system
+- a question paper solver
+- a live editor and preview workspace
+- a PDF, DOCX, email, and batch delivery platform
+- a polished premium web product with heavy visual branding
+
+That is a very high ceiling.
+
+The good news is that the foundation is real. The app already contains:
+
+- multi-mode generation
+- wizard-driven collection flows
+- structured export pipelines
+- a live editable preview
+- batch generation ideas
+- grounded AI support routes
+- special project flows such as topic-related document generation
+- premium front-end design effort
+
+The bad news is that the product is still in an "advanced prototype with production-looking UI" stage rather than a fully hardened production platform. The biggest gap is not appearance. The biggest gap is alignment between:
+
+- what the UI claims is configurable
+- what the generation engine actually uses
+- what preview renders
+- what PDF exports
+- what DOCX exports
+- what is protected by auth, rate control, and failure handling
+
+In short:
+
+- The front-end is more mature than the platform contract.
+- The product surface is broader than the current implementation depth.
+- The export stack is promising, but not yet unified.
+- The wizard system is rich in options, but several options are decorative or partially connected.
+- Security, abuse protection, and operational controls need immediate correction.
+
+This blueprint turns the project from a strong demo-grade system into a real-world, institution-ready platform.
+
+## 2. What Is Already Strong
+
+These are not hypothetical strengths. They are visible in the current codebase.
+
+### 2.1 Product ambition and category clarity
+
+The three main generation tracks are sensible and commercially meaningful:
+
+- Professional Report
+- Project Assignment
+- Question Paper Solver
+
+This is the right product split. Each one has a distinct user intent and should become a dedicated product lane rather than just a different prompt mode.
+
+### 2.2 Premium visual direction
+
+The landing system is clearly designed to feel premium rather than generic. The app uses:
+
+- animated hero behaviors
+- dynamic 3D / visual modules
+- premium cards
+- glassmorphism sections
+- scroll-aware chrome
+- mobile menu handling
+- reduced-motion handling in CSS
+
+This gives the product a memorable brand surface.
+
+### 2.3 Real PDF export architecture
+
+The PDF flow is the strongest export system in the app today. It already includes:
+
+- DOM capture from the live document
+- server-side HTML-to-PDF via Puppeteer
+- print CSS
+- header/footer templates
+- pagination rules
+- mode-based accenting
+- email attachment reuse of generated document content
+
+This is a strong base for enterprise-grade document export.
+
+### 2.4 Specialized project-document path
+
+The `topic_related_document` flow is the clearest example of a real specialized product feature. It:
+
+- starts from a broad topic
+- proposes directions
+- lets the user pick one
+- converts it into a more structured document plan
+
+That is the right product instinct. More templates should behave like this.
+
+### 2.5 Editing and review mindset
+
+The existence of:
+
+- live edit mode
+- section reroll
+- bibliography generation
+- AI quality analysis
+- diagram regeneration
+- export actions near the preview
+
+shows the product is thinking beyond one-shot generation. That is good and worth preserving.
+
+## 3. Current Maturity Assessment
+
+If this were assessed as a product program, the maturity would look like this:
+
+### 3.1 UX maturity
+
+- Visual ambition: high
+- Core editing experience: medium
+- Mobile and responsive maturity: medium
+- Accessibility maturity: low to medium
+- Interaction consistency: medium
+
+### 3.2 Generation maturity
+
+- Basic generation: medium to high
+- Mode specialization: medium
+- Template specialization: low to medium
+- Option fidelity: low to medium
+- Citation/research rigor: low to medium
+
+### 3.3 Export maturity
+
+- PDF: medium to high
+- DOCX: medium
+- WYSIWYG parity: low to medium
+- Email delivery: medium
+- Archive/submission packaging: low
+
+### 3.4 Platform maturity
+
+- Security posture: low
+- Abuse prevention: low
+- Observability: low
+- Test coverage confidence: low
+- Reliability under scale: low to medium
+
+## 4. Critical P0 Problems To Fix First
+
+These are not polish items. These are launch blockers.
+
+### 4.1 Rate limiting is globally bypassed
+
+`src/utils/rateLimit.js` currently resolves every check immediately. That means:
+
+- auth endpoints are not protected
+- export endpoints are not protected
+- AI endpoints are not protected
+- admin-adjacent routes are not protected
+- batch routes are not protected
+
+Your product choice can still be:
+
+- unlimited report content generation for paying users or for core generation routes
+
+But that does not mean:
+
+- unlimited OTP sends
+- unlimited export abuse
+- unlimited email abuse
+- unlimited image generation abuse
+- unlimited admin probing
+
+### 4.2 Security/auth logic needs hardening
+
+Previously verified findings include risky or broken patterns such as:
+
+- weak admin protection paths
+- prompt-based auth bypass behavior in AI routing
+- OTP values being logged
+- service-role usage in unsafe contexts
+- remote fetch in DOCX generation without strict policy
+
+Until these are fixed, the app is not safe for public production exposure.
+
+### 4.3 Wizard option fidelity is inconsistent
+
+A number of wizard options look "real" in the UI but are not consistently enforced downstream. This creates trust damage. If a user checks a setting, it must change actual output behavior.
+
+### 4.4 Editor / preview / export are not backed by one canonical document model
+
+The system currently relies heavily on:
+
+- DOM reading
+- mutable HTML fragments
+- contentEditable state
+- route-specific transformation logic
+
+This creates drift between:
+
+- what user edits
+- what preview shows
+- what PDF gets
+- what DOCX gets
+
+### 4.5 Batch flow needs production-grade job control
+
+The idea is good, but production batch requires:
+
+- queue durability
+- retries
+- per-item failure states
+- partial completion recovery
+- export artifact tracking
+- cancellation/resume behavior
+
+## 5. Root Cause Of Most Current Problems
+
+The deepest structural issue is this:
+
+The product behaves like one platform in the UI, but under the hood it behaves like multiple separate feature islands.
+
+This shows up in several ways:
+
+- wizard options are stored in form state but not all are consumed by generation
+- PDF and DOCX each infer formatting differently
+- preview editing mutates HTML directly
+- templates exist as selectable cards, but most do not create truly different execution plans
+- some advanced features are visible, but not fully operational
+
+The fix is not "small tweaks everywhere."
+The fix is a platform unification step.
+
+## 6. The Right Target Architecture
+
+The product should be rebuilt around a strict pipeline:
+
+`Intent -> Structured Plan -> Canonical Document Model -> Editing Layer -> Export Adapters -> Delivery`
+
+### 6.1 Canonical document model
+
+Create one internal source of truth, for example:
+
+- `DocumentModel`
+- `SectionNode[]`
+- `Metadata`
+- `RenderSettings`
+- `ExportSettings`
+- `GenerationAudit`
+- `Citations`
+- `Assets`
+
+This model should represent:
+
+- title, subject, institution, department, course metadata
+- document type and mode
+- sections and hierarchy
+- tables, figures, code blocks, formulas, diagrams
+- references and bibliography entries
+- page settings
+- header/footer configuration
+- content provenance and generation status
+
+Everything should render from this model:
+
+- live editor
+- preview
+- PDF exporter
+- DOCX exporter
+- email packaging
+- cloud save
+
+### 6.2 Replace "HTML as the product state"
+
+HTML should be an output format, not the primary application state.
+
+Current risks of HTML-first state:
+
+- inconsistent sanitization
+- fragile selection handling
+- poor structured editing support
+- weak diffing/version history
+- export parity issues
+- brittle diagram/table/citation behavior
+
+Use a structured editor model instead. Suitable directions:
+
+- ProseMirror / TipTap
+- Slate
+- Lexical
+
+The important part is not the library name. The important part is:
+
+- document schema
+- semantic nodes
+- consistent serialization
+- controlled rendering
+
+### 6.3 Separate domain services
+
+Break generation into real services:
+
+- `OutlinePlanner`
+- `ContentGenerator`
+- `CitationResolver`
+- `DiagramPlanner`
+- `QuestionSolver`
+- `ProjectScaffoldService`
+- `QualityAnalyzer`
+- `ExportOrchestrator`
+- `BatchJobService`
+
+This prevents `page.js` from becoming the permanent orchestration bottleneck.
+
+## 7. Generation System: What Must Improve
+
+### 7.1 Make generation mode real
+
+`fast`, `professional`, and `deep_research` should not just be a label. They should materially change:
+
+- planning depth
+- citation rigor
+- token budget
+- grounding sources
+- revision passes
+- diagram richness
+- quality gates
+- latency expectations
+
+Suggested behavior:
+
+#### Fast
+
+- minimal outline
+- low-latency single-pass generation
+- no mandatory citation phase
+- simplified diagrams
+- suitable for drafts
+
+#### Professional
+
+- outline planning plus section-level generation
+- heading discipline
+- style normalization
+- optional citations
+- consistent formatting rules
+
+#### Deep Research
+
+- mandatory grounding and citation resolution
+- claim verification pass
+- section-level fact checking
+- source confidence scoring
+- bibliography generation by structured references, not just text synthesis
+
+### 7.2 Make every wizard option executable
+
+Every option should map to one of these:
+
+- prompt behavior
+- structure behavior
+- rendering behavior
+- export behavior
+- post-processing behavior
+
+If an option does not change system behavior, remove it until it does.
+
+### 7.3 Add generation contracts
+
+For each mode, define a contract such as:
+
+- required inputs
+- optional inputs
+- output schema
+- fallback behavior
+- retry policy
+- allowed assets
+- export expectations
+
+This will stop accidental regressions.
+
+### 7.4 Add section-level status
+
+Each section should track:
+
+- planned
+- generating
+- generated
+- needs review
+- failed
+- regenerated
+- user-edited
+- citation-pending
+
+This is essential for transparency and recovery.
+
+## 8. Wizard System: Full Redesign Direction
+
+The wizard system should become one of the product's biggest strengths. Right now it is promising but uneven.
+
+### 8.1 Current wizard reality
+
+From verified code inspection:
+
+- Professional Report is the most complete wizard
+- Project Assignment contains strong ideas but several hidden or partially connected capabilities
+- Question Paper flow is practical but some options are not fully enforced
+- Most template cards are descriptive skins more than behavior-changing systems
+- `topic_related_document` is the only clearly specialized, behaviorally distinct project template path
+
+### 8.2 What a wizard should really do
+
+A wizard should not merely collect fields.  
+A real wizard should:
+
+- narrow user intent
+- reduce ambiguous prompts
+- create a structured generation plan
+- pre-validate missing details
+- warn about output consequences
+- suggest best defaults
+- preview the resulting structure before generation
+
+### 8.3 Upgrade template architecture
+
+Convert templates from "card metadata" into real template definitions:
+
+- template id
+- target mode
+- input schema
+- section schema
+- generation rules
+- style rules
+- export defaults
+- required assets
+- optional enrichments
+
+Each template should declare:
+
+- which fields appear
+- which fields are mandatory
+- which AI services run
+- what the final document skeleton looks like
+
+### 8.4 Professional Report wizard enhancements
+
+Implement:
+
+- true report types: academic report, internship report, research summary, lab report, seminar report, case study, literature review
+- citation style enforcement: APA, MLA, IEEE, Harvard
+- bibliography as a real structured module
+- abstract generation with word-count target
+- TOC with heading sync
+- appendix controls
+- plagiarism-avoidance rewrite mode
+- evidence-grounded claim mode
+- supervisor/institution formatting presets
+
+### 8.5 Project Assignment wizard enhancements
+
+This should become a serious technical design assistant.
+
+Implement:
+
+- architecture style as a real plan driver
+- database type as schema generator input
+- API docs toggle that actually produces endpoint sections
+- ER diagram toggle that actually creates ER content
+- architecture diagram toggle exposed in UI and fully wired
+- tech stack suggestion with rationale
+- schema prediction as a visible preview step
+- scaffold pack generation contract
+- module decomposition editor
+- non-functional requirements section
+- deployment architecture section
+- risk and limitation section
+
+### 8.6 Question Paper wizard enhancements
+
+Implement:
+
+- OCR confidence display
+- editable question parse before solving
+- answer depth based on marks
+- answer style choices: concise, exam, explanatory, topper-style
+- answer key mode as a real output layer
+- formula sheet builder by detected domain
+- diagram-needed detection with user override
+- unit/topic grouping validation
+- question difficulty classification
+- multi-paper import and merge support
+
+### 8.7 Add missing wizard families
+
+The product is ready for more wizards. These would be high-value:
+
+- Thesis Wizard
+- Internship Report Wizard
+- Lab Manual / Experiment Writeup Wizard
+- Viva Preparation Wizard
+- Presentation-to-Report Wizard
+- Research Proposal Wizard
+- Capstone Documentation Wizard
+- Resume / SOP / LOR Support Wizard
+- Course Notes to Assignment Wizard
+- Institution Submission Wizard
+
+### 8.8 Add "institution rules" wizard layer
+
+This is one of the strongest real-world opportunities.
+
+Allow institutions or departments to define:
+
+- header/footer rules
+- margin rules
+- cover page rules
+- chapter naming conventions
+- citation style
+- declaration/certificate pages
+- page numbering format
+- logo usage
+- signature placeholders
+
+This makes the app much more sellable to colleges.
+
+## 9. Editor: What Needs To Change
+
+The editor is currently useful, but not yet a world-class document workspace.
+
+### 9.1 Replace fragile `contentEditable` dependence
+
+The current approach is lightweight but has real limitations:
+
+- unstable formatting commands
+- browser inconsistency
+- weak block-level control
+- poor collaboration readiness
+- hard version tracking
+- hard semantic editing
+
+Move to a schema-driven editor.
+
+### 9.2 Introduce a dual-layer editing model
+
+Use:
+
+- structure editing
+- inline content editing
+
+Structure editing controls:
+
+- add/remove/reorder sections
+- rename headings
+- change heading levels
+- insert appendix, references, acknowledgements, abstract
+
+Inline editing controls:
+
+- text changes
+- emphasis
+- lists
+- tables
+- citations
+- formulas
+- code blocks
+- diagrams
+
+### 9.3 Add professional document tools
+
+Needed capabilities:
+
+- outline sidebar
+- heading navigator
+- comment mode
+- track changes
+- accept/reject AI edits
+- version history
+- section lock
+- word/page stats by section
+- citation inspector
+- asset manager
+- cover page editor
+
+### 9.4 Add safe AI editing commands
+
+Per-section or per-selection AI should support:
+
+- expand
+- shorten
+- simplify
+- formalize
+- humanize
+- convert to bullet points
+- convert to paragraph
+- explain diagram
+- add example
+- add formula
+- rewrite to exam style
+- align with institution format
+
+Every AI edit should support:
+
+- preview diff
+- accept
+- reject
+- retry
+
+## 10. Preview System: What Best-In-Class Looks Like
+
+Preview should become a true publication workspace, not just a display screen.
+
+### 10.1 Paginated preview
+
+The user should see:
+
+- page boundaries
+- live page count
+- header/footer positions
+- orphan/widow issues
+- table overflow problems
+- figure placement problems
+- blank-page creation issues
+
+### 10.2 Export parity view
+
+Add preview modes:
+
+- screen view
+- print/PDF view
+- DOCX approximation view
+- institution submission view
+
+This would drastically reduce surprise during export.
+
+### 10.3 Validation overlays
+
+Add visual warnings for:
+
+- missing references
+- overly long headings
+- large tables that may split badly
+- images too wide for print
+- unsupported DOCX assets
+- font mismatch
+- broken diagram blocks
+
+## 11. PDF Export: What To Improve Beyond Current Logic
+
+The PDF stack is already one of the strongest systems in the app. Keep it, but make it more deterministic and more configurable.
+
+### 11.1 Make PDF export a first-class service
+
+Instead of relying mainly on DOM clone behavior, create:
+
+- structured render data
+- template renderer
+- print stylesheet profiles
+- export diagnostics
+
+### 11.2 Add page-aware layout controls
+
+Implement:
+
+- keep-with-next rules
+- section break controls
+- manual page break nodes
+- table split rules
+- image caption locking
+- footnote support
+- appendix pagination
+
+### 11.3 Add institution-ready front matter
+
+Support:
+
+- title page
+- certificate
+- declaration
+- acknowledgement
+- abstract
+- table of contents
+- list of figures
+- list of tables
+
+### 11.4 Add PDF quality diagnostics
+
+Before final export, run checks for:
+
+- blank pages
+- clipped images
+- overlapping header/footer
+- invalid page margins
+- font fallback
+- too-small text
+- illegal page count mismatch
+
+### 11.5 Add multi-artifact export
+
+Support bundles such as:
+
+- main report PDF
+- annexure PDF
+- source figures
+- bibliography CSV / JSON
+- submission ZIP
+
+## 12. DOCX Export: Biggest Opportunity After PDF
+
+DOCX is valuable, but today it is not yet truly equivalent to the editor or PDF.
+
+### 12.1 Move from "best effort conversion" to "document assembly"
+
+Do not treat DOCX as only HTML-to-paragraph conversion. Build it from the same canonical document model used by preview and PDF.
+
+### 12.2 Add structured DOCX features
+
+Implement:
+
+- real heading hierarchy
+- true table of contents
+- section breaks
+- page numbering formats
+- references section
+- list styles
+- code block style definitions
+- figure captions
+- table captions
+- appendices
+- header/footer variants
+
+### 12.3 Define DOCX compatibility rules
+
+Explicitly specify what is:
+
+- fully supported
+- approximated
+- unsupported
+
+Examples:
+
+- SVG diagrams may require PNG fallback
+- advanced CSS cannot be preserved literally
+- certain web layouts should be transformed into Word-native structures
+
+### 12.4 Add asset policy
+
+For DOCX export, process assets safely:
+
+- no blind remote image fetching
+- validated allowed image sources
+- local asset caching
+- size normalization
+- conversion pipeline for unsupported types
+
+### 12.5 Add template packs
+
+Create DOCX output styles for:
+
+- academic standard
+- university submission
+- internship logbook
+- project documentation
+- examiner answer booklet
+
+## 13. Beyond PDF Formatting: What Else The Product Should Do
+
+This is the direct answer to the earlier "other than PDF formatting logic, what can be done" question.
+
+The biggest opportunities are not only formatting. They are workflow and trust features.
+
+### 13.1 Content quality and correctness
+
+Add:
+
+- source-backed claims
+- citation verification
+- duplicate idea detection
+- unsupported statement flags
+- tone consistency analysis
+- section completeness scoring
+- rubric-based grading estimator
+
+### 13.2 Submission readiness
+
+Add:
+
+- institution rules engine
+- pre-submission checker
+- required page detector
+- missing signature placeholder detection
+- print-safe contrast check
+- filename convention generator
+
+### 13.3 Collaboration
+
+Add:
+
+- advisor review mode
+- comment threads
+- approval workflow
+- student-team collaboration for project docs
+- export review snapshots
+
+### 13.4 Research assistance
+
+Add:
+
+- literature shortlist generator
+- source extraction from uploaded papers
+- citation card manager
+- topic gap analysis
+- related work drafting assistant
+
+### 13.5 Project development support
+
+For project assignments, add:
+
+- API schema drafts
+- ER diagrams
+- deployment diagrams
+- module dependency maps
+- test plan sections
+- sample sprint roadmap
+- README starter
+- architecture review checklist
+
+### 13.6 Question-solving excellence
+
+For question papers, add:
+
+- mark-wise answer planning
+- alternative answer versions
+- topper answer mode
+- revision notes generated from solved paper
+- one-page formula summary
+- likely viva follow-up questions
+
+## 14. UI/UX: Real-World Best-In-Class Improvements
+
+The visual ambition is strong. Now it needs systematic usability maturity.
+
+### 14.1 Information architecture
+
+The product should clearly separate:
+
+- create
+- review
+- edit
+- export
+- manage
+- admin
+
+Right now, some of these are mixed in ways that can overwhelm first-time users.
+
+### 14.2 Reduce cognitive overload
+
+Use progressive disclosure:
+
+- basic mode for first-time users
+- advanced mode for power users
+- expert mode for institution/admin users
+
+Do not show every control all the time.
+
+### 14.3 Improve flow continuity
+
+Every generation flow should have a stable 5-stage structure:
+
+1. Goal selection
+2. Input collection
+3. Plan review
+4. Generation and recovery
+5. Edit and export
+
+### 14.4 Better responsiveness
+
+The app already includes responsive CSS, but it should be systematically improved for:
+
+- small-screen readability
+- touch-sized controls
+- sticky action bars that do not crowd content
+- mobile editor fallbacks
+- reduced shadow / blur load on low-end devices
+- reduced animation complexity on mobile
+
+### 14.5 Smoothness and motion
+
+Motion should feel premium, not heavy.
+
+Improve by:
+
+- using fewer concurrent animated layers
+- reducing expensive blur and 3D cost on low-power devices
+- staging transitions instead of stacking them
+- making AI wait states informative rather than decorative
+- preserving scroll position reliably across step changes
+
+### 14.6 Accessibility
+
+Production improvements needed:
+
+- full keyboard navigation
+- visible focus states
+- better screen reader labeling
+- ARIA for stepper, modals, editor tools, toggles
+- reduced-motion parity across all animated areas
+- semantic headings in preview/workspace pages
+- sufficient color contrast across dark and mixed-glass surfaces
+
+### 14.7 Empty, loading, and failure states
+
+Add strong states for:
+
+- no recent reports
+- OCR failed
+- partial extraction success
+- citation generation unavailable
+- export pending
+- batch job paused
+- email failed but export succeeded
+- one section failed while others succeeded
+
+This will make the app feel reliable rather than brittle.
+
+## 15. Performance And Smoothness Engineering
+
+The product is visually rich, so performance must be intentionally managed.
+
+### 15.1 Front-end performance budget
+
+Set explicit budgets for:
+
+- initial JS bundle
+- route interaction time
+- animation frame stability
+- export action latency
+- live editor input responsiveness
+
+### 15.2 Rendering strategy
+
+Implement:
+
+- route-level code splitting
+- heavy visual effects only where valuable
+- intersection-triggered animations
+- low-end device fallback mode
+- memoization where structurally necessary
+- virtualization for long reports and report lists
+
+### 15.3 AI latency design
+
+Users tolerate slow generation better than confusing generation.
+
+Add:
+
+- step-by-step progress states
+- section-level streaming
+- retry on section failure
+- partial result availability
+- resume after network interruption
+
+### 15.4 Preview scalability
+
+Large documents need:
+
+- page virtualization
+- lazy image handling
+- chunked rendering
+- background pagination calculation
+
+## 16. Worst-Case Handling Blueprint
+
+This is the area that separates hobby products from real products.
+
+### 16.1 If generation fails mid-document
+
+Do:
+
+- keep completed sections
+- mark failed sections clearly
+- allow retry only for failed sections
+- preserve original outline and settings
+- auto-save the partial state
+
+### 16.2 If OCR extraction is poor
+
+Do:
+
+- show confidence per question
+- let users edit the extracted parse before generation
+- flag suspected mark or numbering errors
+- support re-upload or image enhancement
+
+### 16.3 If PDF export crashes
+
+Do:
+
+- save export payload snapshot
+- retry with simplified print mode
+- offer diagnostic message
+- fall back to server-safe minimal layout if advanced rendering fails
+
+### 16.4 If DOCX contains unsupported assets
+
+Do:
+
+- transform SVG to PNG
+- replace unsupported blocks with styled placeholders
+- show an export report explaining approximations
+
+### 16.5 If the AI returns malformed content
+
+Do:
+
+- validate against schema
+- strip unsupported wrappers
+- sanitize aggressively
+- reject or repair broken node structures before editor load
+
+### 16.6 If a batch job fails halfway
+
+Do:
+
+- persist per-student status
+- allow retry from failed subset
+- let completed items remain downloadable
+- produce a summary report of failures
+
+### 16.7 If the user is on a low-power mobile device
+
+Do:
+
+- disable high-cost effects
+- use lightweight editor mode
+- reduce live preview density
+- offer export actions without forcing heavy preview rendering
+
+### 16.8 If external AI providers degrade
+
+Do:
+
+- support provider fallback
+- queue non-urgent work
+- switch to smaller mode when allowed
+- preserve user progress
+- clearly explain degraded quality mode
+
+## 17. Security, Abuse Prevention, And Compliance
+
+This area needs immediate attention.
+
+### 17.1 Restore selective throttling
+
+Per your product direction:
+
+- core report content generation can remain intentionally uncapped if you choose
+
+But these must not be uncapped:
+
+- OTP send
+- OTP verify
+- PDF export
+- DOCX export
+- email send
+- admin APIs
+- image generation
+- batch queue
+- background workers
+- copilot helper endpoints
+
+### 17.2 Strengthen auth boundaries
+
+Implement:
+
+- strict route-level auth middleware
+- role-based authorization
+- admin routes fully server-verified
+- no prompt-content auth shortcuts
+- no service-role exposure outside tightly controlled server actions
+
+### 17.3 Secrets and sensitive logging
+
+Remove:
+
+- OTP logging
+- token-like debug leakage
+- verbose auth presence logs in production
+
+### 17.4 Input and content safety
+
+Enforce:
+
+- file upload type checks
+- size limits
+- HTML sanitization
+- remote fetch allowlists
+- SSRF protection
+- export payload validation
+
+### 17.5 Data governance
+
+Define policy for:
+
+- report retention
+- student PII
+- deletion requests
+- institution ownership
+- batch artifact expiry
+- audit logging
+
+## 18. Admin, Billing, And Institution Readiness
+
+To become commercially serious, the platform needs a stronger control plane.
+
+### 18.1 Admin console should manage
+
+- institution templates
+- default wizard presets
+- usage analytics
+- export volume
+- failure rate
+- feature flags
+- user roles
+- batch operations
+
+### 18.2 Billing / plans should control
+
+- monthly generation quotas if desired
+- deep research access
+- batch size limits
+- premium export packs
+- collaboration seats
+- institution branding
+
+### 18.3 Institution onboarding should include
+
+- logo upload
+- custom cover page
+- department metadata presets
+- academic year presets
+- footer rules
+- citation defaults
+
+## 19. Testing, Observability, And QA
+
+This needs major expansion.
+
+### 19.1 Automated tests
+
+Add:
+
+- unit tests for generation planners
+- schema validation tests
+- export adapter tests
+- auth and permission tests
+- wizard option fidelity tests
+- regression tests for section ordering
+- question extraction parse tests
+
+### 19.2 End-to-end tests
+
+Must cover:
+
+- login with OTP
+- generate each wizard type
+- live edit
+- PDF export
+- DOCX export
+- email send
+- batch workflow
+- retry after section failure
+
+### 19.3 Visual regression
+
+Especially for:
+
+- print layouts
+- chapter pages
+- table rendering
+- header/footer alignment
+- mobile wizard screens
+
+### 19.4 Operational telemetry
+
+Track:
+
+- generation success rate
+- average section retries
+- PDF export failures
+- DOCX conversion approximations
+- OCR confidence distribution
+- time to first useful output
+- editor crash rate
+
+## 20. Suggested Product Feature Expansion
+
+These are high-value, real-world features that fit the product direction.
+
+### 20.1 Student productivity features
+
+- smart assignment planner
+- deadline reminders
+- rubric-based drafting
+- source organizer
+- previous submission reuse with rewrite safety
+
+### 20.2 Faculty features
+
+- answer key generation
+- marking rubric generation
+- question bank creation
+- assignment variation generator
+- plagiarism-risk heatmap
+
+### 20.3 Team project features
+
+- role-based section ownership
+- merge contributions
+- architecture review checklist
+- sprint status to report conversion
+
+### 20.4 Research and thesis features
+
+- abstract refinement
+- literature matrix
+- methodology builder
+- research gap identification
+- citation graph summary
+
+## 21. What Should Be Removed, Hidden, Or Delayed
+
+A premium product is also disciplined about what not to ship yet.
+
+### 21.1 Hide options that are not fully wired
+
+Until implemented end-to-end, do not prominently expose:
+
+- generation modes that do not materially differ
+- bibliography toggles without structured bibliography support
+- answer key toggles without true answer-key output
+- diagram toggles that do not control actual diagram generation reliably
+- hidden architecture/schema features that are not surfaced or completed
+
+### 21.2 Retire legacy wizard paths
+
+If the old generic wizard is no longer the canonical flow, archive it or remove it to reduce maintenance confusion.
+
+### 21.3 Reduce duplicated view logic
+
+If both old and new preview/editor flows exist, consolidate them.
+
+## 22. Recommended Build Order
+
+This is the most practical sequence.
+
+### Phase 0: Safety and trust
+
+- restore route-specific throttling except where intentionally unlimited
+- fix auth bypasses
+- secure admin routes
+- stop OTP logging
+- harden export and remote asset handling
+
+### Phase 1: Platform unification
+
+- create canonical document model
+- define mode contracts
+- normalize template definitions
+- move export pipelines onto shared render data
+
+### Phase 2: Wizard truthfulness
+
+- wire every visible option to real behavior
+- remove or hide decorative controls
+- expose hidden but valuable project options properly
+- add preview of generated structure before full generation
+
+### Phase 3: Editor and preview upgrade
+
+- replace fragile editing core
+- add paginated preview
+- add diff-based AI edits
+- add section status and structure controls
+
+### Phase 4: Export excellence
+
+- unify PDF and DOCX rendering contracts
+- add export diagnostics
+- add institution-ready front matter and submission packs
+
+### Phase 5: Reliability and scale
+
+- batch job durability
+- retries and resume
+- full telemetry
+- E2E test suite
+- visual regression
+
+### Phase 6: Commercial differentiation
+
+- institution presets
+- collaboration
+- faculty tooling
+- research workflows
+- premium template packs
+
+## 23. Highest-ROI Specific Fixes
+
+If resources are limited, do these first:
+
+1. Re-enable real protection for every route except intentionally unlimited core generation.
+2. Remove auth bypass logic and insecure logging.
+3. Build a canonical document schema.
+4. Make wizard options truthful.
+5. Unify preview, PDF, and DOCX from shared render data.
+6. Upgrade question parsing review before answer generation.
+7. Turn project assignment mode into a real technical documentation assistant.
+8. Add institution formatting presets.
+9. Add export diagnostics and fallback handling.
+10. Add tests for wizard-option-to-output fidelity.
+
+## 24. "Billion-Dollar Project" View: Where The Real Strategic Value Is
+
+If this product is treated as a serious long-term company, the real moat is not "AI writes assignments."
+
+The real moat is:
+
+- institution-specific structured document generation
+- submission-ready formatting automation
+- workflow compression from idea -> draft -> review -> export
+- project documentation intelligence
+- exam and evaluation assistance
+- trusted, recoverable, editable AI documents
+
+Many tools can generate text. Fewer tools can:
+
+- understand academic workflow
+- preserve structure
+- obey institutional formats
+- support large real documents
+- let users safely edit and export professionally
+
+That is the business-grade opportunity here.
+
+## 25. Final Bottom Line
+
+This codebase does not need a cosmetic refresh first. It needs a truth-and-foundation upgrade.
+
+The path to a best-in-class real-world product is:
+
+- secure the platform
+- unify the document architecture
+- make every wizard option real
+- treat export as a first-class publishing pipeline
+- upgrade the editor from mutable HTML to structured document state
+- add institution and workflow intelligence
+
+If those six things are done well, this product can move from "impressive prototype" to "serious platform."
+
+## 26. Files And Areas Used To Ground This Blueprint
+
+This blueprint was based on verified inspection of major areas including:
+
+- `src/app/page.js`
+- `src/app/globals.css`
+- `src/components/editor/DocumentEditor.js`
+- `src/components/preview/PreviewView.js`
+- `src/components/wizard/ReportWizard.js`
+- `src/components/wizard/ProjectWizard.js`
+- `src/components/wizard/QuestionWizard.js`
+- `src/components/wizard/TopicRelatedDocumentFlow.js`
+- `src/components/templates/TemplateGallery.js`
+- `src/components/templates/TemplateCard.js`
+- `src/components/views/DashboardView.js`
+- `src/components/landing/LandingPage.js`
+- `src/utils/pdfGenerator.js`
+- `src/utils/docxGenerator.js`
+- `src/utils/rateLimit.js`
+- relevant API routes for export, auth, admin, copilot, question extraction, batch, and AI routing
+
+## 27. Companion Reports
+
+For deeper breakdowns already prepared alongside this master blueprint, refer to:
+
+- `AIASSIGN_ANALYSIS_REPORT.md`
+- `AIASSIGN_BIT_BY_BIT_BREAKDOWN.md`
+- `AIASSIGN_EXPORT_EDITOR_SYSTEM_REVIEW.md`
+- `AIASSIGN_FULL_ENHANCEMENT_ROADMAP.md`
+- `AIASSIGN_WIZARD_OPTIONS_ANALYSIS.md`
+

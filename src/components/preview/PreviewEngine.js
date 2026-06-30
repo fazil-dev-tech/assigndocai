@@ -108,6 +108,22 @@ export default function PreviewEngine({ report }) {
         subject: report?.reportData?.subject || 'Document',
         inst: report?.reportData?.inst,
         dept: report?.reportData?.dept,
+        fontFamily: report?.reportData?.fontFamily || 'Times New Roman',
+        wizardMode: report?.reportData?.wizardMode || 'question_paper',
+        lineSpacing: report?.reportData?.lineSpacing || '1.5',
+        headerLeft: report?.reportData?.headerLeft,
+        headerRight: report?.reportData?.headerRight,
+        footerLeft: report?.reportData?.footerLeft,
+        footerRight: report?.reportData?.footerRight,
+        docConfig: report?.reportData?.docConfig || {
+          marginTop: 35,
+          marginBottom: 35,
+          marginLeft: 15,
+          marginRight: 15,
+          fontSize: 12,
+          showHeader: true,
+          showFooter: true
+        }
       };
 
       const res = await fetch('/api/export/pdf', {
@@ -251,8 +267,8 @@ export default function PreviewEngine({ report }) {
       }}>
         <div className="a4-preview-mock" style={{ 
           background: '#fff', color: '#000', width: '100%', maxWidth: '800px', margin: '0 auto',
-          minHeight: '600px', padding: '3rem 4rem', borderRadius: '4px', boxShadow: '0 20px 40px rgba(0,0,0,0.3)',
-          fontFamily: "'Times New Roman', Times, serif"
+          minHeight: '600px', padding: 'clamp(1rem, 5vw, 4rem)', borderRadius: '4px', boxShadow: '0 20px 40px rgba(0,0,0,0.3)',
+          fontFamily: "'Times New Roman', Times, serif", boxSizing: 'border-box'
         }}>
           
           <div style={{ textAlign: 'center', marginBottom: '3rem' }}>
