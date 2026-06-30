@@ -338,37 +338,52 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
             style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.95)', backdropFilter: 'blur(10px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}
           >
             <motion.div
+            <motion.div
               initial={{ scale: 0.9, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.9, y: 20 }}
-              style={{ background: 'rgba(30, 41, 59, 0.95)', border: '1px solid rgba(139, 92, 246, 0.4)', borderRadius: '24px', padding: '2.5rem', maxWidth: '550px', textAlign: 'center', boxShadow: '0 30px 60px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255,255,255,0.05)', position: 'relative', overflow: 'hidden' }}
+              className="editor-disclaimer-card"
             >
               <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '4px', background: 'linear-gradient(90deg, #3b82f6, #8b5cf6, #ec4899)' }}></div>
-              <div style={{ fontSize: '3.5rem', marginBottom: '1rem', display: 'flex', justifyContent: 'center' }}>
-                <div style={{ background: 'rgba(139, 92, 246, 0.1)', padding: '1rem', borderRadius: '50%' }}>✨</div>
+              <div className="editor-disclaimer-icon-wrapper" style={{ marginBottom: '1rem', display: 'flex', justifyContent: 'center' }}>
+                <div style={{ background: 'rgba(139, 92, 246, 0.1)', padding: '1rem', borderRadius: '50%' }} className="editor-disclaimer-icon">✨</div>
               </div>
-              <h2 style={{ color: '#f8fafc', fontSize: '1.75rem', marginBottom: '0.5rem', fontWeight: '800', letterSpacing: '-0.02em' }}>Editor Mode Active</h2>
-              <p style={{ color: '#94a3b8', fontSize: '1.05rem', lineHeight: '1.6', marginBottom: '1.5rem', fontWeight: '500' }}>
+              <h2 className="editor-disclaimer-title" style={{ color: '#f8fafc', marginBottom: '0.5rem', fontWeight: '800', letterSpacing: '-0.02em' }}>Editor Mode Active</h2>
+              <p style={{ color: '#94a3b8', fontSize: '1rem', lineHeight: '1.5', marginBottom: '1.25rem', fontWeight: '500' }}>
                 You are viewing the <strong style={{color:'#f8fafc'}}>Live Editor</strong>. This view is optimized for quick text editing and is <strong style={{color:'#f8fafc'}}>NOT</strong> the final layout.
               </p>
               
-              <div style={{ background: 'linear-gradient(145deg, rgba(30, 64, 175, 0.2), rgba(139, 92, 246, 0.1))', border: '1px solid rgba(139, 92, 246, 0.3)', padding: '1.25rem', borderRadius: '16px', marginBottom: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', color: '#c084fc', fontWeight: '700', fontSize: '1.1rem' }}>
-                  <span style={{fontSize:'1.3rem'}}>📄</span> Professional PDF Output
+              <div style={{ background: 'linear-gradient(145deg, rgba(30, 64, 175, 0.2), rgba(139, 92, 246, 0.1))', border: '1px solid rgba(139, 92, 246, 0.3)', padding: '1rem', borderRadius: '16px', marginBottom: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', color: '#c084fc', fontWeight: '700', fontSize: '1rem' }}>
+                  <span style={{fontSize:'1.2rem'}}>📄</span> Professional PDF Output
                 </div>
-                <p style={{ color: '#e2e8f0', fontSize: '0.95rem', margin: 0, lineHeight: '1.5' }}>
-                  The backend automatically formats your document into a <strong>professionally styled PDF</strong>. Click <strong style={{color:'#fff', background:'rgba(255,255,255,0.1)', padding:'2px 6px', borderRadius:'4px'}}>"🖨️ Print Preview"</strong> in the sidebar to see the true result.
+                <p style={{ color: '#e2e8f0', fontSize: '0.9rem', margin: 0, lineHeight: '1.5' }}>
+                  The backend automatically formats your document into a <strong>professionally styled PDF</strong>. Click <strong style={{color:'#fff', background:'rgba(255,255,255,0.1)', padding:'2px 6px', borderRadius:'4px', whiteSpace: 'nowrap'}}>"🖨️ Print Preview"</strong> in the sidebar to see the true result.
                 </p>
               </div>
               
-              <div className="mobile-rotation-banner" style={{ display: 'none', background: 'rgba(220, 38, 38, 0.15)', border: '1px solid rgba(220, 38, 38, 0.3)', padding: '1rem', borderRadius: '12px', marginBottom: '1.5rem', alignItems: 'center', gap: '12px', textAlign: 'left' }}>
-                <div style={{ fontSize: '2.5rem', animation: 'rotatePhone 2.5s infinite ease-in-out' }}>📱</div>
+              <div className="mobile-rotation-banner" style={{ display: 'none', background: 'rgba(220, 38, 38, 0.15)', border: '1px solid rgba(220, 38, 38, 0.3)', padding: '1rem', borderRadius: '12px', marginBottom: '1.25rem', alignItems: 'center', gap: '12px', textAlign: 'left' }}>
+                <div style={{ fontSize: '2rem', animation: 'rotatePhone 2.5s infinite ease-in-out', flexShrink: 0 }}>📱</div>
                 <div>
-                  <strong style={{ color: '#fca5a5', display: 'block', fontSize: '1.05rem', marginBottom: '4px' }}>Rotate Your Device</strong>
-                  <span style={{ color: '#fecaca', fontSize: '0.85rem', lineHeight: '1.4', display: 'block' }}>For the best editing experience on mobile, please rotate your phone to <strong>landscape mode</strong>.</span>
+                  <strong style={{ color: '#fca5a5', display: 'block', fontSize: '0.95rem', marginBottom: '4px' }}>Rotate Your Device</strong>
+                  <span style={{ color: '#fecaca', fontSize: '0.8rem', lineHeight: '1.4', display: 'block' }}>For the best editing experience on mobile, please rotate your phone to <strong>landscape mode</strong>.</span>
                 </div>
               </div>
               
               <style>{`
-                @media (max-width: 768px) { .mobile-rotation-banner { display: flex !important; } }
+                .editor-disclaimer-card {
+                  background: rgba(30, 41, 59, 0.95); border: 1px solid rgba(139, 92, 246, 0.4); border-radius: 24px;
+                  padding: 2.5rem; max-width: 550px; width: 100%; text-align: center;
+                  box-shadow: 0 30px 60px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255,255,255,0.05);
+                  position: relative; overflow: hidden; box-sizing: border-box;
+                }
+                .editor-disclaimer-title { font-size: 1.75rem; }
+                .editor-disclaimer-icon { font-size: 3.5rem; line-height: 1; }
+                
+                @media (max-width: 768px) { 
+                  .mobile-rotation-banner { display: flex !important; } 
+                  .editor-disclaimer-card { padding: 1.5rem 1rem; border-radius: 20px; }
+                  .editor-disclaimer-title { font-size: 1.4rem; }
+                  .editor-disclaimer-icon { font-size: 2.5rem; }
+                }
                 @keyframes rotatePhone { 0% { transform: rotate(0deg); } 20% { transform: rotate(-90deg); } 80% { transform: rotate(-90deg); } 100% { transform: rotate(0deg); } }
               `}</style>
               
