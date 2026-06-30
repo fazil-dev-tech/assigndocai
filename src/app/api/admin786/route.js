@@ -99,18 +99,18 @@ export async function POST(request) {
 
     if (action === 'delete-user') {
       // 1. Get user by email
-      const { data: profile } = await supabase.from('profiles').select('id').eq('email', email).single();
+      const { data: profile } = await supabase.from('users').select('id').eq('email', email).single();
       
       // Cascade delete reports manually if needed, but DB schema has ON DELETE CASCADE.
       await supabase.from('reports').delete().eq('user_id', profile ? profile.id : email);
       
       if (profile) {
-        // Delete from Auth (cascades to profiles)
+        // Delete from Auth (cascades to users)
         const { error: authError } = await supabase.auth.admin.deleteUser(profile.id);
         if (authError) throw authError;
       } else {
         // Fallback if profile didn't exist but we want to clear reports
-        await supabase.from('profiles').delete().eq('email', email);
+        await supabase.from('users').delete().eq('email', email);
       }
       
       return NextResponse.json({ success: true, message: 'User permanently deleted' });
