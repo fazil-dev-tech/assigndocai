@@ -154,7 +154,7 @@ export default function PreviewView({
                       WebkitOverflowScrolling: 'touch',
                       flex: 1
                     }}>
-                      <div style={{ display: 'flex', width: '100%', justifyContent: 'center', padding: '3rem 2rem 5rem 2rem' }}>
+                      <div className="preview-container-inner" style={{ display: 'flex', width: '100%', justifyContent: 'center', padding: '2rem 0.5rem 5rem 0.5rem' }}>
                         <div id="report-preview-content" className={`a4-container ${layoutDensity === 'compact' ? 'compact-density' : ''}`} style={{
                           margin: 0,
                           boxShadow: '0 25px 50px -12px rgba(0,0,0,0.8), 0 0 40px rgba(0,0,0,0.3)',
