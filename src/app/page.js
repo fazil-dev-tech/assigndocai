@@ -1506,7 +1506,10 @@ YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_
   const exportPdf = async (returnBlob = false) => {
     if (!returnBlob) toast('Generating PDF...', 'info');
     try {
-      const el = document.getElementById('export-content');
+      const el = document.getElementById('export-content') || document.getElementById('report-preview-content');
+      if (!el) {
+        throw new Error('Report content not found. Please make sure you are on the Editor or Preview page.');
+      }
 
       // Clone element and strip the screen-only preview header and footer
       const clone = el.cloneNode(true);
