@@ -104,6 +104,7 @@ export async function POST(request) {
       from: `"AssignAI" <${process.env.EMAIL_USER}>`,
       to: email,
       subject: `Your AssignAI Secure Login`,
+      text: `Hello there,\n\nWe received a request to access your AssignAI Dashboard. Please use the secure One-Time Passcode (OTP) below to authenticate your session.\n\nYour Access Code: ${code}\n\nSecurity Notice: This code will expire in 10 minutes. If you did not request this, please ignore and delete this email.\n\nAssignAI Premium SaaS`,
       html: `
         <!DOCTYPE html>
         <html>
