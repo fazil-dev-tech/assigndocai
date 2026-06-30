@@ -1618,8 +1618,14 @@ select:focus-visible {
       display: block;
     }
 
-    .a4-container {
-      background: white;
+    .a4-container, .dark-wrapper, #export-content {
+      background: white !important;
+      transform: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      box-shadow: none !important;
+      width: 100% !important;
+      max-width: 100% !important;
     }
 
     .report-page {
