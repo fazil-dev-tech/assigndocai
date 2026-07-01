@@ -220,7 +220,7 @@ export default function AuthModal({
                     id="authEmail"
                     type="email"
                     className="form-control"
-                    placeholder="you@university.edu"
+                    placeholder="you@gmail.com"
                     value={authEmail}
                     onChange={e => setAuthEmail(e.target.value)}
                     autoFocus={loginType === 'login'}
@@ -278,7 +278,8 @@ export default function AuthModal({
                     <span aria-hidden="true">✉️</span> Code sent!
                   </p>
                   <p style={{ color: '#a1a1aa', fontSize: '0.78rem' }}>
-                    Check <strong style={{ color: '#bbb' }}>{authEmail}</strong> for a 6-digit code
+                    Check <strong style={{ color: '#bbb' }}>{authEmail}</strong> for a 6-digit code<br/>
+                    <span style={{ fontSize: '0.8rem', color: '#ffbd2e', marginTop: '5px', display: 'block' }}>Please check your spam/junk folder if not received.</span>
                   </p>
                 </div>
 

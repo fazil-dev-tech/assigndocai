@@ -16,7 +16,7 @@ import {
   Search, Users, LayoutDashboard, Settings, 
   Activity, Clock, FileText, Server, AlertCircle, CheckCircle2, ChevronRight, Lock, 
   Trash2, Eye, Download, ShieldAlert, PowerOff, Database, Cpu, HardDrive, Network, 
-  ArrowUpDown, ExternalLink, Shield
+  ArrowUpDown, ExternalLink, Shield, Radio
 } from 'lucide-react';
 import DOMPurify from 'dompurify';
 import { saveAs } from 'file-saver';
@@ -151,6 +151,8 @@ export default function FuturisticAdminPortal() {
   const [usersPage, setUsersPage] = useState(1);
   const usersPerPage = 10;
   const [uptimeDays, setUptimeDays] = useState(1);
+  const [onlineUsersCount, setOnlineUsersCount] = useState(0);
+  const [onlineUsersList, setOnlineUsersList] = useState([]);
 
   // View Arrangement State
   const [reportViewArrangement, setReportViewArrangement] = useState('list'); // 'list' or 'grid'
@@ -172,8 +174,8 @@ export default function FuturisticAdminPortal() {
   useEffect(() => {
     const initAdmin = async () => {
       try {
-        const { data: { session } } = await sb.auth.getSession();
-        if (session) {
+        const token = localStorage.getItem('assignai_admin_token');
+        if (token) {
           setIsAdminLoggedIn(true);
         }
       } catch (err) {
@@ -241,6 +243,10 @@ export default function FuturisticAdminPortal() {
       }
     } catch (err) {
       toast(err.message, 'error');
+      if (err.message.includes('Unauthorized') || err.message.includes('Failed to fetch admin data')) {
+        setIsAdminLoggedIn(false);
+        localStorage.removeItem('assignai_admin_token');
+      }
     }
   };
 
@@ -274,9 +280,24 @@ export default function FuturisticAdminPortal() {
         })
         .subscribe();
 
+      // PRESENCE
+      const handlePresenceSync = (e) => {
+        const state = e.detail;
+        const usersList = [];
+        for (const [key, presences] of Object.entries(state)) {
+          if (presences && presences.length > 0) {
+            usersList.push(presences[0]); // presences[0] contains the track() payload
+          }
+        }
+        setOnlineUsersCount(usersList.length);
+        setOnlineUsersList(usersList.sort((a,b) => new Date(b.online_at) - new Date(a.online_at)));
+      };
+      window.addEventListener('assignai_presence_sync', handlePresenceSync);
+
       return () => {
         clearInterval(interval);
         sb.removeChannel(channel);
+        window.removeEventListener('assignai_presence_sync', handlePresenceSync);
       };
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -762,6 +783,7 @@ export default function FuturisticAdminPortal() {
                 { id: 'dashboard', label: 'Overview', icon: <LayoutDashboard size={18} /> },
                 { id: 'users', label: 'Identities', icon: <Users size={18} /> },
                 { id: 'health', label: 'System Health', icon: <Activity size={18} /> },
+                { id: 'live', label: 'Live Presence', icon: <Radio size={18} /> },
                 { id: 'settings', label: 'System Config', icon: <Settings size={18} /> }
               ].map((tab) => {
                 const isActive = activeTab === tab.id;
@@ -815,6 +837,15 @@ export default function FuturisticAdminPortal() {
                     color: ping === 'Err' || parseInt(ping) > 500 ? '#eab308' : '#10b981'
                   }}>
                     {ping === 'Err' || parseInt(ping) > 500 ? 'Degraded Performance' : 'System Operational'}
+                  </span>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 14px', borderRadius: '100px', background: 'rgba(59, 130, 246, 0.1)', border: '1px solid rgba(59, 130, 246, 0.3)' }}>
+                  <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#3b82f6', boxShadow: '0 0 8px rgba(59, 130, 246, 0.5)' }}>
+                    <motion.div animate={{ opacity: [1, 0.3, 1] }} transition={{ duration: 1.5, repeat: Infinity }} style={{ width: '100%', height: '100%', borderRadius: '50%', background: '#3b82f6' }} />
+                  </div>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px', color: '#3b82f6' }}>
+                    {onlineUsersCount} Live User{onlineUsersCount !== 1 ? 's' : ''}
                   </span>
                 </div>
 
@@ -1006,10 +1037,76 @@ export default function FuturisticAdminPortal() {
                 </motion.div>
               )}
 
+              {/* LIVE PRESENCE TAB */}
+              {activeTab === 'live' && (
+                <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: "easeOut" }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.2rem' }}>
+                    <h3 style={{ fontSize: '1.2rem', fontWeight: 800, margin: 0, color: '#0f172a' }}>Real-time Presence ({onlineUsersList.length})</h3>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 14px', borderRadius: '100px', background: 'rgba(59, 130, 246, 0.1)', border: '1px solid rgba(59, 130, 246, 0.3)' }}>
+                      <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#3b82f6', boxShadow: '0 0 8px rgba(59, 130, 246, 0.5)' }}>
+                        <motion.div animate={{ opacity: [1, 0.3, 1] }} transition={{ duration: 1.5, repeat: Infinity }} style={{ width: '100%', height: '100%', borderRadius: '50%', background: '#3b82f6' }} />
+                      </div>
+                      <span style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px', color: '#3b82f6' }}>
+                        Live Synchronization Active
+                      </span>
+                    </div>
+                  </div>
+                  
+                  {onlineUsersList.length === 0 ? (
+                    <div className="glass-panel" style={{ padding: '3rem', textAlign: 'center', borderRadius: '20px' }}>
+                      <div style={{ fontSize: '2rem', marginBottom: '1rem' }}>ðŸ‘»</div>
+                      <h4 style={{ margin: 0, fontSize: '1.2rem', color: '#0f172a', fontWeight: 700 }}>No active users found</h4>
+                      <p style={{ color: '#64748b', margin: '0.5rem 0 0 0' }}>The application is currently idle. Users will appear here instantly when they connect.</p>
+                    </div>
+                  ) : (
+                    <div className="table-container glass-panel" style={{ borderRadius: '20px', overflowX: 'auto', overflowY: 'hidden' }}>
+                      <table style={{ width: '100%', minWidth: '700px', textAlign: 'left', borderCollapse: 'collapse' }}>
+                        <thead style={{ background: 'rgba(255,255,255,0.4)', borderBottom: '1px solid rgba(226,232,240,1)' }}>
+                          <tr>
+                            <th style={{ padding: '1.2rem 1.5rem', fontSize: '0.75rem', color: '#64748b', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '1px' }}>User Identity</th>
+                            <th style={{ padding: '1.2rem 1.5rem', fontSize: '0.75rem', color: '#64748b', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '1px' }}>Status</th>
+                            <th style={{ padding: '1.2rem 1.5rem', fontSize: '0.75rem', color: '#64748b', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '1px' }}>Connected Since</th>
+                            <th style={{ padding: '1.2rem 1.5rem', fontSize: '0.75rem', color: '#64748b', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '1px' }}>Socket ID</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {onlineUsersList.map((u, i) => (
+                            <tr key={u.userId || i} className="hover-row" style={{ borderBottom: '1px solid rgba(226,232,240,0.6)' }}>
+                              <td style={{ padding: '1.2rem 1.5rem' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                                  <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: u.is_guest ? 'linear-gradient(135deg, #94a3b8, #64748b)' : 'linear-gradient(135deg, #3b82f6, #1d4ed8)', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.85rem', fontWeight: 800 }}>
+                                    {u.name ? u.name.charAt(0).toUpperCase() : '?'}
+                                  </div>
+                                  <div>
+                                    <div style={{ fontSize: '0.95rem', color: '#0f172a', fontWeight: 700 }}>{u.name || 'Anonymous Guest'}</div>
+                                    <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>{u.email}</div>
+                                  </div>
+                                </div>
+                              </td>
+                              <td style={{ padding: '1.2rem 1.5rem' }}>
+                                <span style={{ padding: '4px 8px', background: 'rgba(16, 185, 129, 0.1)', color: '#10b981', borderRadius: '12px', fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase' }}>
+                                  {u.is_guest ? 'Guest Session' : 'Authenticated'}
+                                </span>
+                              </td>
+                              <td style={{ padding: '1.2rem 1.5rem', color: '#64748b', fontSize: '0.9rem', fontWeight: 500 }}>
+                                {new Date(u.online_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                              </td>
+                              <td style={{ padding: '1.2rem 1.5rem', color: '#94a3b8', fontSize: '0.8rem', fontFamily: 'monospace' }}>
+                                {u.userId}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </motion.div>
+              )}
+
               {/* SYSTEM HEALTH / OBSERVABILITY TAB */}
               {activeTab === 'health' && (
                 <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: "easeOut" }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(12, 1fr)', gap: '1.5rem', marginBottom: '2.5rem' }}>
+                  <div className="admin-charts-grid">
                     
                     {/* SYSTEM HEALTH METRICS GRID */}
                     <div style={{ gridColumn: 'span 12', display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1.5rem' }} className="metrics-grid">
@@ -1067,7 +1164,7 @@ export default function FuturisticAdminPortal() {
                     </div>
 
                     {/* Identity Growth Chart */}
-                    <div className="glass-panel" style={{ gridColumn: 'span 7', borderRadius: '24px', padding: '1.5rem', display: 'flex', flexDirection: 'column' }}>
+                    <div className="glass-panel admin-col-7" style={{ borderRadius: '24px', padding: '1.5rem', display: 'flex', flexDirection: 'column' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
                         <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
                           <Users size={20} color="#e11d48" /> <span style={{ fontWeight: 800, fontSize: '1.1rem', color: '#0f172a' }}>Identity Growth (14 Days)</span>
@@ -1094,7 +1191,7 @@ export default function FuturisticAdminPortal() {
                     </div>
 
                     {/* Subject Distribution Pie Chart */}
-                    <div className="glass-panel" style={{ gridColumn: 'span 5', borderRadius: '24px', padding: '1.5rem', display: 'flex', flexDirection: 'column' }}>
+                    <div className="glass-panel admin-col-5" style={{ borderRadius: '24px', padding: '1.5rem', display: 'flex', flexDirection: 'column' }}>
                       <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '1rem' }}>
                         <Database size={20} color="#e11d48" /> <span style={{ fontWeight: 800, fontSize: '1.1rem', color: '#0f172a' }}>Subject Intelligence</span>
                       </div>
@@ -1125,7 +1222,7 @@ export default function FuturisticAdminPortal() {
                     </div>
 
                     {/* Token Generation Volume Bar Chart */}
-                    <div className="glass-panel" style={{ gridColumn: 'span 12', borderRadius: '24px', padding: '1.5rem', display: 'flex', flexDirection: 'column' }}>
+                    <div className="glass-panel admin-col-12" style={{ borderRadius: '24px', padding: '1.5rem', display: 'flex', flexDirection: 'column' }}>
                       <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '1.5rem' }}>
                         <BarChart size={20} color="#e11d48" /> <span style={{ fontWeight: 800, fontSize: '1.1rem', color: '#0f172a' }}>Word/Token Generation Volume (Last 7 Days)</span>
                       </div>
@@ -1429,44 +1526,19 @@ export default function FuturisticAdminPortal() {
                       </div>
                     </div>
 
-                    {/* API Keys & Integrations */}
+                    {/* Present Online Users */}
                     <div style={{ background: 'rgba(255,255,255,0.8)', border: '1px solid rgba(226,232,240,1)', borderRadius: '16px', padding: '2rem', marginBottom: '2rem' }}>
-                      <h3 style={{ margin: '0 0 1.5rem', fontSize: '1.1rem', color: '#0f172a', fontWeight: 700 }}>ðŸ”‘ Service Integrations & API Keys</h3>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                        
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <div>
-                            <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>Supabase PostgreSQL Database</div>
-                            <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '2px' }}>Primary data layer.</div>
+                      <h3 style={{ margin: '0 0 1.5rem', fontSize: '1.1rem', color: '#0f172a', fontWeight: 700 }}>🌐 Present Online Users</h3>
+                      <div className="glass-panel" style={{ padding: '2rem', borderRadius: '12px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.05) 0%, rgba(16, 185, 129, 0.15) 100%)', border: '1px solid rgba(16, 185, 129, 0.3)' }}>
+                        <div style={{ fontSize: '3.5rem', fontWeight: 900, color: '#10b981', lineHeight: '1', display: 'flex', alignItems: 'center', gap: '12px' }}>
+                          <div style={{ width: '16px', height: '16px', borderRadius: '50%', background: '#10b981', boxShadow: '0 0 16px #10b981' }}>
+                            <motion.div animate={{ opacity: [1, 0, 1] }} transition={{ duration: 1.5, repeat: Infinity, ease: 'linear' }} style={{ width: '100%', height: '100%', borderRadius: '50%', background: '#34d399' }} />
                           </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                            <input type="password" value="sb_publishable_uCIIKIWyWNP..." readOnly style={{ background: 'rgba(0,0,0,0.02)', color: '#64748b', border: '1px solid rgba(226,232,240,1)', padding: '8px 12px', borderRadius: '8px', fontSize: '0.85rem', width: '200px' }} />
-                            <button style={{ padding: '8px 12px', background: '#0f172a', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: 600, cursor: 'pointer', fontSize: '0.8rem' }}>Update</button>
-                          </div>
+                          {onlineUsersCount}
                         </div>
-
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(226,232,240,0.6)', paddingTop: '1rem' }}>
-                          <div>
-                            <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>NVIDIA NIM / OpenRouter</div>
-                            <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '2px' }}>AI Inference Providers.</div>
-                          </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                            <input type="password" value="nvapi-8iBCckPvMOxwbTmNT..." readOnly style={{ background: 'rgba(0,0,0,0.02)', color: '#64748b', border: '1px solid rgba(226,232,240,1)', padding: '8px 12px', borderRadius: '8px', fontSize: '0.85rem', width: '200px' }} />
-                            <button style={{ padding: '8px 12px', background: '#0f172a', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: 600, cursor: 'pointer', fontSize: '0.8rem' }}>Update</button>
-                          </div>
+                        <div style={{ fontSize: '1rem', color: '#0f172a', fontWeight: 700, letterSpacing: '0.5px' }}>
+                          Active Users Right Now
                         </div>
-                        
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(226,232,240,0.6)', paddingTop: '1rem' }}>
-                          <div>
-                            <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>Upstash Redis (Rate Limiting)</div>
-                            <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '2px' }}>Global Token Bucket store.</div>
-                          </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                            <input type="password" value="gQAAAAAAAQImAAIgcDEwYzM0Mj..." readOnly style={{ background: 'rgba(0,0,0,0.02)', color: '#64748b', border: '1px solid rgba(226,232,240,1)', padding: '8px 12px', borderRadius: '8px', fontSize: '0.85rem', width: '200px' }} />
-                            <button style={{ padding: '8px 12px', background: '#0f172a', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: 600, cursor: 'pointer', fontSize: '0.8rem' }}>Update</button>
-                          </div>
-                        </div>
-
                       </div>
                     </div>
 

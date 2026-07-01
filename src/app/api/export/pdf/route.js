@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
+export const maxDuration = 60;
 import puppeteer from 'puppeteer-core';
-import chromium from '@sparticuz/chromium';
+import chromium from '@sparticuz/chromium-min';
 import { z } from 'zod';
 import rateLimit from '@/utils/rateLimit';
 import { requireAuth, AuthError } from '@/utils/authMiddleware';

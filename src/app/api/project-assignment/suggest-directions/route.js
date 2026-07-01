@@ -10,7 +10,8 @@ const limiter = rateLimit({
 });
 
 const schema = z.object({
-  topic: z.string().min(1, "Topic is required")
+  topic: z.string().min(1, "Topic is required"),
+  customInstructions: z.string().optional()
 });
 
 export async function POST(request) {
@@ -32,6 +33,7 @@ export async function POST(request) {
     }
 
     const prompt = `You are a Senior Project Architect. Analyze this student project topic: "${parsed.data.topic}".
+${parsed.data.customInstructions ? `Custom User Preferences: ${parsed.data.customInstructions}` : ''}
 Generate exactly 3 specific project directions based on this topic.
 Return ONLY valid JSON in this format:
 [

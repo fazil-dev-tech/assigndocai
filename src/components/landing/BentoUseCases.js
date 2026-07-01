@@ -1,10 +1,12 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
-import { motion, useMotionValue, useSpring, useTransform, AnimatePresence } from 'framer-motion';
+import React, { useRef, useState, useEffect } from 'react';
+import { motion, useMotionValue, useSpring, useTransform, AnimatePresence, useInView } from 'framer-motion';
 import { FileText, Code, GraduationCap, Sparkles } from 'lucide-react';
 
 export const BentoUseCases = ({ isMobile }) => {
+  const [activeIndex, setActiveIndex] = useState(0);
+
   return (
     <motion.div 
       initial="hidden"
@@ -34,6 +36,8 @@ export const BentoUseCases = ({ isMobile }) => {
         title="Academic Reports & Dissertations"
         desc="Generate comprehensive 50+ page reports instantly. The engine handles citations, literature reviews, and precise university formatting."
         visual={<ReportVisual isMobile={isMobile} />}
+        forceHover={activeIndex === 0}
+        onClick={() => setActiveIndex(0)}
       />
 
       {/* CARD 2 */}
@@ -45,6 +49,8 @@ export const BentoUseCases = ({ isMobile }) => {
           title="Assignments & Code"
           desc="Paste your prompt or requirements. The system writes the code, comments it thoroughly, and outputs a documented assignment file."
           visual={<AssignmentVisual />}
+          forceHover={activeIndex === 1}
+          onClick={() => setActiveIndex(1)}
         />
         <BentoCard
           span={1}
@@ -54,6 +60,8 @@ export const BentoUseCases = ({ isMobile }) => {
           title="Research & Analysis"
           desc="Feed the engine a topic and it will scrape academic databases, cross-reference facts, and build a verified research summary."
           visual={<ResearchVisual />}
+          forceHover={activeIndex === 2}
+          onClick={() => setActiveIndex(2)}
         />
     </motion.div>
   );
@@ -61,8 +69,9 @@ export const BentoUseCases = ({ isMobile }) => {
 
 // ── BENTO CARD ──
 
-const BentoCard = ({ span, isMobile, color, icon, title, desc, visual }) => {
+const BentoCard = ({ span, isMobile, color, icon, title, desc, visual, forceHover, onClick }) => {
   const cardRef = useRef(null);
+  const isInView = useInView(cardRef, { margin: "-20%" });
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
   const [isHovered, setIsHovered] = useState(false);
@@ -93,6 +102,8 @@ const BentoCard = ({ span, isMobile, color, icon, title, desc, visual }) => {
     ([x, y]) => `radial-gradient(600px circle at ${x}px ${y}px, ${color}15, transparent 50%)`
   );
 
+  const effectiveHover = isHovered || forceHover;
+
   return (
     <motion.div
       variants={{
@@ -106,7 +117,10 @@ const BentoCard = ({ span, isMobile, color, icon, title, desc, visual }) => {
       onMouseMove={handleMouseMove}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={handleMouseLeave}
+      onClick={onClick}
       style={{
+        gridColumn: isMobile ? 'span 12' : `span ${span}`,
+        gridRow: `span ${span}`,
         rotateX: isHovered && !isMobile ? rotateX : 0,
         rotateY: isHovered && !isMobile ? rotateY : 0,
         transformStyle: "preserve-3d",
@@ -114,13 +128,14 @@ const BentoCard = ({ span, isMobile, color, icon, title, desc, visual }) => {
         borderRadius: '24px',
         overflow: 'visible',
         background: 'rgba(10, 5, 20, 0.7)',
-        border: `1px solid ${isHovered ? `${color}40` : 'rgba(255,255,255,0.06)'}`,
-        boxShadow: isHovered 
+        border: `1px solid ${effectiveHover ? `${color}40` : 'rgba(255,255,255,0.06)'}`,
+        boxShadow: effectiveHover 
           ? `0 30px 60px -15px rgba(0,0,0,0.8), 0 0 30px ${color}15` 
           : '0 20px 40px -15px rgba(0,0,0,0.6)',
         display: 'flex',
         flexDirection: isHeroRow ? 'row' : 'column',
-        transition: 'border-color 0.4s ease, box-shadow 0.4s ease'
+        transition: 'border-color 0.4s ease, box-shadow 0.4s ease',
+        cursor: 'pointer'
       }}
     >
       {/* Mouse-tracking ambient glow */}
@@ -183,9 +198,10 @@ const BentoCard = ({ span, isMobile, color, icon, title, desc, visual }) => {
         borderTop: !isHeroRow ? '1px solid rgba(255,255,255,0.05)' : 'none',
         borderBottomRightRadius: '24px',
         borderTopRightRadius: isHeroRow ? '24px' : '0',
-        borderBottomLeftRadius: isHeroRow ? '0' : '24px'
+        borderBottomLeftRadius: isHeroRow ? '0' : '24px',
+        overflow: 'hidden'
       }}>
-        {React.cloneElement(visual, { isHovered })}
+        {React.cloneElement(visual, { isHovered: effectiveHover })}
       </div>
     </motion.div>
   );
@@ -446,7 +462,7 @@ const ResearchVisual = ({ isHovered }) => {
       >
         
         {/* Connections */}
-        <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}>
+        <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', overflow: 'visible' }}>
           <style>{`
             @keyframes dashFlow { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 24; } }
             @keyframes dashFlowR { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -24; } }
@@ -489,14 +505,14 @@ const ResearchVisual = ({ isHovered }) => {
             <motion.div
               animate={{
                 scale: isHovered && node.id === 5 ? 1.3 : (isHovered ? 1.2 : 1),
-                x: isHovered && node.id !== 5 ? ((node.x - 50) * 0.3) : 0,
-                y: isHovered && node.id !== 5 ? ((node.y - 50) * 0.3) : (node.id !== 5 ? [0, -3, 0] : 0),
+                // Removing individual x/y translations to keep nodes anchored to the static SVG lines
+                // The container scale already handles the expansion effect cleanly
               }}
               transition={{ 
                 type: isHovered ? 'spring' : 'tween', 
                 stiffness: 250, damping: 15,
-                duration: isHovered ? undefined : 2 + (node.id % 2),
-                repeat: isHovered ? 0 : Infinity,
+                duration: isHovered ? 0.3 : 2 + (node.id % 2),
+                repeat: isHovered ? 0 : 0, // removed infinite floating that disconnects from SVG lines
                 ease: "easeInOut"
               }}
               style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}

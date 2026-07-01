@@ -13,6 +13,8 @@ export default function Wizard({ user, onComplete }) {
   const [fileContent, setFileContent] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedReport, setGeneratedReport] = useState(null);
+  const [isExtracting, setIsExtracting] = useState(false);
+  const [extractedQuestions, setExtractedQuestions] = useState([]);
 
   const handleNext = () => setStep(s => s + 1);
 
@@ -29,12 +31,11 @@ export default function Wizard({ user, onComplete }) {
 
       // 2. Client-Side AI Generation using secure API
       const generatedAnswers = [];
-      const questions = [
-        { unit: 'Unit 1', num: 1, text: `Explain the core concepts of ${formData.subject}` }
-        // Real implementation extracts from PDF
-      ];
+      const questionsToGenerate = extractedQuestions.length > 0 
+        ? extractedQuestions 
+        : [{ unit: 'Unit 1', num: 1, text: `Explain the core concepts of ${formData.subject}` }];
 
-      for (const q of questions) {
+      for (const q of questionsToGenerate) {
         const prompt = `ROLE: You are Report Intelligence Engine (RIE).
 You are an autonomous research, analysis, writing, and report-production system.
 Your responsibility is to transform incomplete user inputs into complete, professional, publication-ready reports.
@@ -174,8 +175,48 @@ REQUIREMENTS:
       {step === 2 && (
         <div className="step-content">
           <h3>Upload PDF</h3>
-          <input type="file" accept=".pdf,.txt" onChange={e => setFileContent(e.target.files[0]?.name)} style={{ marginBottom: '1rem' }} />
-          <button className="btn btn-primary" onClick={handleNext}>Next: Generate</button>
+          <input type="file" accept=".pdf,.txt" onChange={async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            setFileContent(file.name);
+            setIsExtracting(true);
+            try {
+              if (file.type === 'application/pdf') {
+                const reader = new FileReader();
+                reader.onload = async (ev) => {
+                  try {
+                    if (!window.pdfjsLib) {
+                      const pdfjsLib = await import('pdfjs-dist/legacy/build/pdf.min.mjs');
+                      pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/legacy/build/pdf.worker.min.mjs', import.meta.url).toString();
+                      window.pdfjsLib = pdfjsLib;
+                    }
+                    const pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(ev.target.result) }).promise;
+                    let extractedText = '';
+                    for (let i = 1; i <= pdf.numPages; i++) {
+                      const page = await pdf.getPage(i);
+                      const content = await page.getTextContent();
+                      extractedText += content.items.map(item => item.str).join(' ') + '\\n';
+                    }
+                    const lines = extractedText.split('\\n').filter(l => l.trim().length > 15).slice(0, 5); // Take top 5 long lines as questions for basic wizard
+                    setExtractedQuestions(lines.map((l, i) => ({ unit: 'Extracted Unit', num: i+1, text: l })));
+                  } catch(e) {
+                    console.error("Wizard PDF Extract Error", e);
+                  } finally {
+                    setIsExtracting(false);
+                  }
+                };
+                reader.readAsArrayBuffer(file);
+              } else {
+                setIsExtracting(false);
+              }
+            } catch(e) {
+              console.error(e);
+              setIsExtracting(false);
+            }
+          }} style={{ marginBottom: '1rem' }} />
+          {isExtracting && <p style={{color: '#ec4899'}}>Extracting text from PDF...</p>}
+          {extractedQuestions.length > 0 && <p style={{color: '#10b981'}}>Successfully extracted {extractedQuestions.length} topics.</p>}
+          <button className="btn btn-primary" onClick={handleNext} disabled={isExtracting}>Next: Generate</button>
         </div>
       )}
 

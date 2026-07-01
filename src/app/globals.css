@@ -3519,3 +3519,25 @@ select:focus-visible {
   0%, 100% { box-shadow: 0 0 20px rgb(168 85 247 / 40%), inset 0 2px 4px rgb(255 255 255 / 40%); }
   50% { box-shadow: 0 0 40px rgb(236 72 153 / 70%), inset 0 2px 8px rgb(255 255 255 / 60%); }
 }
+
+/* Admin Dashboard Mobile Responsiveness */
+.admin-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 1.5rem;
+  margin-bottom: 2.5rem;
+}
+.admin-col-7 { grid-column: span 7; }
+.admin-col-5 { grid-column: span 5; }
+.admin-col-12 { grid-column: span 12; }
+
+@media (max-width: 992px) {
+  .admin-charts-grid {
+    display: flex;
+    flex-direction: column;
+  }
+  .admin-col-7, .admin-col-5, .admin-col-12 {
+    grid-column: span 1;
+    width: 100%;
+  }
+}

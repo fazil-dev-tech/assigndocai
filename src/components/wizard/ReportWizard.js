@@ -377,6 +377,54 @@ Format: [{"unit": "Sub-topic name", "text": "Detailed description of the sub-top
                   <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.9rem', fontWeight: '600' }}>Course Code (Optional)</label>
                   <input className="form-control" value={form.course || ''} onChange={e => setForm({...form, course: e.target.value})} placeholder="e.g., ECO101" style={{ width: '100%', padding: '1rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', color: '#fff', transition: 'border 0.3s' }} onFocus={e => e.target.style.borderColor = '#ec4899'} onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.1)'} />
                 </div>
+
+                {/* TEMPLATE-SPECIFIC INPUTS */}
+                {form.selectedTemplate === 'research' && (
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', background: 'rgba(236, 72, 153, 0.05)', padding: '1rem', borderRadius: '12px', border: '1px solid rgba(236, 72, 153, 0.2)' }}>
+                    <div style={{ gridColumn: '1 / -1' }}>
+                      <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Target Journal / Conference</label>
+                      <input className="form-control" value={form.targetJournal || ''} onChange={e => setForm({...form, targetJournal: e.target.value})} placeholder="e.g., IEEE Transactions on Quantum Engineering" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                    </div>
+                    <div>
+                      <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Core Hypothesis / Finding</label>
+                      <input className="form-control" value={form.coreHypothesis || ''} onChange={e => setForm({...form, coreHypothesis: e.target.value})} placeholder="e.g., Qubits resolve SHA-256 in polynomial time" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                    </div>
+                    <div>
+                      <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Literature Focus</label>
+                      <input className="form-control" value={form.literatureFocus || ''} onChange={e => setForm({...form, literatureFocus: e.target.value})} placeholder="e.g., Shor's Algorithm" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                    </div>
+                  </div>
+                )}
+
+                {form.selectedTemplate === 'internship' && (
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', background: 'rgba(236, 72, 153, 0.05)', padding: '1rem', borderRadius: '12px', border: '1px solid rgba(236, 72, 153, 0.2)' }}>
+                    <div>
+                      <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Company Name</label>
+                      <input className="form-control" value={form.companyName || ''} onChange={e => setForm({...form, companyName: e.target.value})} placeholder="e.g., Google, Tesla" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                    </div>
+                    <div>
+                      <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Role / Designation</label>
+                      <input className="form-control" value={form.roleName || ''} onChange={e => setForm({...form, roleName: e.target.value})} placeholder="e.g., Software Engineering Intern" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                    </div>
+                    <div style={{ gridColumn: '1 / -1' }}>
+                      <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Key Technologies / Tools Used</label>
+                      <input className="form-control" value={form.keyTech || ''} onChange={e => setForm({...form, keyTech: e.target.value})} placeholder="e.g., React, Node, AWS" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                    </div>
+                  </div>
+                )}
+
+                {form.selectedTemplate === 'sit_report' && (
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', background: 'rgba(236, 72, 153, 0.05)', padding: '1rem', borderRadius: '12px', border: '1px solid rgba(236, 72, 153, 0.2)' }}>
+                    <div>
+                      <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Lab Name</label>
+                      <input className="form-control" value={form.labName || ''} onChange={e => setForm({...form, labName: e.target.value})} placeholder="e.g., DBMS Lab, Data Structures Lab" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                    </div>
+                    <div>
+                      <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Experiment Number</label>
+                      <input className="form-control" value={form.expNumber || ''} onChange={e => setForm({...form, expNumber: e.target.value})} placeholder="e.g., Experiment 1" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Persona Section */}

@@ -1,5 +1,5 @@
 import puppeteer from 'puppeteer-core';
-import chromium from '@sparticuz/chromium';
+import chromium from '@sparticuz/chromium-min';
 import DOMPurify from 'dompurify';
 import { JSDOM } from 'jsdom';
 
@@ -7,6 +7,9 @@ export async function generatePdfBuffer(parsedData) {
   let { htmlContent, subject, dept, inst, headerLeft, headerRight, footerLeft, footerRight, fontFamily, docConfig, wizardMode, lineSpacing } = parsedData;
 
   // Server-side safety cleanup: strip any AI envelope tags or confidence headers
+    // Omni-Engineer Mandatory SSRF/XSS Sanitization for Puppeteer
+    const window = new JSDOM('').window;
+    const purify = DOMPurify(window);
   if (htmlContent) {
     htmlContent = htmlContent
       .replace(/\[?START_REPORT\]?/gi, '')
@@ -16,9 +19,6 @@ export async function generatePdfBuffer(parsedData) {
       .replace(/<think>[\s\S]*?<\/think>/gi, '')
       .trim();
 
-    // Omni-Engineer Mandatory SSRF/XSS Sanitization for Puppeteer
-    const window = new JSDOM('').window;
-    const purify = DOMPurify(window);
     htmlContent = purify.sanitize(htmlContent);
   }
 
@@ -71,16 +71,22 @@ export async function generatePdfBuffer(parsedData) {
   try {
     const isLocal = process.env.NODE_ENV === 'development' || process.platform === 'win32';
     
+    const chromiumPack = 'https://github.com/Sparticuz/chromium/releases/download/v149.0.0/chromium-v149.0.0-pack.tar';
     const executablePath = isLocal 
         ? process.env.CHROME_EXECUTABLE_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
-        : await chromium.executablePath();
+        : await chromium.executablePath(chromiumPack);
 
-    browser = await puppeteer.launch({
-      args: isLocal ? ['--no-sandbox', '--disable-setuid-sandbox'] : chromium.args,
-      defaultViewport: chromium.defaultViewport,
-      executablePath,
-      headless: isLocal ? true : chromium.headless,
-    });
+    try {
+      browser = await puppeteer.launch({
+        args: isLocal ? ['--no-sandbox', '--disable-setuid-sandbox'] : chromium.args,
+        defaultViewport: chromium.defaultViewport,
+        executablePath,
+        headless: isLocal ? true : chromium.headless,
+      });
+    } catch (launchError) {
+      console.error("[pdfGenerator] Puppeteer launch failed:", launchError);
+      throw new Error(`Puppeteer launch failed: ${launchError.message}`);
+    }
 
     const page = await browser.newPage();
 
@@ -325,10 +331,10 @@ export async function generatePdfBuffer(parsedData) {
       console.warn("Puppeteer content load timed out or failed, proceeding with PDF generation anyway...");
     }
 
-    const hLeft = (headerLeft || 'Academic year - 2025-26').replace(/\[page\]/gi, '<span class="pageNumber"></span>');
-    const hRight = (headerRight || subject || '').replace(/\[page\]/gi, '<span class="pageNumber"></span>');
-    const fLeft = (footerLeft || `Dept of ${dept || 'Computer Science'}, ${inst || 'University'}`).replace(/\[page\]/gi, '<span class="pageNumber"></span>');
-    const fRight = (footerRight || `Page <span class="pageNumber"></span>`).replace(/\[page\]/gi, '<span class="pageNumber"></span>');
+    const hLeft = purify.sanitize((headerLeft || 'Academic year - 2025-26')).replace(/\[page\]/gi, '<span class="pageNumber"></span>');
+    const hRight = purify.sanitize((headerRight || subject || '')).replace(/\[page\]/gi, '<span class="pageNumber"></span>');
+    const fLeft = purify.sanitize((footerLeft || `Dept of ${dept || 'Computer Science'}, ${inst || 'University'}`)).replace(/\[page\]/gi, '<span class="pageNumber"></span>');
+    const fRight = purify.sanitize((footerRight || `Page <span class="pageNumber"></span>`)).replace(/\[page\]/gi, '<span class="pageNumber"></span>');
 
     const headerTemplate = `
       <div style="width: 100%; font-size: ${headerFontSize}pt; font-family: ${fontStack}; padding: ${headerPaddingTop}mm ${mr}mm 5px ${ml}mm; display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1.5px solid ${accentColor}; box-sizing: border-box;">

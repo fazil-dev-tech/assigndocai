@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 export default function GenerationTerminal({ progress, logs, streamPreview, isComplete, onFinish, onPreview, onEdit }) {
   const terminalRef = useRef(null);
   const [secondsElapsed, setSecondsElapsed] = useState(0);
+  const [startTime] = useState(() => Date.now());
   const [metrics, setMetrics] = useState({
     cpuLoad: 45,
     memoryAllocation: 1.8,
@@ -39,9 +40,7 @@ export default function GenerationTerminal({ progress, logs, streamPreview, isCo
     let ticks = 0;
     const timer = setInterval(() => {
       ticks++;
-      if (ticks % 3 === 0) { // Increment seconds every ~900ms to loosely match 1s
-        setSecondsElapsed(prev => prev + 1);
-      }
+      setSecondsElapsed(Math.floor((Date.now() - startTime) / 1000));
       
       // Organic drifting logic for realistic metrics
       setMetrics(prev => {
@@ -67,7 +66,7 @@ export default function GenerationTerminal({ progress, logs, streamPreview, isCo
     }, 333); // 333ms for smooth real-time tick rate
 
     return () => clearInterval(timer);
-  }, [isComplete]);
+  }, [isComplete, startTime]);
 
   // Format time as MM:SS
   const formatTime = (secs) => {
@@ -307,7 +306,7 @@ export default function GenerationTerminal({ progress, logs, streamPreview, isCo
                   <motion.div 
                     initial={{ opacity: 0, x: -10 }} 
                     animate={{ opacity: 1, x: 0 }} 
-                    key={i} 
+                    key={timestamp + '-' + i} 
                     style={{ marginBottom: '12px', color, display: 'flex', gap: '12px' }}
                   >
                     <span style={{ color: '#475569', userSelect: 'none' }}>[{timestamp}]</span>

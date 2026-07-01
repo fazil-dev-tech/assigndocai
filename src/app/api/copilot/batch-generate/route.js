@@ -12,7 +12,8 @@ const BatchAnswerSchema = z.object({
   questionText: z.string().optional(),
   topic: z.string().optional(),
   instructions: z.string().optional(),
-  projectIdea: z.string().optional()
+  projectIdea: z.string().optional(),
+  stream: z.boolean().default(false)
 });
 
 const limiter = rateLimit({ interval: 60000, uniqueTokenPerInterval: 500 });
@@ -29,7 +30,7 @@ export async function POST(request) {
       return NextResponse.json({ success: false, error: 'Invalid payload', details: parsed.error }, { status: 400 });
     }
 
-    const { mode, studentName, studentRoll, subject, questionText, topic, instructions, projectIdea } = parsed.data;
+    const { mode, studentName, studentRoll, subject, questionText, topic, instructions, projectIdea, stream } = parsed.data;
 
     let prompt = '';
 
@@ -71,16 +72,18 @@ Requirements:
 5. DO NOT use markdown. DO NOT output \`\`\`html. Output ONLY the raw HTML string.`;
     }
 
-    const streamResp = await generateTextStream(prompt, { maxTokens: 4000, temperature: 0.7 });
+    if (stream) {
+      const streamResp = await generateTextStream(prompt, { maxTokens: 4000, temperature: 0.7 });
 
-    if (streamResp.stream) {
-      return new Response(streamResp.stream, {
-        headers: {
-          'Content-Type': 'text/event-stream',
-          'Cache-Control': 'no-cache',
-          'Connection': 'keep-alive'
-        }
-      });
+      if (streamResp.stream) {
+        return new Response(streamResp.stream, {
+          headers: {
+            'Content-Type': 'text/event-stream',
+            'Cache-Control': 'no-cache',
+            'Connection': 'keep-alive'
+          }
+        });
+      }
     }
 
     // Fallback if streaming failed

@@ -2,9 +2,10 @@
 
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Download, FileText, CheckCircle, Edit3, Type, Menu, X, Wand2 } from 'lucide-react';
+import { Download, FileText, CheckCircle, Edit3, Menu } from 'lucide-react';
+import DOMPurify from 'dompurify';
 
-export default function ReportEditor({ report, form, onUpdateForm, onDownload, onAnalyze, onAIFormat, isEditing, toggleEditing }) {
+export default function ReportEditor({ report, form, onUpdateForm, onUpdateAnswer, onDownload, onAnalyze, onAIFormat, isEditing, toggleEditing }) {
   const [activeSectionIndex, setActiveSectionIndex] = useState(0);
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
@@ -136,7 +137,12 @@ export default function ReportEditor({ report, form, onUpdateForm, onDownload, o
                     className="report-content"
                     contentEditable={isEditing}
                     suppressContentEditableWarning={true}
-                    dangerouslySetInnerHTML={{ __html: ans.answerHTML }}
+                    onBlur={(e) => {
+                      if (onUpdateAnswer) {
+                        onUpdateAnswer(idx, e.currentTarget.innerHTML);
+                      }
+                    }}
+                    dangerouslySetInnerHTML={{ __html: typeof window !== 'undefined' ? DOMPurify.sanitize(ans.answerHTML) : ans.answerHTML }}
                     style={{ 
                       outline: isEditing ? '2px dashed rgba(236,72,153,0.5)' : 'none',
                       padding: isEditing ? '1rem' : '0',

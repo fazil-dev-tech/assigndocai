@@ -399,6 +399,50 @@ ${rawText.substring(0, 8000)}`;
                 <input className="form-control" value={form.inst || ''} onChange={e => setForm({...form, inst: e.target.value})} placeholder="e.g., Siddaganga Institute of Technology" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff', marginBottom: '1rem' }} />
               </div>
             </div>
+
+            {/* TEMPLATE-SPECIFIC INPUTS */}
+            {form.selectedTemplate === 'exam_model' && (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', background: 'rgba(59, 130, 246, 0.05)', padding: '1rem', borderRadius: '12px', border: '1px solid rgba(59, 130, 246, 0.2)', marginBottom: '1rem' }}>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>University / Exam Board</label>
+                  <input className="form-control" value={form.examBoard || ''} onChange={e => setForm({...form, examBoard: e.target.value})} placeholder="e.g., VTU, CBSE" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                </div>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Semester / Year</label>
+                  <input className="form-control" value={form.semester || ''} onChange={e => setForm({...form, semester: e.target.value})} placeholder="e.g., 6th Semester" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                </div>
+              </div>
+            )}
+
+            {form.selectedTemplate === 'step_by_step' && (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', background: 'rgba(59, 130, 246, 0.05)', padding: '1rem', borderRadius: '12px', border: '1px solid rgba(59, 130, 246, 0.2)', marginBottom: '1rem' }}>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Difficulty Level</label>
+                  <select className="form-control" value={form.difficulty || 'Intermediate'} onChange={e => setForm({...form, difficulty: e.target.value})} style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }}>
+                    <option value="Beginner">Beginner (Extra Explanations)</option>
+                    <option value="Intermediate">Intermediate (Standard)</option>
+                    <option value="Advanced">Advanced (Concise Math)</option>
+                  </select>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '1.5rem' }}>
+                  <input type="checkbox" checked={form.includePitfalls || false} onChange={e => setForm({...form, includePitfalls: e.target.checked})} style={{ width: '18px', height: '18px', accentColor: '#3b82f6' }} />
+                  <label style={{ color: '#cbd5e1', fontSize: '0.85rem' }}>Include Common Pitfalls / Mistakes</label>
+                </div>
+              </div>
+            )}
+
+            {form.selectedTemplate === 'programming' && (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', background: 'rgba(59, 130, 246, 0.05)', padding: '1rem', borderRadius: '12px', border: '1px solid rgba(59, 130, 246, 0.2)', marginBottom: '1rem' }}>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Target Language</label>
+                  <input className="form-control" value={form.targetLanguage || ''} onChange={e => setForm({...form, targetLanguage: e.target.value})} placeholder="e.g., Python, Java, C++" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '1.5rem' }}>
+                  <input type="checkbox" checked={form.includeComplexity || true} onChange={e => setForm({...form, includeComplexity: e.target.checked})} style={{ width: '18px', height: '18px', accentColor: '#3b82f6' }} />
+                  <label style={{ color: '#cbd5e1', fontSize: '0.85rem' }}>Include Time/Space Complexity Analysis</label>
+                </div>
+              </div>
+            )}
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', color: '#a0aec0', fontSize: '0.9rem', justifyContent: 'center' }}>

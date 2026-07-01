@@ -99,7 +99,8 @@ export default function ProjectWizard({ form, setForm, onComplete, onBack, askAI
         body: JSON.stringify({ 
           title: form.title, 
           subject: form.subject,
-          intent: form.unifiedIntent 
+          intent: form.unifiedIntent,
+          customInstructions: form.customInstructions
         })
       }, 1);
       if (res.ok) {
@@ -157,6 +158,7 @@ Output the comma-separated list now:`;
     setIsSuggestingArch(true);
     try {
       const prompt = `Based on the project title "${form.title}" and tech stack "${techStack.join(', ')}", suggest the best architectural style and database type.
+      ${form.customInstructions ? `User Preferences (MUST CONSIDER): ${form.customInstructions}` : ''}
       Return ONLY a valid JSON object with the keys "architectureStyle" (e.g., "Microservices", "MVC", "Event-Driven", "Serverless") and "databaseType" (e.g., "PostgreSQL Relational", "MongoDB NoSQL"). Do not wrap in markdown or add explanations.`;
       const resText = await askAI(prompt);
       const clean = resText.replace(/```json/gi, '').replace(/```/g, '').trim();
@@ -443,6 +445,71 @@ Format: [{"unit": "API Endpoints Specification", "text": "List of core endpoints
                   onFocus={e => e.target.style.borderColor = '#3b82f6'} onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.1)'}
                 />
               </div>
+
+              {/* TEMPLATE-SPECIFIC INPUTS */}
+              {form.selectedTemplate === 'web_app' && (
+                <div style={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1rem', background: 'rgba(59, 130, 246, 0.05)', padding: '1rem', borderRadius: '12px', border: '1px solid rgba(59, 130, 246, 0.2)' }}>
+                  <div>
+                    <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Frontend Preference</label>
+                    <input className="form-control" value={form.frontendPref || ''} onChange={e => setForm({...form, frontendPref: e.target.value})} placeholder="e.g., React, Vue, Next.js" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Backend Preference</label>
+                    <input className="form-control" value={form.backendPref || ''} onChange={e => setForm({...form, backendPref: e.target.value})} placeholder="e.g., Node.js, Spring Boot" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Database Type</label>
+                    <input className="form-control" value={form.dbPref || ''} onChange={e => setForm({...form, dbPref: e.target.value})} placeholder="e.g., MongoDB, PostgreSQL" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                  </div>
+                </div>
+              )}
+
+              {form.selectedTemplate === 'ai_ml' && (
+                <div style={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1rem', background: 'rgba(59, 130, 246, 0.05)', padding: '1rem', borderRadius: '12px', border: '1px solid rgba(59, 130, 246, 0.2)' }}>
+                  <div>
+                    <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Dataset Link/Description</label>
+                    <input className="form-control" value={form.datasetLink || ''} onChange={e => setForm({...form, datasetLink: e.target.value})} placeholder="e.g., Kaggle Titanic, local CSV" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Model Type</label>
+                    <input className="form-control" value={form.modelType || ''} onChange={e => setForm({...form, modelType: e.target.value})} placeholder="e.g., CNN, Random Forest, LLM" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Evaluation Metrics</label>
+                    <input className="form-control" value={form.evalMetrics || ''} onChange={e => setForm({...form, evalMetrics: e.target.value})} placeholder="e.g., Accuracy, F1-Score, RMSE" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                  </div>
+                </div>
+              )}
+
+              {form.selectedTemplate === 'dbms' && (
+                <div style={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1rem', background: 'rgba(59, 130, 246, 0.05)', padding: '1rem', borderRadius: '12px', border: '1px solid rgba(59, 130, 246, 0.2)' }}>
+                  <div>
+                    <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Core Entities (Comma separated)</label>
+                    <input className="form-control" value={form.coreEntities || ''} onChange={e => setForm({...form, coreEntities: e.target.value})} placeholder="e.g., Users, Orders, Products" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Database Target</label>
+                    <input className="form-control" value={form.dbTarget || ''} onChange={e => setForm({...form, dbTarget: e.target.value})} placeholder="e.g., PostgreSQL, Oracle, MySQL" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Normalization Level</label>
+                    <input className="form-control" value={form.normLevel || ''} onChange={e => setForm({...form, normLevel: e.target.value})} placeholder="e.g., 3NF, BCNF" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                  </div>
+                </div>
+              )}
+
+              {form.selectedTemplate === 'final_year' && (
+                <div style={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', background: 'rgba(59, 130, 246, 0.05)', padding: '1rem', borderRadius: '12px', border: '1px solid rgba(59, 130, 246, 0.2)' }}>
+                  <div>
+                    <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Project Phase</label>
+                    <input className="form-control" value={form.projectPhase || ''} onChange={e => setForm({...form, projectPhase: e.target.value})} placeholder="e.g., Phase 1 (Synopsis), Phase 2 (Implementation)" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Novelty / Research Gap</label>
+                    <input className="form-control" value={form.researchGap || ''} onChange={e => setForm({...form, researchGap: e.target.value})} placeholder="e.g., What makes this unique?" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                  </div>
+                </div>
+              )}
 
               <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', marginTop: '1rem' }}>
                 <motion.button 

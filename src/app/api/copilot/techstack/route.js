@@ -7,7 +7,7 @@ export async function POST(req) {
     // Auth check (was missing)
     const { email } = await requireAuth(req);
 
-    const { title, subject, intent } = await req.json();
+    const { title, subject, intent, customInstructions } = await req.json();
 
     if (!title) {
       return NextResponse.json({ error: 'Title is required' }, { status: 400 });
@@ -18,6 +18,7 @@ The user is building a software project and needs the perfect modern technology 
 Title: "${title}"
 Domain: "${subject || 'Software Engineering'}"
 Architecture Intent: "${intent || 'Standard web application'}"
+${customInstructions ? `Custom User Preferences (MUST CONSIDER): "${customInstructions}"\n` : ''}
 
 Select exactly 5 to 7 specific, modern technologies that would be perfect for this project.
 Your output MUST be a simple comma-separated list of technology names.

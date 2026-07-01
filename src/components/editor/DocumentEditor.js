@@ -361,7 +361,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
                   <span style={{fontSize:'1.2rem'}}>📄</span> Professional PDF Output
                 </div>
                 <p style={{ color: '#e2e8f0', fontSize: '0.9rem', margin: 0, lineHeight: '1.5' }}>
-                  The backend automatically formats your document into a <strong>professionally styled PDF</strong>. Click <strong style={{color:'#fff', background:'rgba(255,255,255,0.1)', padding:'2px 6px', borderRadius:'4px', whiteSpace: 'nowrap'}}>"🖨️ Print Preview"</strong> in the sidebar to see the true result.
+                  The backend automatically formats your document into a <strong>professionally styled PDF</strong>. Click <strong style={{color:'#fff', background:'rgba(255,255,255,0.1)', padding:'2px 6px', borderRadius:'4px', whiteSpace: 'nowrap'}}>&quot;🖨️ Print Preview&quot;</strong> in the sidebar to see the true result.
                 </p>
               </div>
               
@@ -398,7 +398,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
                 onMouseOver={e => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 6px 20px rgba(139, 92, 246, 0.6)'; }}
                 onMouseOut={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 15px rgba(139, 92, 246, 0.4)'; }}
               >
-                Understood, Let's Edit!
+                Understood, Let&apos;s Edit!
               </button>
             </motion.div>
           </motion.div>
@@ -985,6 +985,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
 
                   {showHeadings && (
                     <h3
+                      className="chapter-title"
                       contentEditable={isEditing}
                       suppressContentEditableWarning
                       onBlur={(e) => {
@@ -1005,6 +1006,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
                   )}
 
                   <div
+                    className="chapter-content"
                     contentEditable={isEditing}
                     suppressContentEditableWarning
                     onKeyDown={(e) => {

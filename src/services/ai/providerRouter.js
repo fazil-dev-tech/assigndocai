@@ -48,6 +48,18 @@ export async function generateText(prompt, options = {}) {
   const startTime = Date.now();
   const apiKey1 = process.env.NVIDIA_API_KEY;
   const apiKey2 = process.env.NVIDIA_FALLBACK_API_KEY;
+  
+  if (!apiKey1 && !apiKey2) {
+    return {
+      success: false,
+      text: '',
+      provider: 'none',
+      model: 'none',
+      fallbackUsed: true,
+      latencyMs: Date.now() - startTime,
+      error: 'CRITICAL ERROR: No NVIDIA API keys found in environment variables.',
+    };
+  }
 
   let tiers = [];
   if (role === 'typesetter') {
@@ -111,6 +123,15 @@ export async function generateTextStream(prompt, options = {}) {
 
   const apiKey1 = process.env.NVIDIA_API_KEY;
   const apiKey2 = process.env.NVIDIA_FALLBACK_API_KEY;
+  
+  if (!apiKey1 && !apiKey2) {
+    return {
+      stream: null,
+      provider: 'none',
+      model: 'none',
+      error: 'CRITICAL ERROR: No NVIDIA API keys found in environment variables.',
+    };
+  }
 
   const tiers = [
     { model: 'meta/llama-3.1-70b-instruct', apiKey: apiKey1, label: 'Llama-70B', maxTokens: maxTokens },

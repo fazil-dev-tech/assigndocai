@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FileText, Plus, Clock, Trash2 } from 'lucide-react';
+import { FileText, Plus, Clock, Trash2, Download, Edit3 } from 'lucide-react';
 import { createClient } from '@/utils/supabase/client';
 
 export default function DashboardView({ 
@@ -254,6 +254,67 @@ export default function DashboardView({
                   {rep.word_count ? `${rep.word_count.toLocaleString()} words` : 'Draft'}
                 </span>
                 <div style={{ display: 'flex', gap: '0.5rem' }}>
+                  <button
+                    onClick={async (e) => {
+                      e.stopPropagation();
+                      let parsedHTML = [];
+                      try {
+                        parsedHTML = JSON.parse(rep.html_content);
+                      } catch (err) {
+                        parsedHTML = [{ answerHTML: rep.html_content }];
+                      }
+                      const combinedHtml = parsedHTML.map(a => a.answerHTML).join('<br/>');
+                      const payload = {
+                        htmlContent: combinedHtml,
+                        subject: rep.subject,
+                        title: rep.title,
+                        wizardMode: parsedHTML[0]?.wizardMode || 'professional_report'
+                      };
+                      try {
+                        // We use toast if available, or just fallback
+                        const res = await fetch('/api/export/pdf', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify(payload)
+                        });
+                        if (!res.ok) throw new Error('PDF Generation Failed');
+                        const blob = await res.blob();
+                        const url = window.URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `Report_${(rep.title || rep.subject || 'Document').replace(/[^a-zA-Z0-9]/g, '_')}.pdf`;
+                        a.click();
+                      } catch (err) {
+                        console.error('Download failed:', err);
+                        alert('Failed to download PDF. Please open the document to download.');
+                      }
+                    }}
+                    style={{ background: 'transparent', border: 'none', color: '#10b981', cursor: 'pointer', padding: '0.25rem', display: 'flex', alignItems: 'center', borderRadius: '4px' }}
+                    title="Download PDF"
+                  >
+                    <Download size={16} />
+                  </button>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      // Clicking edit does the same as clicking the card
+                      let parsedHTML = [];
+                      try {
+                        parsedHTML = JSON.parse(rep.html_content);
+                      } catch (err) {
+                        parsedHTML = [{ unit: '', text: 'Legacy Document', answerHTML: rep.html_content }];
+                      }
+                      setReport({ answers: parsedHTML });
+                      setForm({ title: rep.title, subject: rep.subject, headerLeft: `Ref: ${String(rep.id).substring(0, 8)}`, headerRight: rep.title });
+                      const loadedMode = parsedHTML[0]?.wizardMode || 'professional_report';
+                      if (setWizardMode) setWizardMode(loadedMode);
+                      setView('editor');
+                    }}
+                    style={{ background: 'transparent', border: 'none', color: '#3b82f6', cursor: 'pointer', padding: '0.25rem', display: 'flex', alignItems: 'center', borderRadius: '4px' }}
+                    title="Edit"
+                  >
+                    <Edit3 size={16} />
+                  </button>
                   <button
                     onClick={(e) => {
                       e.stopPropagation();

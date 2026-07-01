@@ -12,10 +12,13 @@ const limiter = rateLimit({
 });
 
 const emailSchema = z.object({
-  recipient: z.string().email("Invalid recipient email"),
+  recipient: z.string().email("Invalid recipient email").optional(),
+  to: z.string().email("Invalid recipient email").optional(),
   subject: z.any().optional(),
   message: z.any().optional(),
+  text: z.any().optional(),
   attachmentType: z.any().optional(),
+  pdfAttachment: z.any().optional(),
   reportId: z.any().optional(),
   htmlContent: z.any().optional(),
   dept: z.any().optional(),
@@ -51,9 +54,32 @@ export async function POST(request) {
       return NextResponse.json({ error: "Invalid request payload", details: parsed.error.issues }, { status: 400 });
     }
 
-    const { recipient, subject, message, attachmentType } = parsed.data;
+    const recipient = parsed.data.recipient || parsed.data.to;
+    const subject = parsed.data.subject;
+    const message = parsed.data.message || parsed.data.text || "";
+    const attachmentType = parsed.data.attachmentType;
+    const pdfAttachment = parsed.data.pdfAttachment;
+
+    if (!recipient) {
+      return NextResponse.json({ error: "Recipient email is required (to or recipient)" }, { status: 400 });
+    }
 
     let attachments = [];
+
+    // Handle direct base64 attachment sent by client
+    if (pdfAttachment) {
+      try {
+        const base64Data = pdfAttachment.includes(',') ? pdfAttachment.split(',')[1] : pdfAttachment;
+        attachments.push({
+          filename: `Report_${subject ? subject.replace(/[^a-zA-Z0-9]/g, '_') : 'Document'}.pdf`,
+          content: Buffer.from(base64Data, 'base64'),
+          contentType: 'application/pdf'
+        });
+      } catch (err) {
+        console.error("Base64 Parsing failed:", err);
+        return NextResponse.json({ error: "Failed to parse PDF attachment" }, { status: 500 });
+      }
+    }
 
     // Dynamically generate PDF attachment
     if (attachmentType === 'pdf' || attachmentType === 'both') {
@@ -97,7 +123,8 @@ export async function POST(request) {
     });
 
     const mailOptions = {
-      from: `"AssignAI" <${process.env.EMAIL_USER || process.env.SMTP_USER}>`,
+      from: `"AssignAI" <${process.env.SMTP_USER}>`,
+      replyTo: process.env.EMAIL_USER || process.env.SMTP_USER,
       to: recipient,
       subject: subject,
       text: message.replace(/<[^>]+>/g, '').trim(),

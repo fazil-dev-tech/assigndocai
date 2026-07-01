@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Users, FileText } from 'lucide-react';
 import { ResponsiveContainer, AreaChart, Area } from 'recharts';
 import TiltCard from './TiltCard';
 
 export default function AdminStatsCards({ dbUsers, savedReports, stats, uptimeDays, chartData }) {
+  const [todayStart] = useState(() => new Date(Date.now() - 86400000));
+
   return (
     <div className="admin-bento-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(12, 1fr)', gap: '1.5rem', marginBottom: '2.5rem' }}>
       <TiltCard className="bento-widget glass-panel" style={{ gridColumn: 'span 4', borderRadius: '24px', padding: '1.8rem', display: 'flex', flexDirection: 'column', height: '100%', position: 'relative', overflow: 'hidden' }}>
@@ -32,7 +34,7 @@ export default function AdminStatsCards({ dbUsers, savedReports, stats, uptimeDa
         <div style={{ display: 'flex', alignItems: 'flex-end', gap: '1rem', zIndex: 1, marginBottom: '1rem' }}>
           <div style={{ fontSize: '3.5rem', fontWeight: 800, color: '#0f172a', letterSpacing: '-2px', lineHeight: 1 }}>{stats.reports}</div>
           <div style={{ paddingBottom: '0.3rem' }}>
-            <div style={{ fontSize: '0.75rem', color: '#10b981', fontWeight: 800, textTransform: 'uppercase' }}>+{savedReports.filter(r => new Date(r.created_at) > new Date(Date.now() - 86400000)).length} Today</div>
+            <div style={{ fontSize: '0.75rem', color: '#10b981', fontWeight: 800, textTransform: 'uppercase' }}>+{savedReports.filter(r => new Date(r.created_at) > todayStart).length} Today</div>
             <div style={{ fontSize: '0.75rem', color: '#475569', fontWeight: 700, textTransform: 'uppercase' }}>{new Set(savedReports.map(r => (r.subject || r.assignment_title || '').trim().toLowerCase()).filter(Boolean)).size} Unique Subjects</div>
           </div>
         </div>

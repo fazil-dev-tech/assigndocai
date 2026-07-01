@@ -2,6 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import { Download, Mail, FileText, CheckCircle } from 'lucide-react';
+import DOMPurify from 'dompurify';
+
+const sanitizeHtml = (html) => typeof window !== 'undefined' ? DOMPurify.sanitize(html) : html;
 
 export default function PreviewEngine({ report }) {
   const [isExporting, setIsExporting] = useState(false);
@@ -294,7 +297,7 @@ export default function PreviewEngine({ report }) {
                   className="report-content"
                   contentEditable={true} 
                   suppressContentEditableWarning={true}
-                  dangerouslySetInnerHTML={{ __html: a.answerHTML || 'Answer content goes here...' }} 
+                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(a.answerHTML || 'Answer content goes here...') }} 
                   style={{ outline: 'none', fontSize: '14px', lineHeight: '1.7', color: '#334155' }}
                 />
               </div>

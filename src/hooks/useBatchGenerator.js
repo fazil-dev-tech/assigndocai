@@ -1,0 +1,236 @@
+import { useState, useEffect } from 'react';
+import JSZip from 'jszip';
+
+export function useBatchGenerator({ toast, setView, user, form, extractedQuestions, includeImages, fetchSecure }) {
+  const [batchStep, setBatchStep] = useState(0);
+  const [batchMode, setBatchMode] = useState('question_paper');
+  const [batchStudents, setBatchStudents] = useState([]);
+  const [batchLogs, setBatchLogs] = useState([]);
+  const [batchProgress, setBatchProgress] = useState(0);
+  const [isBatchGenerating, setIsBatchGenerating] = useState(false);
+  const [batchZipBlob, setBatchZipBlob] = useState(null);
+
+  const startBatchWizard = () => { 
+    setView('batch-wizard'); 
+    setBatchStep(0); 
+    setBatchLogs([]); 
+    setBatchProgress(0); 
+    setBatchZipBlob(null); 
+    setBatchStudents([]); 
+    setBatchMode('question_paper'); 
+  };
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const shouldStartBatch = sessionStorage.getItem('auto_start_batch');
+      if (shouldStartBatch === 'true') {
+        sessionStorage.removeItem('auto_start_batch');
+        startBatchWizard();
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleCSVUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const text = ev.target.result;
+      const lines = text.split('\n').filter(l => l.trim().length > 0);
+      const students = lines.map((l, i) => {
+        const parts = l.split(',');
+        if (batchMode === 'professional_report') {
+          return {
+            id: i, // Added ID for selection tracking
+            selected: true, // Default to selected
+            name: parts[0]?.trim() || `Student ${i + 1}`,
+            roll: parts[1]?.trim() || '',
+            topic: parts[2]?.trim() || form.subject,
+            instructions: parts[3]?.trim() || ''
+          };
+        } else if (batchMode === 'project_assignment') {
+          return {
+            id: i,
+            selected: true,
+            name: parts[0]?.trim() || `Student ${i + 1}`,
+            roll: parts[1]?.trim() || '',
+            projectIdea: parts[2]?.trim() || `${form.subject} Project`
+          };
+        } else {
+          return { id: i, selected: true, name: parts[0]?.trim() || `Student ${i + 1}`, roll: parts[1]?.trim() || '' };
+        }
+      });
+      setBatchStudents(students);
+      setBatchStep(3.5); // New step for bulk selection
+    };
+    reader.readAsText(file);
+  };
+
+  const downloadCSVTemplate = () => {
+    let csvContent = "";
+    if (batchMode === 'professional_report') {
+      csvContent = "Student Name,Roll Number,Topic,Custom Instructions\nJohn Doe,CS101,AI in Healthcare,Include recent 2024 statistics\nJane Smith,CS102,Blockchain Security,Focus on smart contract vulnerabilities";
+    } else if (batchMode === 'project_assignment') {
+      csvContent = "Student Name,Roll Number,Project Idea\nJohn Doe,CS101,Autonomous Drone Delivery System\nJane Smith,CS102,Smart Home IoT Network";
+    } else {
+      csvContent = "Student Name,Roll Number\nJohn Doe,CS101\nJane Smith,CS102";
+    }
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `AssignAI_Template_${batchMode}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const startBatchGeneration = async () => {
+    // Filter out unselected students
+    const activeStudents = batchStudents.filter(s => s.selected !== false);
+
+    if (!form.subject || !form.title || activeStudents.length === 0) {
+      toast("Missing required details or no students selected", "error");
+      return;
+    }
+    if (batchMode === 'question_paper' && extractedQuestions.length === 0) {
+      toast("Missing extracted questions", "error");
+      return;
+    }
+
+    setIsBatchGenerating(true);
+    setBatchStep(4);
+    setBatchLogs(["🚀 Queueing High-Concurrency Batch Job..."]);
+
+    try {
+      const res = await fetchSecure('/api/batch/queue', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          batchMode,
+          form,
+          activeStudents,
+          extractedQuestions,
+          includeImages,
+          token: localStorage.getItem('assignai_token')
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.error || 'Failed to queue job');
+
+      const jobId = data.jobId;
+      setBatchLogs(l => [...l, `✅ Job Queued! ID: ${jobId}`, `⏳ Waiting for background AI workers...`]);
+
+      const pollInterval = setInterval(async () => {
+        try {
+          const statusRes = await fetchSecure(`/api/batch/status?jobId=${jobId}`);
+          const statusData = await statusRes.json();
+          if (statusRes.ok && statusData.success) {
+            setBatchProgress(statusData.progress.percentage);
+            setBatchLogs(l => {
+              const newLogs = [...l];
+              // Prevent flooding logs with the same message
+              const msg = `[Status] Processing: ${statusData.progress.completed}/${statusData.progress.total} students completed.`;
+              if (newLogs[newLogs.length - 1] !== msg) {
+                newLogs.push(msg);
+              }
+              return newLogs.slice(-15);
+            });
+
+            if (statusData.status === 'completed' && statusData.results) {
+              clearInterval(pollInterval);
+              setBatchLogs(l => [...l, `✅ All AI Generations Complete! Fetching results & compiling ZIP...`]);
+
+              // Fetch paginated results
+              let allResults = [...statusData.results];
+              let hasMore = statusData.hasMore;
+              let nextCursor = statusData.nextCursor;
+
+              while (hasMore) {
+                try {
+                  const moreRes = await fetchSecure(`/api/batch/status?jobId=${jobId}&cursor=${nextCursor}&limit=10`);
+                  const moreData = await moreRes.json();
+                  if (moreRes.ok && moreData.success && moreData.results) {
+                    allResults.push(...moreData.results);
+                    hasMore = moreData.hasMore;
+                    nextCursor = moreData.nextCursor;
+                  } else {
+                    break;
+                  }
+                } catch(e) {
+                  console.error("Pagination fetch failed:", e);
+                  break;
+                }
+              }
+
+              // Compile zip
+              const zip = new JSZip();
+              for (const resultStr of allResults) {
+                if (!resultStr) continue;
+                let result;
+                try { result = JSON.parse(resultStr); } catch (e) { continue; }
+                const { student, answers } = result;
+                if (!student || !answers) continue;
+
+                try {
+                  const docxResp = await fetchSecure('/api/export/docx', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      reportData: { ...form, students: [student] },
+                      answers
+                    })
+                  });
+                  if (docxResp.ok) {
+                    const blob = await docxResp.blob();
+                    zip.file(`${student.roll}_${student.name.replace(/\s+/g, '_')}_Assignment.docx`, blob);
+                  }
+                } catch (e) { console.error("Docx error:", e); }
+
+                if (user && form.saveToCloud) {
+                  try {
+                    await fetchSecure('/api/reports', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({
+                        title: form.title || 'Untitled Report',
+                        subject: `${form.subject} | Student: ${student.name}`,
+                        wordCount: answers.reduce((acc, a) => acc + (a.answerHTML?.length || 0) / 6, 0),
+                        htmlContent: JSON.stringify({ answers, form, student })
+                      })
+                    });
+                  } catch (err2) { console.error("Could not backup to cloud:", err2); }
+                }
+              }
+
+              const zipBlob = await zip.generateAsync({ type: "blob" });
+              setBatchZipBlob(zipBlob);
+              setIsBatchGenerating(false);
+              setBatchLogs(l => [...l, `💾 Ready to download!`]);
+            }
+          }
+        } catch (err) {
+          console.error("Polling error:", err);
+        }
+      }, 4000);
+
+    } catch (err) {
+      setBatchLogs(l => [...l, `❌ Job Initialization Error: ${err.message}`]);
+      setIsBatchGenerating(false);
+    }
+  };
+
+  return {
+    batchStep, setBatchStep,
+    batchMode, setBatchMode,
+    batchStudents, setBatchStudents,
+    batchLogs, setBatchLogs,
+    batchProgress, setBatchProgress,
+    isBatchGenerating, setIsBatchGenerating,
+    batchZipBlob, setBatchZipBlob,
+    startBatchWizard,
+    handleCSVUpload,
+    downloadCSVTemplate,
+    startBatchGeneration
+  };
+}

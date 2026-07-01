@@ -7,7 +7,8 @@ export default function AILoadingOverlay({ isVisible, message = "AI Architect An
   const [metrics, setMetrics] = useState({
     cpuLoad: 45,
     memoryAllocation: 1.8,
-    networkOps: 3
+    networkOps: 3,
+    activeAgents: 4
   });
 
   useEffect(() => {
@@ -19,7 +20,8 @@ export default function AILoadingOverlay({ isVisible, message = "AI Architect An
         setMetrics({
           cpuLoad: Math.min(100, Math.max(10, 45 + (Math.random() * 40 - 20))),
           memoryAllocation: Math.min(6.4, Math.max(1.8, 1.8 + (Math.random() * 2))),
-          networkOps: Math.floor(Math.random() * 10) + 2
+          networkOps: Math.floor(Math.random() * 10) + 2,
+          activeAgents: Math.floor(Math.random() * 5) + 3
         });
       }, 1000);
     }

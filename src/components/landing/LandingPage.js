@@ -345,8 +345,8 @@ export default function LandingPage({ onStart, isLoggedIn }) {
               transition={{ delay: 1.1, duration: 0.8 }}
               style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: '1rem', justifyContent: 'center', zIndex: 20, position: 'relative' }}
             >
-              <MagneticButton primary onClick={onStart} ariaLabel="Start building your report">
-                Generate Report →
+              <MagneticButton primary onClick={onStart} ariaLabel={isLoggedIn ? "Go to Dashboard" : "Start building your report"}>
+                {isLoggedIn ? 'Go to Dashboard →' : 'Generate Report →'}
               </MagneticButton>
               <MagneticButton primary={false} onClick={() => document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' })} ariaLabel="See how it works">
                 See How It Works ↓

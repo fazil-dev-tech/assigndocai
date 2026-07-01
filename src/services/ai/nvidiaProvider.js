@@ -43,8 +43,8 @@ export async function callNvidiaNIM(prompt, options = {}, model, apiKey) {
   };
 
   const controller = new AbortController();
-  // 3 minutes for Llama 70b, less for others ideally, but we'll use a unified 180s timeout
-  const TIMEOUT_MS = 180000;
+  // 55 seconds to ensure we catch timeout before Vercel's 60s maxDuration
+  const TIMEOUT_MS = 55000;
   const timeoutId = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
   try {

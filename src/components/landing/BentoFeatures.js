@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { motion } from 'framer-motion';
+import React, { useState, useRef, useEffect } from 'react';
+import { motion, useInView } from 'framer-motion';
 
 // --- Visual Components ---
 
@@ -149,6 +149,8 @@ const FeatureVisual = ({ index, isHovered, accent }) => {
 // --- Main Components ---
 
 const BentoFeatureCard = ({ feat, index, isMobile }) => {
+  const cardRef = useRef(null);
+  const isInView = useInView(cardRef, { margin: "-20%" });
   const [isHovered, setIsHovered] = useState(false);
 
   // 12-column grid mapping: Symmetrical 3x3 layout
@@ -169,6 +171,7 @@ const BentoFeatureCard = ({ feat, index, isMobile }) => {
 
   return (
     <motion.div
+      ref={cardRef}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       style={{

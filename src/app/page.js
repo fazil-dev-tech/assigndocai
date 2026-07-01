@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { useBatchGenerator } from '@/hooks/useBatchGenerator';
 import { useDocumentExport } from '@/hooks/useDocumentExport';
+import { useUltraThinGenerator } from '@/hooks/useUltraThinGenerator';
 import dynamic from 'next/dynamic';
 import { fetchSecure } from '@/utils/fetchSecure';
 import { createClient } from '@/utils/supabase/client';
@@ -69,6 +70,23 @@ const cleanHtmlContent = (html) => {
   return filtered.join('\n').trim();
 };
 
+const AnalyzerProgress = () => {
+  const [progress, setProgress] = useState(0.0);
+
+  useEffect(() => {
+    let start = Date.now();
+    const interval = setInterval(() => {
+      const elapsed = Date.now() - start;
+      let val = (elapsed / 1000) * 8.5;
+      if (val > 99.9) val = 99.9;
+      setProgress(val);
+    }, 50);
+    return () => clearInterval(interval);
+  }, []);
+
+  return <>{progress.toFixed(1)}%</>;
+};
+
 const buildVisualPrompt = async (subject, questionText) => {
   try {
     const prompt = `You are a professional academic textbook illustrator.
@@ -90,13 +108,7 @@ CRITICAL:
 };
 
 export default function Home() {
-  const [view, setView] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem('assignai_user');
-      return stored ? 'dashboard' : 'landing';
-    }
-    return 'landing';
-  });
+  const [view, setView] = useState('landing');
   const [includeImages, setIncludeImages] = useState(true);
   const [streamPreviews, setStreamPreviews] = useState({});
   const [wizardMode, setWizardMode] = useState('professional_report');
@@ -105,11 +117,25 @@ export default function Home() {
   const [isEditing, setIsEditing] = useState(false);
   const [layoutDensity, setLayoutDensity] = useState('standard'); // 'standard' or 'compact'
   const [isPolishing, setIsPolishing] = useState(false);
+
   const [showAnalyzer, setShowAnalyzer] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisResult, setAnalysisResult] = useState(null);
   const [isOptimizing, setIsOptimizing] = useState(false);
   const [showScannerModal, setShowScannerModal] = useState(false);
+  const [useV2Engine, setUseV2Engine] = useState(true);
+  const [showEngineTooltip, setShowEngineTooltip] = useState(false);
+
+  useEffect(() => {
+    if (view === 'dashboard' || view === 'wizard') {
+      const timer = setTimeout(() => {
+        setShowEngineTooltip(true);
+      }, 1500);
+      return () => clearTimeout(timer);
+    } else {
+      setShowEngineTooltip(false);
+    }
+  }, [view]);
 
   useEffect(() => {
     setIsMounted(true);
@@ -119,25 +145,7 @@ export default function Home() {
         setIsSplashActive(false);
         sessionStorage.setItem('assignai_has_seen_splash', 'true');
       }, 500);
-        const {
-    user, setUser, authEmail, setAuthEmail, authName, setAuthName,
-    authOtp, setAuthOtp, otpSent, setOtpSent, isAuthenticating, setIsAuthenticating,
-    loginType, setLoginType, requestOtp, verifyOtp, signOut
-  } = useAuthSession(toast, view, setView);
-
-  const {
-    batchStep, setBatchStep, batchMode, setBatchMode, batchStudents, setBatchStudents,
-    batchLogs, setBatchLogs, batchProgress, setBatchProgress, isBatchGenerating, setIsBatchGenerating,
-    batchZipBlob, setBatchZipBlob, startBatchWizard, handleCSVUpload, downloadCSVTemplate, startBatchGeneration
-  } = useBatchGenerator({ toast, setView, user, form, extractedQuestions, includeImages, fetchSecure });
-
-  const {
-    emailTo, setEmailTo, emailSending, setEmailSending,
-    exportPdf, exportDocx, handleDownload, sendEmail,
-    downloadScaffoldScripts, downloadProjectBoilerplate
-  } = useDocumentExport({ toast, form, docConfig, wizardMode, report, fetchSecure, setShowScannerModal });
-
-  return () => clearTimeout(splashTimer);
+      return () => clearTimeout(splashTimer);
     } else {
       setIsSplashActive(false);
     }
@@ -145,6 +153,7 @@ export default function Home() {
   }, []);
 
   /* ── THEME ── */
+  const [theme, setTheme] = useState('dark');
   const toggleTheme = () => {
     const next = theme === 'dark' ? 'light' : 'dark';
     setTheme(next);
@@ -152,6 +161,7 @@ export default function Home() {
   };
 
   /* ── TOAST ── */
+  const [toasts, setToasts] = useState([]);
   const toast = useCallback((msg, type = 'info') => {
     const id = Date.now() + Math.random().toString(36).substring(2, 9);
     setToasts(t => [...t, { id, msg, type }]);
@@ -159,97 +169,7 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  
-/* ── AUTH ── */
 
-  useEffect(() => {
-    const checkUser = () => {
-      try {
-        const storedUserStr = localStorage.getItem('assignai_user');
-        if (storedUserStr) {
-          const storedUser = JSON.parse(storedUserStr);
-          if (storedUser && storedUser.email) {
-            setUser(storedUser);
-            return;
-          }
-        }
-      } catch (e) {
-        console.warn('Failed to parse user from local storage');
-      }
-
-      setUser(null);
-      // Only force auth view if they were trying to access protected areas
-      if (view === 'dashboard' || view.startsWith('wizard')) {
-        setView('auth');
-        toast('Session expired. Please login again.', 'error');
-      }
-    };
-    checkUser();
-  }, [view, toast]);
-
-  // Magic Link Auto-Login
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const params = new URLSearchParams(window.location.search);
-    const mEmail = params.get('email');
-    const mOtp = params.get('otp');
-    const mType = params.get('type') || 'login';
-
-    if (mEmail && mOtp) {
-      setAuthEmail(mEmail);
-      setAuthOtp(mOtp);
-      setLoginType(mType);
-
-      const verifyMagicLink = async () => {
-        setIsAuthenticating(true);
-        try {
-          const res = await fetch('/api/auth/verify-otp', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              email: mEmail,
-              code: mOtp,
-              name: '',
-              type: mType
-            })
-          });
-
-          const result = await res.json();
-          if (!res.ok || !result.success) throw new Error(result.error || 'Invalid Magic Link');
-
-          if (result.user) {
-            if (result.token) localStorage.setItem('assignai_token', result.token);
-            localStorage.setItem('assignai_user', JSON.stringify(result.user));
-            setUser(result.user);
-            setView('transition');
-            toast('Logged in successfully via Magic Link!', 'success');
-
-            // Clean up URL
-            window.history.replaceState({}, document.title, window.location.pathname);
-
-            setTimeout(() => setView('dashboard'), 2500);
-          }
-        } catch (e) {
-          toast(e.message || 'Invalid or expired Magic Link', 'error');
-          setView('auth');
-        } finally {
-          setIsAuthenticating(false);
-        }
-      };
-
-      verifyMagicLink();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  
-
-  
-
-  
-
-  /* ── FETCH REAL STATS + REPORT HISTORY ── */
-  // Moved into loadReports() using fetchSecure to bypass strict CSP and auth issues
   /* ── WIZARD STATE ── */
   const [wizStep, setWizStep] = useState(0);
   const INITIAL_FORM = {
@@ -319,6 +239,73 @@ For example, for "operating systems memory paging", title might be "Memory Pagin
   const [genLogs, setGenLogs] = useState([]);
   const [report, setReport] = useState(null);
 
+  const {
+    user, setUser, authEmail, setAuthEmail, authName, setAuthName,
+    authOtp, setAuthOtp, otpSent, setOtpSent, isAuthenticating, setIsAuthenticating,
+    loginType, setLoginType, requestOtp, verifyOtp, signOut
+  } = useAuthSession(toast, view, setView);
+
+  const {
+    batchStep, setBatchStep, batchMode, setBatchMode, batchStudents, setBatchStudents,
+    batchLogs, setBatchLogs, batchProgress, setBatchProgress, isBatchGenerating, setIsBatchGenerating,
+    batchZipBlob, setBatchZipBlob, startBatchWizard, handleCSVUpload, downloadCSVTemplate, startBatchGeneration
+  } = useBatchGenerator({ toast, setView, user, form, extractedQuestions, includeImages, fetchSecure });
+
+  const {
+    emailTo, setEmailTo, emailSending, setEmailSending,
+    exportPdf, exportDocx, handleDownload, sendEmail,
+    downloadScaffoldScripts, downloadProjectBoilerplate
+  } = useDocumentExport({ toast, form, docConfig, wizardMode, report, fetchSecure, setShowScannerModal });
+
+  const { startV2Batch } = useUltraThinGenerator({ 
+    setGenLogs, setGenProgress, setStreamPreviews, setGenerating, setReport, toast, user 
+  });
+
+  /* ── DASHBOARD STATE ── */
+  const [stats, setStats] = useState({ totalReports: 0, creditsRemaining: 0, proStatus: false });
+  const [savedReports, setSavedReports] = useState([]);
+  const [isLoadingData, setIsLoadingData] = useState(false);
+
+  /* ── FETCH REAL STATS + REPORT HISTORY ── */
+  const loadReports = async () => {
+    if (!user) return;
+    setIsLoadingData(true);
+    try {
+      const res = await fetchSecure('/api/reports');
+      if (res.ok) {
+        const data = await res.json();
+        setSavedReports(data.reports || []);
+        if (data.stats) setStats(data.stats);
+      }
+    } catch (e) {
+      console.warn("Could not load reports");
+    } finally {
+      setIsLoadingData(false);
+    }
+  };
+
+  useEffect(() => {
+    if (user && view === 'dashboard') {
+      loadReports();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, view]);
+
+  const deleteReport = async (id) => {
+    try {
+      const res = await fetchSecure(`/api/reports?id=${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        setSavedReports(r => r.filter(x => x.id !== id));
+        toast('Report deleted securely', 'success');
+      } else {
+        toast('Failed to delete report', 'error');
+      }
+    } catch (e) {
+      toast('Error deleting report', 'error');
+    }
+  };
+
+
   /* ── LOCALSTORAGE AUTO-SAVE ── */
   useEffect(() => {
     const saved = localStorage.getItem('assignai-form');
@@ -371,7 +358,7 @@ For example, for "operating systems memory paging", title might be "Memory Pagin
     try {
       const res = await fetchSecure('/api/question-paper/extract', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${user?.token || ''}` },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ rawText })
       });
       const resData = await res.json();
@@ -404,7 +391,7 @@ For example, for "operating systems memory paging", title might be "Memory Pagin
             setExtractStatus('Loading PDF Engine...');
             toast('Loading PDF Engine...', 'info');
             const pdfjsLib = await import('pdfjs-dist/legacy/build/pdf.min.mjs');
-            pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/legacy/build/pdf.worker.min.mjs', import.meta.url).toString();
+            pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@6.0.227/legacy/build/pdf.worker.min.mjs`;
             window.pdfjsLib = pdfjsLib;
           }
           const pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(ev.target.result) }).promise;
@@ -520,7 +507,7 @@ For example, for "operating systems memory paging", title might be "Memory Pagin
       if (wizardMode === 'professional_report') {
         const res = await fetchSecure('/api/professional-report/outline', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${user?.token || ''}` },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             title: form.title,
             subject: form.subject,
@@ -583,6 +570,16 @@ Format: [{"unit": "Component Name", "num": 1, "text": "Detailed engineering impl
   const handleGenerate = async (dataOverride = null) => {
     const dataToProcess = (dataOverride && Array.isArray(dataOverride)) ? dataOverride : extractedQuestions;
     if (dataToProcess.length === 0) { toast('No items to process!', 'error'); return; }
+
+    if (useV2Engine) {
+      try {
+        await startV2Batch(dataToProcess, form, wizardMode);
+      } catch (e) {
+        toast('V2 Engine Failed: ' + e.message, 'error');
+      }
+      return;
+    }
+
     setGenerating(true); setGenProgress(0);
     setGenLogs([{ text: '🔄 Initializing AssignAI Neural Engine...', status: 'active' }]);
 
@@ -1162,8 +1159,7 @@ YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_
         const apiRes = await fetchSecure('/api/reports', {
           method: 'POST',
           headers: {
-            'Content-Type': 'application/json',
-            ...(user?.token ? { 'Authorization': `Bearer ${user.token}` } : {})
+            'Content-Type': 'application/json'
           },
           body: JSON.stringify({
             userId: finalUserId,
@@ -1348,7 +1344,7 @@ Return ONLY a valid JSON object:
       <AnimatePresence>
         {isSplashActive && (
           <motion.div key="intro-splash" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, filter: 'blur(20px)', transition: { duration: 1.5, ease: "easeInOut" } }} style={{ position: 'fixed', inset: 0, zIndex: 99999, background: '#030106', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <TransitionScene />
+
             <div style={{ position: 'absolute', zIndex: 10, pointerEvents: 'none' }}>
               <motion.h2
                 animate={{ opacity: [0.3, 1, 0.3], scale: [0.98, 1, 0.98] }}
@@ -1380,6 +1376,57 @@ Return ONLY a valid JSON object:
                 <button className="btn btn-icon btn-secondary" onClick={toggleTheme} title="Toggle theme">{theme === 'dark' ? '☀️' : '🌙'}</button>
                 {user && (
                   <>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', position: 'relative' }}>
+                      <motion.label 
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                        style={{ fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', background: useV2Engine ? 'linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(16, 185, 129, 0.05))' : 'rgba(255,255,255,0.1)', padding: '6px 12px', borderRadius: '20px', border: `1px solid ${useV2Engine ? 'rgba(16, 185, 129, 0.5)' : '#444'}`, boxShadow: useV2Engine ? '0 0 10px rgba(16, 185, 129, 0.2)' : 'none', transition: 'all 0.3s ease' }}
+                      >
+                        <input type="checkbox" checked={useV2Engine} onChange={(e) => setUseV2Engine(e.target.checked)} style={{ margin: 0, accentColor: '#10b981' }} />
+                        <span style={{ fontWeight: useV2Engine ? '600' : 'normal', color: useV2Engine ? '#10b981' : '#ccc' }}>
+                          {useV2Engine ? '🚀 V2 Engine (Recommended)' : 'V1 Engine (Stable)'}
+                        </span>
+                      </motion.label>
+                      <AnimatePresence>
+                        {showEngineTooltip && (
+                          <motion.div
+                            initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                            style={{
+                              position: 'absolute',
+                              top: '140%',
+                              right: 0,
+                              width: '320px',
+                              background: 'rgba(20, 15, 30, 0.95)',
+                              backdropFilter: 'blur(10px)',
+                              border: '1px solid rgba(139, 92, 246, 0.5)',
+                              boxShadow: '0 10px 30px rgba(0,0,0,0.5), 0 0 20px rgba(139, 92, 246, 0.2)',
+                              borderRadius: '12px',
+                              padding: '1.25rem',
+                              zIndex: 1000,
+                              color: '#fff',
+                            }}
+                          >
+                            <div style={{ position: 'absolute', top: '-6px', right: '40px', width: '10px', height: '10px', background: 'rgba(20, 15, 30, 0.95)', borderTop: '1px solid rgba(139, 92, 246, 0.5)', borderLeft: '1px solid rgba(139, 92, 246, 0.5)', transform: 'rotate(45deg)' }} />
+                            <h4 style={{ margin: '0 0 0.5rem 0', color: '#c084fc', display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '1rem' }}>
+                              <span>⚡</span> Engine Selection
+                            </h4>
+                            <p style={{ margin: '0 0 1rem 0', fontSize: '0.85rem', color: '#cbd5e1', lineHeight: 1.5 }}>
+                              Toggle between <strong>V1 (Stable)</strong> for reliable standard assignments, and <strong>V2 (Recommended)</strong> for advanced linguistic formatting and deep logic extraction! V2 is the default for best results.
+                            </p>
+                            <motion.button
+                              whileHover={{ scale: 1.03, boxShadow: '0 0 15px rgba(217, 70, 239, 0.6)' }}
+                              whileTap={{ scale: 0.95 }}
+                              onClick={() => setShowEngineTooltip(false)}
+                              style={{ width: '100%', padding: '0.6rem', background: 'linear-gradient(to right, #8b5cf6, #d946ef)', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer', boxShadow: '0 4px 10px rgba(0,0,0,0.3)' }}
+                            >
+                              Got it, let's go!
+                            </motion.button>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
                     <div className="user-pill">
                       <div className="user-avatar">
                         {(user.user_metadata?.full_name || user.email)?.[0]?.toUpperCase() || 'G'}
@@ -1866,7 +1913,12 @@ Return ONLY a valid JSON object:
 
               {isAnalyzing ? (
                 <div style={{ textAlign: 'center', padding: '4rem 1rem' }}>
-                  <div className="spinner" style={{ width: '50px', height: '50px', border: '3px solid rgba(139, 92, 246, 0.2)', borderTopColor: '#8b5cf6', borderRadius: '50%', animation: 'spin 1s linear infinite', margin: '0 auto 1.5rem' }}></div>
+                  <div style={{ position: 'relative', width: '80px', height: '80px', margin: '0 auto 1.5rem' }}>
+                    <div className="spinner" style={{ position: 'absolute', inset: 0, border: '3px solid rgba(139, 92, 246, 0.2)', borderTopColor: '#8b5cf6', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
+                    <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.9rem', fontWeight: 'bold', color: '#c084fc', fontFamily: 'monospace' }}>
+                      <AnalyzerProgress />
+                    </div>
+                  </div>
                   <p style={{ color: '#c084fc', fontWeight: 'bold' }}>Running advanced linguistic & academic QA checks...</p>
                   <p style={{ fontSize: '0.85rem', color: '#a0aec0' }}>Evaluating formatting, layout parameters, tone and completeness.</p>
                 </div>
