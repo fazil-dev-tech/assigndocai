@@ -133,11 +133,20 @@ export async function GET(request) {
       .order('created_at', { ascending: false })
       .range(offset, offset + limit - 1);
 
-    if (error) throw error;
+    const { data: allReportsForStats } = await supabase
+      .from('reports')
+      .select('word_count')
+      .eq('user_id', userId);
+
+    const totalWords = allReportsForStats ? allReportsForStats.reduce((sum, r) => sum + (r.word_count || 0), 0) : 0;
 
     return NextResponse.json({ 
       success: true, 
       reports: data,
+      stats: {
+        reports: count,
+        words: totalWords
+      },
       pagination: {
         page,
         limit,

@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 export default function GenerationTerminal({ progress, logs, streamPreview, isComplete, onFinish, onPreview, onEdit }) {
   const terminalRef = useRef(null);
+  const previewRef = useRef(null);
   const [secondsElapsed, setSecondsElapsed] = useState(0);
   const [startTime] = useState(() => Date.now());
   const [metrics, setMetrics] = useState({
@@ -12,6 +13,34 @@ export default function GenerationTerminal({ progress, logs, streamPreview, isCo
     networkOps: 3
   });
   const [stampedLogs, setStampedLogs] = useState([]);
+  const [displayProgress, setDisplayProgress] = useState(0);
+
+  // Smooth linear progression so the meter perfectly tracks the server
+  useEffect(() => {
+    let animationFrame;
+    let lastTime = performance.now();
+
+    const animate = (time) => {
+      const delta = time - lastTime;
+      lastTime = time;
+
+      setDisplayProgress(current => {
+        if (isComplete) return 100;
+        let next = current;
+        if (progress > current) {
+          next += (progress - current) * 0.05 * (delta / 16);
+        } else {
+          next += 0.001 * (delta / 16);
+        }
+        return next > 100 ? 100 : next;
+      });
+      
+      animationFrame = requestAnimationFrame(animate);
+    };
+
+    animationFrame = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(animationFrame);
+  }, [progress, isComplete]);
 
   // Preserve unique timestamps for logs
   useEffect(() => {
@@ -19,19 +48,31 @@ export default function GenerationTerminal({ progress, logs, streamPreview, isCo
       setStampedLogs(prev => {
       return logs.map((log, i) => {
         if (prev[i]) return prev[i]; // Keep existing stamped log
-        const timestamp = new Date().toISOString().split('T')[1].split('.')[0];
+        
+        // Calculate relative time elapsed instead of arbitrary UTC time
+        const elapsed = Math.floor((Date.now() - startTime) / 1000);
+        const m = Math.floor(elapsed / 60).toString().padStart(2, '0');
+        const s = (elapsed % 60).toString().padStart(2, '0');
+        const timestamp = `${m}:${s}`;
+        
         return { original: log, timestamp };
       });
     });
     });
-  }, [logs]);
+  }, [logs, startTime]);
 
-  // Auto-scroll terminal
+  // Auto-scroll terminal and preview
   useEffect(() => {
     if (terminalRef.current) {
       terminalRef.current.scrollTop = terminalRef.current.scrollHeight;
     }
   }, [logs]);
+
+  useEffect(() => {
+    if (previewRef.current) {
+      previewRef.current.scrollTop = previewRef.current.scrollHeight;
+    }
+  }, [streamPreview]);
 
   // High-frequency realistic metric simulation
   useEffect(() => {
@@ -77,17 +118,17 @@ export default function GenerationTerminal({ progress, logs, streamPreview, isCo
 
   // Determine stage based on progress
   let currentStage = 'Preparing Input';
-  if (progress > 10) currentStage = 'Applying Template Constraints';
-  if (progress > 25) currentStage = 'Researching Architecture';
-  if (progress > 45) currentStage = 'Drafting Module Outlines';
-  if (progress > 60) currentStage = 'Generating Content & Code (Uncapped)';
-  if (progress > 85) currentStage = 'Performing Quality Audit';
-  if (progress >= 100) currentStage = 'Generation Complete';
+  if (displayProgress > 10) currentStage = 'Applying Template Constraints';
+  if (displayProgress > 25) currentStage = 'Researching Architecture';
+  if (displayProgress > 45) currentStage = 'Drafting Module Outlines';
+  if (displayProgress > 60) currentStage = 'Generating Content & Code (Uncapped)';
+  if (displayProgress > 85) currentStage = 'Performing Quality Audit';
+  if (displayProgress >= 100) currentStage = 'Generation Complete';
 
   // Calculate SVG Circle Dash array for progress ring
   const radius = 35;
   const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference - (progress / 100) * circumference;
+  const strokeDashoffset = circumference - (displayProgress / 100) * circumference;
 
   return (
     <motion.div 
@@ -174,9 +215,9 @@ export default function GenerationTerminal({ progress, logs, streamPreview, isCo
           </div>
           </div>
         </div>
-      {/* 3D Neural Core Meter */}
-      <div style={{ display: 'flex', justifyContent: 'center', margin: '1.25rem 0' }}>
-        <div style={{ position: 'relative', width: '150px', height: '150px', display: 'flex', alignItems: 'center', justifyContent: 'center', transform: 'scale(1.25)' }}>
+      {/* 3D Neural Core Meter & Live Process Monitor */}
+      <div style={{ display: 'flex', gap: '2rem', margin: '1.25rem 0', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ position: 'relative', width: '150px', height: '150px', display: 'flex', alignItems: 'center', justifyContent: 'center', transform: 'scale(1.25)', flexShrink: 0 }}>
           
           {/* Outer Ring - Slow Spin */}
           <motion.svg 
@@ -231,7 +272,7 @@ export default function GenerationTerminal({ progress, logs, streamPreview, isCo
             transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
           >
              <span style={{ color: '#10b981', fontSize: '1.25rem', fontWeight: '900', fontFamily: '"JetBrains Mono", monospace', textShadow: '0 0 15px rgba(16,185,129,0.8)', lineHeight: '1.2' }}>
-                {Math.round(progress)}%
+                {Math.floor(displayProgress)}%
              </span>
              <span style={{ color: '#10b981', fontSize: '0.5rem', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '1px', opacity: 0.9, marginTop: '2px' }}>
                 {isComplete ? 'Done' : 'Processing'}
@@ -239,6 +280,47 @@ export default function GenerationTerminal({ progress, logs, streamPreview, isCo
           </motion.div>
 
         </div>
+
+        {/* Live Content Stream Preview (Process Monitoring) */}
+        {Object.values(streamPreview || {}).length > 0 && (
+          <motion.div 
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            style={{ 
+              flex: '1 1 300px',
+              maxWidth: '500px',
+              background: 'rgba(0, 0, 0, 0.4)', 
+              borderRadius: '16px', 
+              border: '1px solid rgba(56, 189, 248, 0.15)',
+              boxShadow: 'inset 0 0 20px rgba(0,0,0,0.5)',
+              padding: '1.25rem',
+              overflow: 'hidden',
+              position: 'relative'
+            }}
+          >
+             <div style={{ color: '#38bdf8', fontSize: '0.75rem', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '0.8rem', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 'bold', fontFamily: '"JetBrains Mono", monospace' }}>
+               <motion.div animate={{ opacity: [1, 0, 1] }} transition={{ duration: 1.5, repeat: Infinity }} style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#38bdf8', boxShadow: '0 0 10px #38bdf8' }} />
+               Process Monitor: Live Sync
+             </div>
+             
+             <div 
+                ref={previewRef}
+                className="live-stream-preview"
+                style={{ 
+                  color: 'rgba(255,255,255,0.85)', 
+                  fontSize: '0.85rem', 
+                  fontFamily: '"Inter", "Helvetica Neue", sans-serif',
+                  lineHeight: '1.6',
+                  height: '110px',
+                  overflowY: 'auto',
+                  maskImage: 'linear-gradient(to top, black 80%, transparent 100%)',
+                  WebkitMaskImage: 'linear-gradient(to top, black 80%, transparent 100%)'
+                }}
+             >
+                <div dangerouslySetInnerHTML={{ __html: Object.values(streamPreview || {}).join('<br/><br/>') }} />
+             </div>
+          </motion.div>
+        )}
       </div>
 
       {/* Terminal Log Panel — Full Width */}

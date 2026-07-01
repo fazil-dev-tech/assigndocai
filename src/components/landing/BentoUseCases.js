@@ -5,7 +5,7 @@ import { motion, useMotionValue, useSpring, useTransform, AnimatePresence, useIn
 import { FileText, Code, GraduationCap, Sparkles } from 'lucide-react';
 
 export const BentoUseCases = ({ isMobile }) => {
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [activeIndex, setActiveIndex] = useState(null);
 
   return (
     <motion.div 
@@ -362,14 +362,14 @@ const AssignmentVisual = ({ isHovered }) => {
     <div style={{ position: 'relative', width: '100%', height: '100%', minHeight: '240px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
       <motion.div 
         animate={{ 
-          scale: isHovered ? 1.05 : 0.75,
-          y: isHovered ? 20 : -10,
+          scale: isHovered ? 0.75 : 0.55,
+          y: isHovered ? 0 : -10,
           rotateX: isHovered ? 5 : 0,
           rotateY: isHovered ? -8 : 0,
           boxShadow: isHovered ? '0 30px 60px rgba(59,130,246,0.4), 0 0 40px rgba(59,130,246,0.1)' : '0 15px 30px rgba(0,0,0,0.5)'
         }}
         transition={{ type: 'spring', stiffness: 300, damping: 15 }}
-        style={{ width: '100%', maxWidth: '300px', background: '#0d1117', border: '1px solid #30363d', borderRadius: '12px', overflow: 'hidden', transformStyle: 'preserve-3d' }}
+        style={{ width: '100%', maxWidth: '260px', background: '#0d1117', border: '1px solid #30363d', borderRadius: '24px', overflow: 'hidden', transformStyle: 'preserve-3d' }}
       >
         {/* Title Bar */}
         <div style={{ display: 'flex', alignItems: 'center', padding: '10px 14px', borderBottom: '1px solid #21262d', background: '#161b22' }}>

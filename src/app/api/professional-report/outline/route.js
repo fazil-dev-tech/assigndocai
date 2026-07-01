@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { parseJsonSafe } from '@/utils/jsonUtils';
 import { requireAuth, AuthError } from '@/utils/authMiddleware';
 import { askServerAI } from '@/utils/aiServer';
 import { z } from 'zod';
@@ -51,7 +52,7 @@ Format: [{"unit": "Chapter Name", "num": 1, "text": "Detailed chapter subtitle/d
     let parsedJson = [];
     try {
       const cleanJson = resText.replace(/```json/gi, '').replace(/```/g, '').trim();
-      parsedJson = JSON.parse(cleanJson);
+      parsedJson = parseJsonSafe(cleanJson);
     } catch (e) {
        console.error("AI Parse error on outline:", e);
        // Fallback

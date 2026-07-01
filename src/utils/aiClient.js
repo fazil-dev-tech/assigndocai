@@ -1,4 +1,5 @@
 import { fetchSecure } from './fetchSecure';
+import { parseJsonSafe } from '@/utils/jsonUtils';
 
 /**
  * ═══════════════════════════════════════════════════════════════
@@ -57,7 +58,7 @@ export async function askAI(prompt, onChunk, options = {}) {
                 const jsonStr = trimmed.substring(trimmed.indexOf(':') + 1).trim();
                 if (!jsonStr || jsonStr === '[DONE]') continue;
                 
-                const json = JSON.parse(jsonStr);
+                const json = parseJsonSafe(jsonStr);
                 const content = json.choices?.[0]?.delta?.content || '';
                 if (content) {
                   accumulatedText += content;
@@ -81,7 +82,7 @@ export async function askAI(prompt, onChunk, options = {}) {
                 const jsonStr = trimmed.substring(trimmed.indexOf(':') + 1).trim();
                 if (!jsonStr || jsonStr === '[DONE]') continue;
                 
-                const json = JSON.parse(jsonStr);
+                const json = parseJsonSafe(jsonStr);
                 const content = json.choices?.[0]?.delta?.content || '';
                 if (content) {
                   accumulatedText += content;

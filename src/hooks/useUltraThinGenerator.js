@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { parseJsonSafe } from '@/utils/jsonUtils';
 
 export function useUltraThinGenerator({ 
   setGenLogs, 
@@ -50,7 +51,7 @@ export function useUltraThinGenerator({
               try {
                 const jsonStr = trimmed.substring(5).trim();
                 if (jsonStr === '[DONE]') continue;
-                const json = JSON.parse(jsonStr);
+                const json = parseJsonSafe(jsonStr);
 
                 switch (json.type) {
                   case 'log':

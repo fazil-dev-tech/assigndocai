@@ -1,4 +1,5 @@
 "use client";
+import { parseJsonSafe } from '@/utils/jsonUtils';
 
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -117,7 +118,7 @@ Return ONLY a valid JSON array of objects. Do not wrap in markdown or markdown c
 Format: [{"unit": "Chapter Name", "num": 1, "text": "Detailed chapter description"}]`;
           const response = await askAI(clientPrompt);
           const cleanJson = response.replace(/```json/gi, '').replace(/```/g, '').trim();
-          const parsed = JSON.parse(cleanJson);
+          const parsed = parseJsonSafe(cleanJson);
           if (Array.isArray(parsed) && parsed.length > 0) {
             setExtractedChapters((parsed || []).map((q, i) => ({ ...q, id: i, included: true })));
             setIsExtracting(false);
@@ -192,7 +193,7 @@ Format: [{"unit": "Sub-topic name", "text": "Detailed description of the sub-top
       
       const responseText = await askAI(prompt);
       const cleanJson = responseText.replace(/```json/gi, '').replace(/```/g, '').trim();
-      const parsed = JSON.parse(cleanJson);
+      const parsed = parseJsonSafe(cleanJson);
       
       if (Array.isArray(parsed) && parsed.length > 0) {
         const newChapters = (parsed || []).map((sub, i) => ({

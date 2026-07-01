@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireAuth, AuthError } from '@/utils/authMiddleware';
 import { generateText, generateTextStream } from '@/services/ai/providerRouter';
-
+import { parseJsonSafe } from '@/utils/jsonUtils';
 export const maxDuration = 300;
 
 const cleanHtmlContent = (html) => {
@@ -41,6 +41,15 @@ export async function POST(request) {
         try {
           sendEvent('log', { msg: '🚀 Initializing AssignAI V2 Ultra-Thin Engine...' });
           let completedCount = 0;
+          const qProgress = new Map();
+
+          const updateOverallProgress = () => {
+            let sum = 0;
+            for (let i = 0; i < questions.length; i++) sum += qProgress.get(i) || 0;
+            const avg = sum / (questions.length || 1);
+            // Send exact float for perfectly smooth client lerping
+            sendEvent('progress', { val: 10 + (avg * 0.8) });
+          };
 
           const askAI = async (prompt, onChunk, options = {}) => {
             if (onChunk) {
@@ -63,7 +72,7 @@ export async function POST(request) {
                       try {
                         const jsonStr = trimmed.substring(trimmed.indexOf(':') + 1).trim();
                         if (!jsonStr || jsonStr === '[DONE]') continue;
-                        const json = JSON.parse(jsonStr);
+                        const json = parseJsonSafe(jsonStr);
                         const content = json.choices?.[0]?.delta?.content || '';
                         if (content) {
                           accumulatedText += content;
@@ -81,7 +90,7 @@ export async function POST(request) {
                       try {
                         const jsonStr = trimmed.substring(trimmed.indexOf(':') + 1).trim();
                         if (!jsonStr || jsonStr === '[DONE]') continue;
-                        const json = JSON.parse(jsonStr);
+                        const json = parseJsonSafe(jsonStr);
                         const content = json.choices?.[0]?.delta?.content || '';
                         if (content) {
                           accumulatedText += content;
@@ -131,6 +140,10 @@ export async function POST(request) {
                 sendEvent('log', { msg: `✨ ${qStr}: Pass 1 (Researching)...` });
                 
                 let rawMarkdown = await askAI(contentPrompt, (txt) => {
+                  // Asymptotic curve: approaches 60 but never strictly stops early
+                  const chunkProg = 60 * (1 - Math.exp(-txt.length / 4000));
+                  qProgress.set(index, chunkProg);
+                  updateOverallProgress();
                   sendEvent('preview', { id: q.id, text: `[Core 1] ${txt}` });
                 }, { role: 'researcher' });
 
@@ -149,6 +162,9 @@ export async function POST(request) {
                   sendEvent('log', { msg: `🛡️ ${qStr}: Pass 1.5 (Fact Checking / Auditing)...` });
                   const auditorPrompt = `You are a strict Enterprise Academic Auditor. Review the following report chapter draft. Verify all claims, ensure logical flow, and absolutely eliminate any hallucinated statistics. Output the fully sanitized and verified markdown chapter. Keep the same structure.\n\nDraft:\n${rawMarkdown}`;
                   rawMarkdown = await askAI(auditorPrompt, (txt) => {
+                    const chunkProg = 60 + (15 * (1 - Math.exp(-txt.length / 3000)));
+                    qProgress.set(index, chunkProg);
+                    updateOverallProgress();
                     sendEvent('preview', { id: q.id, text: `[Core 1] 🛡️ Fact-Checking...\n\n${txt}` });
                   }, { role: 'researcher' });
                 }
@@ -164,6 +180,11 @@ export async function POST(request) {
                 }
 
                 let currentText = await askAI(formatPrompt, (txt) => {
+                  const baseProg = wizardMode === 'professional_report' ? 75 : 60;
+                  const remainProg = 100 - baseProg;
+                  const chunkProg = baseProg + (remainProg * (1 - Math.exp(-txt.length / 4000)));
+                  qProgress.set(index, chunkProg);
+                  updateOverallProgress();
                   sendEvent('preview', { id: q.id, text: `[Core 2] ${txt}\n\n(Formatting...)` });
                 }, { role: 'typesetter' });
 
@@ -187,13 +208,14 @@ export async function POST(request) {
             }
 
             if (success) {
+              qProgress.set(index, 100);
+              updateOverallProgress();
               sendEvent('complete', { id: q.id, text: answerText });
               sendEvent('log', { msg: `✅ ${qStr} complete` });
             } else {
               sendEvent('log', { msg: `❌ ${qStr} failed` });
             }
             completedCount++;
-            sendEvent('progress', { val: 10 + Math.round((completedCount / questions.length) * 80) });
           };
 
           for (let i = 0; i < questions.length; i += CONCURRENCY_LIMIT) {

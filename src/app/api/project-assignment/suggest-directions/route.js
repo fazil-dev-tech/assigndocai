@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { parseJsonSafe } from '@/utils/jsonUtils';
 import { requireAuth, AuthError } from '@/utils/authMiddleware';
 import { askServerAI } from '@/utils/aiServer';
 import { z } from 'zod';
@@ -50,7 +51,7 @@ Return ONLY valid JSON in this format:
     let suggestions = [];
     try {
       const jsonMatch = response.match(/\[[\s\S]*\]/);
-      suggestions = JSON.parse(jsonMatch ? jsonMatch[0] : response);
+      suggestions = parseJsonSafe(jsonMatch ? jsonMatch[0] : response);
     } catch (err) {
       console.warn("AI JSON Parse Error in suggest-directions, using fallback:", err);
       suggestions = [

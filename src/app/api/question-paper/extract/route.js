@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { parseJsonSafe } from '@/utils/jsonUtils';
 import { requireAuth, AuthError } from '@/utils/authMiddleware';
 import { askServerAI } from '@/utils/aiServer';
 import { z } from 'zod';
@@ -49,7 +50,7 @@ ${parsed.data.rawText.substring(0, 8000)}`;
     let parsedJson = [];
     try {
       const cleanJson = jsonText.replace(/```json/gi, '').replace(/```/g, '').trim();
-      parsedJson = JSON.parse(cleanJson);
+      parsedJson = parseJsonSafe(cleanJson);
     } catch (e) {
        console.error("AI Parse error on extraction:", e);
        // Fallback

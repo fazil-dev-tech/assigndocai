@@ -1,4 +1,5 @@
 "use client";
+import { parseJsonSafe } from '@/utils/jsonUtils';
 
 import React, { useState } from 'react';
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
@@ -141,7 +142,7 @@ ${rawText.substring(0, 8000)}`;
 
       let jsonText = await askAI(prompt);
       jsonText = jsonText.replace(/```json/gi, '').replace(/```/g, '').trim();
-      let parsed = JSON.parse(jsonText);
+      let parsed = parseJsonSafe(jsonText);
 
       let questionsData = [];
       if (parsed.questions) {

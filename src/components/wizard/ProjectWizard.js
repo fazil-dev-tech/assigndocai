@@ -1,4 +1,5 @@
 "use client";
+import { parseJsonSafe } from '@/utils/jsonUtils';
 
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -94,12 +95,14 @@ export default function ProjectWizard({ form, setForm, onComplete, onBack, askAI
     }
     setIsDetectingStack(true);
     try {
+      const augmentedIntent = `${form.unifiedIntent || ''} ${form.frontendPreference ? `(Frontend MUST be ${form.frontendPreference})` : ''} ${form.backendPreference ? `(Backend MUST be ${form.backendPreference})` : ''} ${form.databaseType ? `(Database MUST be ${form.databaseType})` : ''}`.trim();
+
       const res = await fetchSecure('/api/copilot/techstack', {
         method: 'POST',
         body: JSON.stringify({ 
           title: form.title, 
           subject: form.subject,
-          intent: form.unifiedIntent,
+          intent: augmentedIntent,
           customInstructions: form.customInstructions
         })
       }, 1);
@@ -122,7 +125,11 @@ The user is building a software project and needs the perfect modern technology 
 Title: "${form.title}"
 Domain: "${form.subject || 'Software Engineering'}"
 Architecture Intent: "${form.unifiedIntent || 'Standard web application'}"
+Frontend Preference: "${form.frontendPreference || 'Any'}"
+Backend Preference: "${form.backendPreference || 'Any'}"
+Database Preference: "${form.databaseType || 'Any'}"
 
+CRITICAL INSTRUCTION: You MUST include the user's preferred frontend, backend, and database technologies in your final output if they are provided.
 Select exactly 5 to 7 specific, modern technologies that would be perfect for this project.
 Your output MUST be a simple comma-separated list of technology names.
 Do not add any explanations. Do not use quotes or bullet points.
@@ -162,7 +169,7 @@ Output the comma-separated list now:`;
       Return ONLY a valid JSON object with the keys "architectureStyle" (e.g., "Microservices", "MVC", "Event-Driven", "Serverless") and "databaseType" (e.g., "PostgreSQL Relational", "MongoDB NoSQL"). Do not wrap in markdown or add explanations.`;
       const resText = await askAI(prompt);
       const clean = resText.replace(/```json/gi, '').replace(/```/g, '').trim();
-      const parsed = JSON.parse(clean);
+      const parsed = parseJsonSafe(clean);
       setForm(prev => ({
         ...prev,
         architectureStyle: parsed.architectureStyle || prev.architectureStyle,
@@ -242,7 +249,7 @@ Return ONLY a valid JSON array of objects. Do not wrap in markdown or markdown c
 Format: [{"unit": "Component Name", "num": 1, "text": "Detailed engineering implementation step/requirement details"}]`;
           const response = await askAI(clientPrompt);
           const cleanJson = response.replace(/```json/gi, '').replace(/```/g, '').trim();
-          const parsed = JSON.parse(cleanJson);
+          const parsed = parseJsonSafe(cleanJson);
           if (Array.isArray(parsed) && parsed.length > 0) {
             setExtractedSections((parsed || []).map((q, i) => ({ ...q, id: i, included: true })));
             setIsExtracting(false);
@@ -302,7 +309,7 @@ Return ONLY a valid JSON array of 1 object.
 Format: [{"unit": "Database Schema Design (ER Diagram - Mermaid)", "text": "Detailed schema tables and relationships..."}]`;
       const responseText = await askAI(prompt);
       const cleanJson = responseText.replace(/```json/gi, '').replace(/```/g, '').trim();
-      const parsed = JSON.parse(cleanJson);
+      const parsed = parseJsonSafe(cleanJson);
       
       if (Array.isArray(parsed) && parsed.length > 0) {
         const newChapter = {
@@ -329,7 +336,7 @@ Return ONLY a valid JSON array of 1 object.
 Format: [{"unit": "API Endpoints Specification", "text": "List of core endpoints, methods, and payloads..."}]`;
       const responseText = await askAI(prompt);
       const cleanJson = responseText.replace(/```json/gi, '').replace(/```/g, '').trim();
-      const parsed = JSON.parse(cleanJson);
+      const parsed = parseJsonSafe(cleanJson);
       
       if (Array.isArray(parsed) && parsed.length > 0) {
         const newChapter = {
@@ -446,70 +453,7 @@ Format: [{"unit": "API Endpoints Specification", "text": "List of core endpoints
                 />
               </div>
 
-              {/* TEMPLATE-SPECIFIC INPUTS */}
-              {form.selectedTemplate === 'web_app' && (
-                <div style={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1rem', background: 'rgba(59, 130, 246, 0.05)', padding: '1rem', borderRadius: '12px', border: '1px solid rgba(59, 130, 246, 0.2)' }}>
-                  <div>
-                    <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Frontend Preference</label>
-                    <input className="form-control" value={form.frontendPref || ''} onChange={e => setForm({...form, frontendPref: e.target.value})} placeholder="e.g., React, Vue, Next.js" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Backend Preference</label>
-                    <input className="form-control" value={form.backendPref || ''} onChange={e => setForm({...form, backendPref: e.target.value})} placeholder="e.g., Node.js, Spring Boot" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Database Type</label>
-                    <input className="form-control" value={form.dbPref || ''} onChange={e => setForm({...form, dbPref: e.target.value})} placeholder="e.g., MongoDB, PostgreSQL" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
-                  </div>
-                </div>
-              )}
 
-              {form.selectedTemplate === 'ai_ml' && (
-                <div style={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1rem', background: 'rgba(59, 130, 246, 0.05)', padding: '1rem', borderRadius: '12px', border: '1px solid rgba(59, 130, 246, 0.2)' }}>
-                  <div>
-                    <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Dataset Link/Description</label>
-                    <input className="form-control" value={form.datasetLink || ''} onChange={e => setForm({...form, datasetLink: e.target.value})} placeholder="e.g., Kaggle Titanic, local CSV" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Model Type</label>
-                    <input className="form-control" value={form.modelType || ''} onChange={e => setForm({...form, modelType: e.target.value})} placeholder="e.g., CNN, Random Forest, LLM" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Evaluation Metrics</label>
-                    <input className="form-control" value={form.evalMetrics || ''} onChange={e => setForm({...form, evalMetrics: e.target.value})} placeholder="e.g., Accuracy, F1-Score, RMSE" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
-                  </div>
-                </div>
-              )}
-
-              {form.selectedTemplate === 'dbms' && (
-                <div style={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1rem', background: 'rgba(59, 130, 246, 0.05)', padding: '1rem', borderRadius: '12px', border: '1px solid rgba(59, 130, 246, 0.2)' }}>
-                  <div>
-                    <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Core Entities (Comma separated)</label>
-                    <input className="form-control" value={form.coreEntities || ''} onChange={e => setForm({...form, coreEntities: e.target.value})} placeholder="e.g., Users, Orders, Products" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Database Target</label>
-                    <input className="form-control" value={form.dbTarget || ''} onChange={e => setForm({...form, dbTarget: e.target.value})} placeholder="e.g., PostgreSQL, Oracle, MySQL" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Normalization Level</label>
-                    <input className="form-control" value={form.normLevel || ''} onChange={e => setForm({...form, normLevel: e.target.value})} placeholder="e.g., 3NF, BCNF" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
-                  </div>
-                </div>
-              )}
-
-              {form.selectedTemplate === 'final_year' && (
-                <div style={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', background: 'rgba(59, 130, 246, 0.05)', padding: '1rem', borderRadius: '12px', border: '1px solid rgba(59, 130, 246, 0.2)' }}>
-                  <div>
-                    <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Project Phase</label>
-                    <input className="form-control" value={form.projectPhase || ''} onChange={e => setForm({...form, projectPhase: e.target.value})} placeholder="e.g., Phase 1 (Synopsis), Phase 2 (Implementation)" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Novelty / Research Gap</label>
-                    <input className="form-control" value={form.researchGap || ''} onChange={e => setForm({...form, researchGap: e.target.value})} placeholder="e.g., What makes this unique?" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
-                  </div>
-                </div>
-              )}
 
               <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', marginTop: '1rem' }}>
                 <motion.button 

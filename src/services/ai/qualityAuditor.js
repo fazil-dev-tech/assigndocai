@@ -1,4 +1,5 @@
 import { QUALITY_AUDIT_PROMPT } from './promptTemplates';
+import { parseJsonSafe } from '@/utils/jsonUtils';
 
 export async function runQualityAudit(text, askAIFunction) {
   try {
@@ -8,7 +9,7 @@ export async function runQualityAudit(text, askAIFunction) {
     const jsonMatch = result.match(/\{[\s\S]*\}/);
     if (!jsonMatch) throw new Error("No JSON object found in response");
     const clean = jsonMatch[0].trim();
-    return JSON.parse(clean);
+    return parseJsonSafe(clean);
   } catch (err) {
     return {
       score: 80,

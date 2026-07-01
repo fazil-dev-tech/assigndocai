@@ -4,6 +4,8 @@
 import AdminStatsCards from '../../components/admin/AdminStatsCards';
 import AdminUsersTable from '../../components/admin/AdminUsersTable';
 import AdminReportsTable from '../../components/admin/AdminReportsTable';
+import BatchWizardAdminWrapper from '@/components/wizard/BatchWizardAdminWrapper';
+import DocumentEditor from '@/components/editor/DocumentEditor';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence, useMotionValue, useTransform, useSpring } from 'framer-motion';
 import { createClient } from '@/utils/supabase/client';
@@ -123,23 +125,33 @@ export default function FuturisticAdminPortal() {
   const [ping, setPing] = useState('...');
   const [selectedUser, setSelectedUser] = useState(null);
   const [viewingReport, setViewingReport] = useState(null);
-  const handleInspectReport = async (r) => {
-    try {
-      const token = localStorage.getItem('assignai_admin_token');
-      const res = await fetch('/api/admin786?reportId=' + r.id, {
-        headers: { 'Authorization': 'Bearer ' + token }
-      });
-      const data = await res.json();
-      if (data.report) {
-        setViewingReport(data.report);
-      } else {
-        alert('Could not fetch full report details');
+  
+  // States for DocumentEditor embedded in Admin
+  const [adminEditorForm, setAdminEditorForm] = useState({});
+  const [adminDocConfig, setAdminDocConfig] = useState({ marginTop: 13, marginBottom: 13, marginLeft: 13, marginRight: 13, fontSize: 12 });
+  const [parsedAdminAnswers, setParsedAdminAnswers] = useState([]);
+  
+  useEffect(() => {
+    if (viewingReport) {
+      let answers = [];
+      try { 
+        answers = JSON.parse(viewingReport.html_content); 
+      } catch (e) { 
+        answers = [{ answerHTML: viewingReport.html_content }]; 
       }
-    } catch (e) {
-      console.error(e);
-      alert('Error fetching report details');
+      setParsedAdminAnswers(answers);
+      setAdminEditorForm({
+        subject: viewingReport.course_name?.split(' |')[0] || viewingReport.assignment_title || 'Report',
+        title: viewingReport.assignment_title || 'Untitled Report',
+        dept: 'SIT',
+        inst: 'SIT',
+        headerLeft: 'Academic year - 2025-26',
+        headerRight: viewingReport.course_name?.split(' |')[0] || viewingReport.assignment_title
+      });
     }
-  };
+  }, [viewingReport]);
+
+
 
 
   const [auditSort, setAuditSort] = useState('newest'); // newest, oldest, words_high
@@ -422,6 +434,23 @@ export default function FuturisticAdminPortal() {
 
   const deleteReport = (id) => {
     requestConfirm('Delete Report', `Delete this report from the database?`, () => executeDeleteReport(id));
+  };
+
+  const handleInspectReport = async (r) => {
+    toast('Fetching report details...', 'info');
+    try {
+      const adminToken = localStorage.getItem('assignai_admin_token') || '';
+      const res = await fetch(`/api/admin786?reportId=${r.id}`, {
+        headers: { 'Authorization': `Bearer ${adminToken}` }
+      });
+      if (!res.ok) throw new Error('Failed to load full report content');
+      const data = await res.json();
+      setViewingReport(data.report || r);
+      toast('Report loaded', 'success');
+    } catch (err) {
+      toast(err.message, 'error');
+      setViewingReport(r);
+    }
   };
 
 
@@ -853,8 +882,8 @@ export default function FuturisticAdminPortal() {
                   <Clock size={14} color="#e11d48" />
                   {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
                 </div>
-                <button onClick={() => window.location.href = '/'} style={{ padding: '8px 18px', background: 'linear-gradient(135deg, #e11d48, #be123c)', border: 'none', borderRadius: '20px', color: '#ffffff', fontSize: '0.85rem', fontWeight: 700, cursor: 'pointer', transition: 'all 0.2s', boxShadow: '0 4px 12px rgba(225, 29, 72, 0.2)' }} onMouseOver={(e) => {e.target.style.transform = 'translateY(-1px)'}} onMouseOut={(e) => {e.target.style.transform = 'translateY(0)'}}>
-                  Launch Web App â†—
+                <button onClick={() => window.location.href = '/'} style={{ padding: '8px 18px', background: 'linear-gradient(135deg, #e11d48, #be123c)', border: 'none', borderRadius: '20px', color: '#ffffff', fontSize: '0.85rem', fontWeight: 700, cursor: 'pointer', transition: 'all 0.2s', boxShadow: '0 4px 12px rgba(225, 29, 72, 0.2)', display: 'flex', alignItems: 'center', gap: '6px' }} onMouseOver={(e) => {e.target.style.transform = 'translateY(-1px)'}} onMouseOut={(e) => {e.target.style.transform = 'translateY(0)'}}>
+                  Launch Web App <ExternalLink size={14} />
                 </button>
               </div>
             </div>
@@ -866,7 +895,7 @@ export default function FuturisticAdminPortal() {
               {activeTab === 'dashboard' && (
                 <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: "easeOut" }}>
                   <AdminStatsCards 
-                      dbUsers={dbUsers} 
+                      dbUsers={usersData} 
                       savedReports={savedReports} 
                       stats={stats} 
                       uptimeDays={uptimeDays} 
@@ -906,13 +935,7 @@ export default function FuturisticAdminPortal() {
                         style={{ padding: '1.5rem', cursor: 'pointer', borderRadius: '20px', transition: 'transform 0.2s' }}
                       >
                         <div 
-                          onClick={() => {
-                            // Using sessionStorage to pass the intent to start Batch Wizard on the main app
-                            if (typeof window !== 'undefined') {
-                              sessionStorage.setItem('auto_start_batch', 'true');
-                              window.location.href = '/';
-                            }
-                          }}
+                          onClick={() => setActiveTab('batch-generator')}
                           style={{ display: 'flex', flexDirection: 'column', height: '100%' }}
                         >
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem' }}>
@@ -984,7 +1007,7 @@ export default function FuturisticAdminPortal() {
                                   +{r.word_count?.toLocaleString()}
                                 </td>
                                 <td style={{ padding: '1.2rem 1.5rem', textAlign: 'center' }}>
-                                  <button onClick={() => setViewingReport(r)} style={{ background: 'transparent', border: 'none', color: '#0f172a', cursor: 'pointer', padding: '5px', transition: 'transform 0.2s' }} onMouseOver={e=>e.currentTarget.style.transform='scale(1.2)'} onMouseOut={e=>e.currentTarget.style.transform='scale(1)'}>
+                                  <button onClick={() => handleInspectReport(r)} style={{ background: 'transparent', border: 'none', color: '#0f172a', cursor: 'pointer', padding: '5px', transition: 'transform 0.2s' }} onMouseOver={e=>e.currentTarget.style.transform='scale(1.2)'} onMouseOut={e=>e.currentTarget.style.transform='scale(1)'}>
                                     <Eye size={18} />
                                   </button>
                                   <button onClick={() => deleteReport(r.id)} style={{ background: 'transparent', border: 'none', color: '#e11d48', cursor: 'pointer', padding: '5px', marginLeft: '10px', transition: 'transform 0.2s' }} onMouseOver={e=>e.currentTarget.style.transform='scale(1.2)'} onMouseOut={e=>e.currentTarget.style.transform='scale(1)'}>
@@ -1018,7 +1041,7 @@ export default function FuturisticAdminPortal() {
                               +{r.word_count?.toLocaleString()} <span style={{ fontSize: '0.7rem', color: '#94a3b8', fontWeight: 700, textTransform: 'uppercase' }}>Tokens</span>
                             </div>
                             <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem', borderTop: '1px solid rgba(226,232,240,1)', paddingTop: '1rem' }}>
-                              <button onClick={() => setViewingReport(r)} style={{ flex: 1, padding: '8px', background: '#ffffff', border: '1px solid rgba(226,232,240,1)', color: '#0f172a', borderRadius: '8px', cursor: 'pointer', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', transition: 'background 0.2s', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }} onMouseOver={e=>e.currentTarget.style.background='rgba(241, 245, 249, 1)'} onMouseOut={e=>e.currentTarget.style.background='#ffffff'}><Eye size={16}/> Inspect</button>
+                              <button onClick={() => handleInspectReport(r)} style={{ flex: 1, padding: '8px', background: '#ffffff', border: '1px solid rgba(226,232,240,1)', color: '#0f172a', borderRadius: '8px', cursor: 'pointer', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', transition: 'background 0.2s', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }} onMouseOver={e=>e.currentTarget.style.background='rgba(241, 245, 249, 1)'} onMouseOut={e=>e.currentTarget.style.background='#ffffff'}><Eye size={16}/> Inspect</button>
                               <button onClick={() => deleteReport(r.id)} style={{ flex: 1, padding: '8px', background: 'rgba(225, 29, 72, 0.1)', border: 'none', color: '#e11d48', borderRadius: '8px', cursor: 'pointer', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', transition: 'background 0.2s' }} onMouseOver={e=>e.currentTarget.style.background='rgba(225, 29, 72, 0.2)'} onMouseOut={e=>e.currentTarget.style.background='rgba(225, 29, 72, 0.1)'}><Trash2 size={16}/> Purge</button>
                             </div>
                           </motion.div>
@@ -1392,7 +1415,7 @@ export default function FuturisticAdminPortal() {
                                       <div style={{ color: '#0f172a', fontWeight: 700, fontSize: '0.95rem', marginBottom: '4px' }}>Generated: {r.assignment_title || 'Untitled'}</div>
                                       <div style={{ color: '#10b981', fontSize: '0.8rem', fontWeight: 700 }}>+{r.word_count} tokens</div>
                                     </div>
-                                    <button onClick={() => setViewingReport(r)} style={{ background: 'rgba(226,232,240,0.5)', color: '#0f172a', border: 'none', padding: '8px', borderRadius: '8px', cursor: 'pointer', transition: 'background 0.2s' }} onMouseOver={e=>e.currentTarget.style.background='rgba(226,232,240,1)'} onMouseOut={e=>e.currentTarget.style.background='rgba(226,232,240,0.5)'}>
+                                    <button onClick={() => handleInspectReport(r)} style={{ background: 'rgba(226,232,240,0.5)', color: '#0f172a', border: 'none', padding: '8px', borderRadius: '8px', cursor: 'pointer', transition: 'background 0.2s' }} onMouseOver={e=>e.currentTarget.style.background='rgba(226,232,240,1)'} onMouseOut={e=>e.currentTarget.style.background='rgba(226,232,240,0.5)'}>
                                       <Eye size={16} />
                                     </button>
                                   </div>
@@ -1563,166 +1586,107 @@ export default function FuturisticAdminPortal() {
         </motion.div>
       )}
 
-      {/* â”€â”€â”€ ENTERPRISE REPORT VIEWER MODAL (MATCHING USER FORMAT) â”€â”€â”€ */}
+      {/* ─── BATCH GENERATOR TAB ─── */}
+      {activeTab === 'batch-generator' && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 900, background: '#f8fafc', overflow: 'auto' }}>
+          <BatchWizardAdminWrapper toast={toast} onReturn={() => setActiveTab('dashboard')} />
+        </div>
+      )}
+
+      {/* ─── ENTERPRISE REPORT VIEWER MODAL (MATCHING USER FORMAT) ─── */}
       <AnimatePresence>
         {viewingReport && (
           <motion.div 
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            style={{ position: 'fixed', inset: 0, background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(15px)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}
-            onClick={() => setViewingReport(null)}
+            style={{ position: 'fixed', inset: 0, zIndex: 1000 }}
           >
-            <motion.div 
-              initial={{ scale: 0.95, y: 20, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ scale: 0.95, y: 20, opacity: 0 }}
-              style={{ width: '100%', maxWidth: '1000px', height: '90vh', background: '#ffffff', borderRadius: '16px', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 40px 80px rgba(0,0,0,0.1), 0 0 0 1px rgba(226,232,240,1)' }}
-              onClick={e => e.stopPropagation()}
-            >
-              {/* Toolbar */}
-              <div className="report-overlay-header" style={{ padding: '1rem', background: '#ffffff', borderBottom: '1px solid rgba(226,232,240,1)', display: 'flex', flexWrap: 'wrap', gap: '1rem', justifyContent: 'space-between', alignItems: 'center', zIndex: 10 }}>
-                <div style={{ flex: '1 1 200px', minWidth: 0 }}>
-                  <h3 style={{ margin: 0, color: '#0f172a', fontSize: '1.1rem', fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{viewingReport.assignment_title || 'Report Preview'}</h3>
-                  <div style={{ fontSize: '0.8rem', color: '#475569', marginTop: '4px', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Generated by {viewingReport.user_id}</div>
-                </div>
-                <div className="report-overlay-actions" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', flex: '1 1 auto' }}>
-                  <button onClick={async () => {
-                    toast('Generating PDF...', 'info');
-                    try {
-                      const el = document.getElementById('report-preview-content');
-                      const clone = el.cloneNode(true);
-                      const screenHeader = clone.querySelector('.report-header');
-                      if (screenHeader) screenHeader.remove();
-                      const screenFooter = clone.querySelector('.report-footer');
-                      if (screenFooter) screenFooter.remove();
-                      
-                      const payload = {
-                        htmlContent: clone.outerHTML,
-                        subject: viewingReport.course_name || viewingReport.assignment_title || 'General',
-                        dept: 'SIT',
-                        inst: 'SIT',
-                        lineSpacing: '1.5',
-                        fontFamily: 'Times New Roman',
-                        docConfig: {
-                          marginTop: 35,
-                          marginBottom: 35,
-                          marginLeft: 15,
-                          marginRight: 15,
-                          fontSize: 12
-                        }
-                      };
-                      
-                      const res = await fetch('/api/export/pdf', {
-                        method: 'POST',
-                        headers: { 
-                          'Content-Type': 'application/json',
-                          'Authorization': `Bearer ${localStorage.getItem('assignai_admin_token') || ''}`
-                        },
-                        body: JSON.stringify(payload)
-                      });
-                      
-                      if (!res.ok) throw new Error('PDF Generation failed on server');
-                      const blob = await res.blob();
-                      
-                      const url = window.URL.createObjectURL(blob);
-                      const a = document.createElement('a');
-                      a.href = url;
-                      a.download = `Report_${(viewingReport.course_name || 'Admin_Export').replace(/\s+/g, '_')}.pdf`;
-                      document.body.appendChild(a);
-                      a.click();
-                      a.remove();
-                      window.URL.revokeObjectURL(url);
-                      toast('PDF Exported Successfully!', 'success');
-                    } catch (e) {
-                      console.error(e);
-                      toast(`PDF Export Error: ${e.message}`, 'error');
-                    }
-                  }} style={{ background: 'linear-gradient(135deg, #ef4444, #dc2626)', border: 'none', color: '#fff', padding: '8px 16px', borderRadius: '8px', cursor: 'pointer', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px', transition: 'opacity 0.2s' }} onMouseOver={e=>e.currentTarget.style.opacity='0.8'} onMouseOut={e=>e.currentTarget.style.opacity='1'}>
-                    ðŸ“• Download PDF
-                  </button>
-                  <button onClick={async () => {
-                    toast('Initializing Secure DOCX Export...', 'info');
-                    try {
-                      // Reconstruct report payload for API
-                      let answers = [];
-                      try { answers = JSON.parse(viewingReport.html_content); } catch (e) { answers = [{ answerHTML: viewingReport.html_content }]; }
-                      
-                      const res = await fetch('/api/export/docx', {
-                        method: 'POST',
-                        headers: { 
-                          'Content-Type': 'application/json',
-                          'Authorization': `Bearer ${localStorage.getItem('assignai_admin_token') || ''}`
-                        },
-                        body: JSON.stringify({
-                          reportData: { subject: viewingReport.course_name || viewingReport.assignment_title || 'General' },
-                          answers: answers,
-                          lineSpacing: '1.5',
-                          margins: 'normal'
-                        })
-                      });
-                      
-                      if (!res.ok) throw new Error("Failed to generate DOCX");
-                      
-                      const blob = await res.blob();
-                      const url = window.URL.createObjectURL(blob);
-                      const a = document.createElement('a');
-                      a.href = url;
-                      a.download = `Report_${viewingReport.course_name || 'Admin_Export'}.docx`;
-                      document.body.appendChild(a);
-                      a.click();
-                      a.remove();
-                      window.URL.revokeObjectURL(url);
-                      toast('DOCX Exported Successfully!', 'success');
-                    } catch (e) {
-                      toast(`Export Error: ${e.message}`, 'error');
-                    }
-                  }} style={{ background: '#3b82f6', border: 'none', color: '#fff', padding: '8px 16px', borderRadius: '8px', cursor: 'pointer', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px', transition: 'background 0.2s' }} onMouseOver={e=>e.currentTarget.style.background='#2563eb'} onMouseOut={e=>e.currentTarget.style.background='#3b82f6'}>
-                    <Download size={16} /> Download True DOCX
-                  </button>
-                  <button onClick={() => setViewingReport(null)} style={{ background: 'rgba(225, 29, 72, 0.1)', border: 'none', color: '#e11d48', padding: '8px 16px', borderRadius: '8px', cursor: 'pointer', fontWeight: 700, transition: 'background 0.2s' }} onMouseOver={e=>e.currentTarget.style.background='rgba(225, 29, 72, 0.2)'} onMouseOut={e=>e.currentTarget.style.background='rgba(225, 29, 72, 0.1)'}>
-                    Close
-                  </button>
-                </div>
-              </div>
-              
-              {/* Document Container (Matching exact User A4 Preview format) */}
-              <div className="report-page-container" style={{ flex: 1, background: '#e2e8f0', borderRadius: '0', overflow: 'auto' }}>
-                <div style={{ display: 'flex', minWidth: '100%', width: 'max-content', justifyContent: 'center', padding: '2rem' }}>
-                  <div id="report-preview-content" className="a4-container" style={{ height: 'auto', minHeight: '297mm', overflow: 'visible', margin: 0 }}>
-                    <div className="report-document">
-                    
-                    <div className="report-header">
-                      <span>Academic year - 2025-26</span>
-                      <span>{viewingReport.course_name?.split(' | Student:')[0] || viewingReport.assignment_title}</span>
-                    </div>
-
-                    <div className="report-body">
-                      {(() => {
-                        try {
-                          const parsedAnswers = JSON.parse(viewingReport.html_content);
-                          if (Array.isArray(parsedAnswers)) {
-                            return parsedAnswers.map((a, idx) => {
-                              const isNewUnit = idx === 0 || a.unit !== parsedAnswers[idx - 1].unit;
-                              return (
-                                <div key={idx} className={`question-block ${isNewUnit && idx !== 0 ? 'new-unit-break' : ''}`}>
-                                  <div className="report-content" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(a.answerHTML || 'Error rendering answer.') }} />
-                                </div>
-                              );
-                            });
-                          }
-                        } catch (e) {
-                          return <div className="report-content" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(viewingReport.html_content) }} />;
-                        }
-                      })()}
-                    </div>
-
-                    <div className="report-footer">
-                      <span>Dept of SIT</span>
-                      <span>Page Preview</span>
-                    </div>
-
-                  </div>
-                </div>
-                </div>
-              </div>
-            </motion.div>
+            <DocumentEditor 
+              form={adminEditorForm} 
+              setForm={setAdminEditorForm} 
+              docConfig={adminDocConfig} 
+              setDocConfig={setAdminDocConfig} 
+              report={{ answers: parsedAdminAnswers }} 
+              onBack={() => setViewingReport(null)}
+              onDownloadPdf={async () => {
+                toast('Generating PDF...', 'info');
+                try {
+                  const el = document.getElementById('export-content');
+                  if (!el) throw new Error("Could not find export content");
+                  const clone = el.cloneNode(true);
+                  
+                  const payload = {
+                    htmlContent: clone.outerHTML,
+                    subject: adminEditorForm.subject || 'General',
+                    dept: adminEditorForm.dept || 'SIT',
+                    inst: adminEditorForm.inst || 'SIT',
+                    lineSpacing: '1.5',
+                    fontFamily: 'Times New Roman',
+                    docConfig: adminDocConfig
+                  };
+                  
+                  const res = await fetch('/api/export/pdf', {
+                    method: 'POST',
+                    headers: { 
+                      'Content-Type': 'application/json',
+                      'Authorization': `Bearer ${localStorage.getItem('assignai_admin_token') || ''}`
+                    },
+                    body: JSON.stringify(payload)
+                  });
+                  
+                  if (!res.ok) throw new Error('PDF Generation failed on server');
+                  const blob = await res.blob();
+                  
+                  const url = window.URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `Report_${(adminEditorForm.subject || 'Admin_Export').replace(/\s+/g, '_')}.pdf`;
+                  document.body.appendChild(a);
+                  a.click();
+                  a.remove();
+                  window.URL.revokeObjectURL(url);
+                  toast('PDF Exported Successfully!', 'success');
+                } catch (e) {
+                  console.error(e);
+                  toast(`PDF Export Error: ${e.message}`, 'error');
+                }
+              }}
+              onDownloadDocx={async (localReport) => {
+                toast('Initializing Secure DOCX Export...', 'info');
+                try {
+                  const res = await fetch('/api/export/docx', {
+                    method: 'POST',
+                    headers: { 
+                      'Content-Type': 'application/json',
+                      'Authorization': `Bearer ${localStorage.getItem('assignai_admin_token') || ''}`
+                    },
+                    body: JSON.stringify({
+                      reportData: adminEditorForm,
+                      answers: localReport,
+                      lineSpacing: '1.5',
+                      margins: 'normal'
+                    })
+                  });
+                  
+                  if (!res.ok) throw new Error("Failed to generate DOCX");
+                  
+                  const blob = await res.blob();
+                  const url = window.URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `Report_${adminEditorForm.subject || 'Admin_Export'}.docx`;
+                  document.body.appendChild(a);
+                  a.click();
+                  a.remove();
+                  window.URL.revokeObjectURL(url);
+                  toast('DOCX Exported Successfully!', 'success');
+                } catch (e) {
+                  toast(`Export Error: ${e.message}`, 'error');
+                }
+              }}
+              onPrintPreview={() => {
+                toast('Print Preview is handled natively by DocumentEditor', 'info');
+              }}
+            />
           </motion.div>
         )}
       </AnimatePresence>

@@ -1,4 +1,5 @@
 "use client";
+import { parseJsonSafe } from '@/utils/jsonUtils';
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Canvas, useFrame } from '@react-three/fiber';
@@ -137,7 +138,7 @@ The user asks: ${userMsg}`
               const dataStr = line.replace('data: ', '').trim();
               if (dataStr === '[DONE]') continue;
               try {
-                const parsed = JSON.parse(dataStr);
+                const parsed = parseJsonSafe(dataStr);
                 const content = parsed.choices?.[0]?.delta?.content || '';
                 if (content) {
                   fullResponse += content;

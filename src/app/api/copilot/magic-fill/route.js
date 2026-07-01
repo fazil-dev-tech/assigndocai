@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { parseJsonSafe } from '@/utils/jsonUtils';
 import { requireAuth } from '@/utils/authMiddleware';
 import { askServerAI } from '@/utils/aiServer';
 
@@ -43,7 +44,7 @@ Format:
 
     let metadata;
     try {
-      metadata = JSON.parse(responseText);
+      metadata = parseJsonSafe(responseText);
     } catch (e) {
       console.warn('Failed to parse magic-fill JSON, running regex fallback:', e);
       const titleMatch = responseText.match(/"title"\s*:\s*"([^"]+)"/);
