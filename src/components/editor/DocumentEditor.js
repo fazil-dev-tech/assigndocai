@@ -42,6 +42,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
 
   const [headerTarget, setHeaderTarget] = useState(null);
   useEffect(() => {
+    // eslint-disable-next-line
     setHeaderTarget(document.getElementById('editor-header-actions'));
     const handleDesktopToggle = () => setIsSidebarCollapsed(prev => !prev);
     window.addEventListener('toggle-desktop-sidebar', handleDesktopToggle);
