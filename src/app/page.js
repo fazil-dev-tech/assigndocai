@@ -71,7 +71,7 @@ const cleanHtmlContent = (html) => {
 };
 
 const AnalyzerProgress = () => {
-  const [progress, setProgress] = useState(0.00);
+  const [progress, setProgress] = useState(0);
 
   useEffect(() => {
     let current = 0.00;
@@ -82,17 +82,10 @@ const AnalyzerProgress = () => {
       const delta = now - lastTime;
       lastTime = now;
       
-      // Calculate increment based on how close we are to 99.99
-      // Starts fast, slows down asymptotically
       const distanceToMax = 99.99 - current;
-      
-      // The smaller the distance, the smaller the increment.
-      // But ensure it ALWAYS increments by at least 0.01 every few ticks.
       let increment = (distanceToMax * 0.02) * (delta / 50);
       
-      // Force minimum entropy to guarantee no stall for > 1 min
       if (increment < 0.01) {
-        // Add 0.01 every ~500ms when very close
         increment = Math.random() > 0.9 ? 0.01 : 0.001; 
       }
       
@@ -105,7 +98,7 @@ const AnalyzerProgress = () => {
     return () => clearInterval(interval);
   }, []);
 
-  return <>{progress.toFixed(2)}%</>;
+  return <>{Math.floor(progress)}%</>;
 };
 
 const buildVisualPrompt = async (subject, questionText) => {
