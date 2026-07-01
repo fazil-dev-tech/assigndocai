@@ -39,10 +39,18 @@ export async function GET(request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const { searchParams } = new URL(request.url);
+    const reportId = searchParams.get('reportId');
     const supabase = createServerSupabaseClient();
 
+    if (reportId) {
+      const { data, error } = await supabase.from('reports').select('*').eq('id', reportId).single();
+      if (error) throw error;
+      return NextResponse.json({ report: data });
+    }
+
     const [resReports, resUsers] = await Promise.all([
-      supabase.from('reports').select('*').order('created_at', { ascending: false }),
+      supabase.from('reports').select('id, user_id, assignment_title, subject, word_count, created_at').order('created_at', { ascending: false }),
       supabase.from('users').select('*')
     ]);
 

@@ -36,6 +36,7 @@ export async function POST(request) {
     const emailTrimmed = email.trim().toLowerCase();
     const adminEmailTrimmed = adminEmail.trim().toLowerCase();
     if (emailTrimmed !== adminEmailTrimmed) {
+      console.log(`[Admin Login] Failed login attempt: invalid email provided.`);
       return NextResponse.json({ error: 'Access Denied: Invalid Credentials' }, { status: 401 });
     }
 
@@ -54,6 +55,7 @@ export async function POST(request) {
     }
     
     if (!isValid) {
+      console.log(`[Admin Login] Failed login attempt: password mismatch.`);
       return NextResponse.json({ error: 'Access Denied: Invalid Credentials' }, { status: 401 });
     }
 

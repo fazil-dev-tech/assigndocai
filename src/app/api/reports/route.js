@@ -117,20 +117,34 @@ export async function GET(request) {
   try {
     const supabase = await createClient();
     const userId = await getValidUserId(request);
+    const { searchParams } = new URL(request.url);
+    const page = parseInt(searchParams.get('page') || '1', 10);
+    const limit = parseInt(searchParams.get('limit') || '20', 10);
+    const offset = (page - 1) * limit;
 
     if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { data, error } = await supabase
+    const { data, error, count } = await supabase
       .from('reports')
-      .select('*')
+      .select('*', { count: 'exact' })
       .eq('user_id', userId)
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false })
+      .range(offset, offset + limit - 1);
 
     if (error) throw error;
 
-    return NextResponse.json({ success: true, reports: data }, { status: 200 });
+    return NextResponse.json({ 
+      success: true, 
+      reports: data,
+      pagination: {
+        page,
+        limit,
+        total: count,
+        totalPages: Math.ceil(count / limit)
+      }
+    }, { status: 200 });
   } catch (error) {
     console.error("Database Fetch Error:", error);
     return NextResponse.json({ error: error.message }, { status: 500 });

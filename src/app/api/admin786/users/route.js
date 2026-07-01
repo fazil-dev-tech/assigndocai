@@ -32,13 +32,17 @@ export async function DELETE(request) {
     const userId = searchParams.get('id');
 
     if (!userId) {
-      return NextResponse.json({ error: 'User ID required' }, { status: 400 });
+      return NextResponse.json({ error: 'User ID (email) required' }, { status: 400 });
     }
 
     const supabaseAdmin = createServerSupabaseClient();
 
-    // Delete user from auth (this cascades to profiles and reports based on schema)
-    const { data, error } = await supabaseAdmin.auth.admin.deleteUser(userId);
+    // Delete user from custom users table (cascades to reports if FK is set, or we can manually delete)
+    // Note: userId here is actually the user's email because OTP sets user.id = email
+    const { data, error } = await supabaseAdmin.from('users').delete().eq('email', userId);
+    
+    // Also cleanup reports
+    await supabaseAdmin.from('reports').delete().eq('user_id', userId);
 
     if (error) throw error;
 
@@ -57,7 +61,7 @@ export async function PATCH(request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const userId = searchParams.get('id');
+    const userId = searchParams.get('id'); // This is the email
     const action = searchParams.get('action');
 
     if (!userId || !action) {
@@ -67,12 +71,11 @@ export async function PATCH(request) {
     const supabaseAdmin = createServerSupabaseClient();
 
     if (action === 'ban') {
-      // Supabase bans are done via updateUser({ ban_duration: '876000h' }) for 100 years
-      const { data, error } = await supabaseAdmin.auth.admin.updateUserById(userId, { ban_duration: '876000h' });
+      const { data, error } = await supabaseAdmin.from('users').update({ is_suspended: true }).eq('email', userId);
       if (error) throw error;
       return NextResponse.json({ message: 'User banned successfully', data });
     } else if (action === 'unban') {
-      const { data, error } = await supabaseAdmin.auth.admin.updateUserById(userId, { ban_duration: 'none' });
+      const { data, error } = await supabaseAdmin.from('users').update({ is_suspended: false }).eq('email', userId);
       if (error) throw error;
       return NextResponse.json({ message: 'User unbanned successfully', data });
     } else {

@@ -30,36 +30,49 @@ export async function POST(req) {
     const url = `${baseUrl}/api/batch/worker`;
 
     // Enqueue a QStash message for each student
-    const publishPromises = activeStudents.map(student => {
-      const payload = {
-        jobId,
-        batchMode,
-        form,
-        student,
-        extractedQuestions,
-        includeImages,
-        token
-      };
-
-      if (qstash) {
+    if (qstash) {
+      const publishPromises = activeStudents.map(student => {
+        const payload = {
+          jobId, batchMode, form, student, extractedQuestions, includeImages, token
+        };
         return qstash.publishJSON({
-          url,
-          body: payload,
-          retries: 3,
-          // max 5 min processing time
-          timeout: 300
+          url, body: payload, retries: 3, timeout: 300
         });
-      } else {
-        // Fallback for local testing without QStash token
-        return fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        }).catch(e => console.error("Simulated QStash failed", e));
-      }
-    });
+      });
+      await Promise.all(publishPromises);
+    } else {
+      // Fallback for local testing without QStash token
+      // Throttle local batch generation to 2 concurrent streams to avoid overwhelming Vercel/NVIDIA
+      const CONCURRENCY_LIMIT = 2;
+      let i = 0;
+      
+      const runWorkers = async () => {
+        const executeNext = async () => {
+          if (i >= activeStudents.length) return;
+          const student = activeStudents[i++];
+          const payload = { jobId, batchMode, form, student, extractedQuestions, includeImages, token };
+          try {
+            await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+          } catch(e) {
+            console.error("Simulated QStash failed", e);
+          }
+          await executeNext();
+        };
 
-    await Promise.all(publishPromises);
+        const workers = [];
+        for (let w = 0; w < CONCURRENCY_LIMIT; w++) {
+          workers.push(executeNext());
+        }
+        await Promise.all(workers);
+      };
+      
+      // Fire and forget (runs asynchronously in background for local testing)
+      runWorkers().catch(e => console.error("Batch worker queue error", e));
+    }
 
     return NextResponse.json({ success: true, jobId });
   } catch (error) {

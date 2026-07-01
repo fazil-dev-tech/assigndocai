@@ -49,7 +49,13 @@ export async function fetchSecure(url, options = {}, retries = 0) {
         } catch(e) {
           try {
             const errText = await response.clone().text();
-            if (errText) errorMsg = errText.substring(0, 100);
+            if (errText) {
+              if (errText.includes('<!DOCTYPE html>') || errText.includes('__next_error__') || errText.toLowerCase().includes('<html')) {
+                errorMsg = `Server error or timeout (${response.status})`;
+              } else {
+                errorMsg = errText.substring(0, 100);
+              }
+            }
           } catch(err2) {}
         }
         const httpError = new Error(errorMsg);
@@ -64,7 +70,9 @@ export async function fetchSecure(url, options = {}, retries = 0) {
       }
       
       if (attempt < retries) {
-        console.warn(`[Network] fetchSecure failed on ${url}. Retrying (${attempt + 1}/${retries})...`, error.message);
+        // Sanitize URL for logging to prevent leaking query params (like tokens or emails)
+        const safeUrl = url.split('?')[0];
+        console.warn(`[Network] fetchSecure failed on ${safeUrl}. Retrying (${attempt + 1}/${retries})...`, error.message);
         // Exponential backoff
         await new Promise(res => setTimeout(res, 1000 * Math.pow(2, attempt)));
         return attemptFetch(attempt + 1);

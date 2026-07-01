@@ -198,13 +198,13 @@ export default function PreviewView({
                                 contentEditable={isEditing}
                                 suppressContentEditableWarning={true}
                                 onBlur={(e) => { if (isEditing) setForm({ ...form, headerLeft: e.currentTarget.innerText }) }}
-                                dangerouslySetInnerHTML={{ __html: form.headerLeft !== undefined ? form.headerLeft : `Academic year - ${form.year || '2025-26'}` }}
+                                dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(form.headerLeft !== undefined ? form.headerLeft : `Academic year - ${form.year || '2025-26'}`) }}
                               />
                               <span
                                 contentEditable={isEditing}
                                 suppressContentEditableWarning={true}
                                 onBlur={(e) => { if (isEditing) setForm({ ...form, headerRight: e.currentTarget.innerText }) }}
-                                dangerouslySetInnerHTML={{ __html: form.headerRight !== undefined ? form.headerRight : (form.subject?.split(' | Student:')[0] || '') }}
+                                dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(form.headerRight !== undefined ? form.headerRight : (form.subject?.split(' | Student:')[0] || '')) }}
                               />
                             </div>
 
@@ -295,13 +295,13 @@ export default function PreviewView({
                                 contentEditable={isEditing}
                                 suppressContentEditableWarning={true}
                                 onBlur={(e) => { if (isEditing) setForm({ ...form, footerLeft: e.currentTarget.innerText }) }}
-                                dangerouslySetInnerHTML={{ __html: form.footerLeft !== undefined ? form.footerLeft : `Dept of ${form.dept || ''}, ${form.inst || ''}` }}
+                                dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(form.footerLeft !== undefined ? form.footerLeft : `Dept of ${form.dept || ''}, ${form.inst || ''}`) }}
                               />
                               <span
                                 contentEditable={isEditing}
                                 suppressContentEditableWarning={true}
                                 onBlur={(e) => { if (isEditing) setForm({ ...form, footerRight: e.currentTarget.innerText }) }}
-                                dangerouslySetInnerHTML={{ __html: form.footerRight !== undefined ? form.footerRight : 'Page Preview' }}
+                                dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(form.footerRight !== undefined ? form.footerRight : 'Page Preview') }}
                               />
                             </div>
 

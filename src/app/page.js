@@ -1,6 +1,9 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useAuthSession } from '@/hooks/useAuthSession';
+import { useBatchGenerator } from '@/hooks/useBatchGenerator';
+import { useDocumentExport } from '@/hooks/useDocumentExport';
 import dynamic from 'next/dynamic';
 import { fetchSecure } from '@/utils/fetchSecure';
 import { createClient } from '@/utils/supabase/client';
@@ -87,104 +90,13 @@ CRITICAL:
 };
 
 export default function Home() {
-  const [user, setUser] = useState(null);
   const [view, setView] = useState(() => {
     if (typeof window !== 'undefined') {
-      return sessionStorage.getItem('assignai_view') || 'landing';
+      const stored = localStorage.getItem('assignai_user');
+      return stored ? 'dashboard' : 'landing';
     }
     return 'landing';
   });
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      sessionStorage.setItem('assignai_view', view);
-    }
-  }, [view]);
-  const [theme, setTheme] = useState('dark');
-  const [toasts, setToasts] = useState([]);
-  const [savedReports, setSavedReports] = useState([]);
-  const [isLoadingData, setIsLoadingData] = useState(true);
-  const [stats, setStats] = useState({ reports: 0, words: 0, emails: 0 });
-
-  const loadReports = async () => {
-    setIsLoadingData(true);
-    try {
-      const res = await fetchSecure('/api/reports');
-      if (!res.ok) throw new Error('Failed to load reports');
-      const data = await res.json();
-      if (data.success && data.reports) {
-        setSavedReports(data.reports);
-        setStats({
-          reports: data.reports.length,
-          words: data.reports.reduce((sum, r) => sum + (r.word_count || 0), 0),
-          emails: new Set(data.reports.map(r => r.user_id)).size
-        });
-      }
-    } catch (e) {
-      if (e.status !== 401) {
-        console.warn("Failed to fetch reports:", e.message);
-      }
-      if (e.status === 401) {
-        toast('Session expired. Please log in again.', 'error');
-        signOut();
-      }
-    } finally {
-      setIsLoadingData(false);
-    }
-  };
-
-  useEffect(() => {
-    if (user) {
-      loadReports();
-    } else {
-      setIsLoadingData(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, user]);
-
-  const saveReportToDB = async (repData) => {
-    try {
-      const res = await fetchSecure('/api/reports', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: form.title || form.subject || 'AI Document',
-          subject: form.subject || 'General',
-          htmlContent: JSON.stringify((repData.answers || []).map((a, idx) => idx === 0 ? { ...a, wizardMode } : a)),
-          wordCount: repData.answers?.reduce((sum, a) => sum + String(a.answerHTML || '').replace(/<[^>]+>/g, '').split(/\s+/).length, 0) || 0
-        })
-      });
-      if (!res.ok) throw new Error('API save failed');
-      loadReports();
-    } catch (e) {
-      console.error('Failed to auto-save to Cloud', e);
-    }
-  };
-
-  const deleteReport = async (id) => {
-    try {
-      const res = await fetchSecure(`/api/reports?id=${id}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error('API delete failed');
-      toast('Report deleted successfully', 'success');
-      loadReports();
-    } catch (e) {
-      console.error('Failed to delete', e);
-      toast('Failed to delete report', 'error');
-    }
-  };
-
-  // Dynamic import for the 3D Transition Scene
-  const TransitionScene = useMemo(() => {
-    return dynamic(() => import('../components/landing/Scene3D'), { ssr: false });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const [authEmail, setAuthEmail] = useState('');
-  const [authName, setAuthName] = useState('');
-  const [authOtp, setAuthOtp] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
-  const [isAuthenticating, setIsAuthenticating] = useState(false);
-  const [loginType, setLoginType] = useState('login'); // 'login' or 'signup'
   const [includeImages, setIncludeImages] = useState(true);
   const [streamPreviews, setStreamPreviews] = useState({});
   const [wizardMode, setWizardMode] = useState('professional_report');
@@ -207,7 +119,25 @@ export default function Home() {
         setIsSplashActive(false);
         sessionStorage.setItem('assignai_has_seen_splash', 'true');
       }, 500);
-      return () => clearTimeout(splashTimer);
+        const {
+    user, setUser, authEmail, setAuthEmail, authName, setAuthName,
+    authOtp, setAuthOtp, otpSent, setOtpSent, isAuthenticating, setIsAuthenticating,
+    loginType, setLoginType, requestOtp, verifyOtp, signOut
+  } = useAuthSession(toast, view, setView);
+
+  const {
+    batchStep, setBatchStep, batchMode, setBatchMode, batchStudents, setBatchStudents,
+    batchLogs, setBatchLogs, batchProgress, setBatchProgress, isBatchGenerating, setIsBatchGenerating,
+    batchZipBlob, setBatchZipBlob, startBatchWizard, handleCSVUpload, downloadCSVTemplate, startBatchGeneration
+  } = useBatchGenerator({ toast, setView, user, form, extractedQuestions, includeImages, fetchSecure });
+
+  const {
+    emailTo, setEmailTo, emailSending, setEmailSending,
+    exportPdf, exportDocx, handleDownload, sendEmail,
+    downloadScaffoldScripts, downloadProjectBoilerplate
+  } = useDocumentExport({ toast, form, docConfig, wizardMode, report, fetchSecure, setShowScannerModal });
+
+  return () => clearTimeout(splashTimer);
     } else {
       setIsSplashActive(false);
     }
@@ -229,7 +159,8 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /* ── AUTH ── */
+  
+/* ── AUTH ── */
 
   useEffect(() => {
     const checkUser = () => {
@@ -311,71 +242,11 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const requestOtp = async () => {
-    if (!authEmail.includes('@')) { toast('Enter a valid email address', 'error'); return; }
-    setIsAuthenticating(true);
-    try {
-      const res = await fetch('/api/auth/send-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: authEmail, type: loginType })
-      });
+  
 
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to send OTP');
+  
 
-      setOtpSent(true);
-      toast('Magic link sent to your email! You can also enter the OTP.', 'success');
-    } catch (e) {
-      if (e.message === 'Failed to fetch') {
-        toast('Rate limit exceeded or network error. Please try again later.', 'error');
-      } else {
-        toast(e.message || 'Network error', 'error');
-      }
-    }
-    setIsAuthenticating(false);
-  };
-
-  const verifyOtp = async () => {
-    if (authOtp.length !== 6) { toast('OTP must be 6 digits', 'error'); return; }
-    setIsAuthenticating(true);
-    try {
-      const res = await fetch('/api/auth/verify-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: authEmail,
-          code: authOtp,
-          name: authName,
-          type: loginType
-        })
-      });
-
-      const result = await res.json();
-      if (!res.ok || !result.success) throw new Error(result.error || 'Invalid OTP');
-
-      if (result.user) {
-        // Save to localStorage so fetchSecure picks it up
-        if (result.token) localStorage.setItem('assignai_token', result.token);
-        localStorage.setItem('assignai_user', JSON.stringify(result.user));
-        setUser(result.user);
-        setView('transition');
-        toast('Logged in successfully!', 'success');
-        setTimeout(() => setView('dashboard'), 2500);
-      }
-    } catch (e) {
-      toast(e.message || 'Invalid OTP', 'error');
-    }
-    setIsAuthenticating(false);
-  };
-
-  const signOut = async () => {
-    localStorage.removeItem('assignai_user');
-    localStorage.removeItem('assignai_token');
-    setUser(null);
-    setView('landing');
-    toast('Logged out successfully', 'success');
-  };
+  
 
   /* ── FETCH REAL STATS + REPORT HISTORY ── */
   // Moved into loadReports() using fetchSecure to bypass strict CSP and auth issues
@@ -487,195 +358,13 @@ For example, for "operating systems memory paging", title might be "Memory Pagin
   };
 
   /* ── BATCH WIZARD STATE ── */
-  const [batchStep, setBatchStep] = useState(0);
-  const [batchMode, setBatchMode] = useState('question_paper');
-  const [batchStudents, setBatchStudents] = useState([]);
-  const [batchLogs, setBatchLogs] = useState([]);
-  const [batchProgress, setBatchProgress] = useState(0);
-  const [isBatchGenerating, setIsBatchGenerating] = useState(false);
-  const [batchZipBlob, setBatchZipBlob] = useState(null);
-
-  const startBatchWizard = () => { setView('batch-wizard'); setBatchStep(0); setBatchLogs([]); setBatchProgress(0); setBatchZipBlob(null); setBatchStudents([]); setBatchMode('question_paper'); };
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const shouldStartBatch = sessionStorage.getItem('auto_start_batch');
-      if (shouldStartBatch === 'true') {
-        sessionStorage.removeItem('auto_start_batch');
-        startBatchWizard();
-      }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
   const startAdmin = () => { setView('admin'); };
 
-  const handleCSVUpload = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const text = ev.target.result;
-      const lines = text.split('\n').filter(l => l.trim().length > 0);
-      const students = lines.map((l, i) => {
-        const parts = l.split(',');
-        if (batchMode === 'professional_report') {
-          return {
-            id: i, // Added ID for selection tracking
-            selected: true, // Default to selected
-            name: parts[0]?.trim() || `Student ${i + 1}`,
-            roll: parts[1]?.trim() || '',
-            topic: parts[2]?.trim() || form.subject,
-            instructions: parts[3]?.trim() || ''
-          };
-        } else if (batchMode === 'project_assignment') {
-          return {
-            id: i,
-            selected: true,
-            name: parts[0]?.trim() || `Student ${i + 1}`,
-            roll: parts[1]?.trim() || '',
-            projectIdea: parts[2]?.trim() || `${form.subject} Project`
-          };
-        } else {
-          return { id: i, selected: true, name: parts[0]?.trim() || `Student ${i + 1}`, roll: parts[1]?.trim() || '' };
-        }
-      });
-      setBatchStudents(students);
-      setBatchStep(3.5); // New step for bulk selection
-    };
-    reader.readAsText(file);
-  };
+  
 
-  const downloadCSVTemplate = () => {
-    let csvContent = "";
-    if (batchMode === 'professional_report') {
-      csvContent = "Student Name,Roll Number,Topic,Custom Instructions\nJohn Doe,CS101,AI in Healthcare,Include recent 2024 statistics\nJane Smith,CS102,Blockchain Security,Focus on smart contract vulnerabilities";
-    } else if (batchMode === 'project_assignment') {
-      csvContent = "Student Name,Roll Number,Project Idea\nJohn Doe,CS101,Autonomous Drone Delivery System\nJane Smith,CS102,Smart Home IoT Network";
-    } else {
-      csvContent = "Student Name,Roll Number\nJohn Doe,CS101\nJane Smith,CS102";
-    }
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `AssignAI_Template_${batchMode}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
+  
 
-  const startBatchGeneration = async () => {
-    // Filter out unselected students
-    const activeStudents = batchStudents.filter(s => s.selected !== false);
-
-    if (!form.subject || !form.title || activeStudents.length === 0) {
-      toast("Missing required details or no students selected", "error");
-      return;
-    }
-    if (batchMode === 'question_paper' && extractedQuestions.length === 0) {
-      toast("Missing extracted questions", "error");
-      return;
-    }
-
-    setIsBatchGenerating(true);
-    setBatchStep(4);
-    setBatchLogs(["🚀 Queueing High-Concurrency Batch Job..."]);
-
-    try {
-      const res = await fetchSecure('/api/batch/queue', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          batchMode,
-          form,
-          activeStudents,
-          extractedQuestions,
-          includeImages,
-          token: user?.token
-        })
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.error || 'Failed to queue job');
-
-      const jobId = data.jobId;
-      setBatchLogs(l => [...l, `✅ Job Queued! ID: ${jobId}`, `⏳ Waiting for background AI workers...`]);
-
-      const pollInterval = setInterval(async () => {
-        try {
-          const statusRes = await fetchSecure(`/api/batch/status?jobId=${jobId}`);
-          const statusData = await statusRes.json();
-          if (statusRes.ok && statusData.success) {
-            setBatchProgress(statusData.progress.percentage);
-            setBatchLogs(l => {
-              const newLogs = [...l];
-              // Prevent flooding logs with the same message
-              const msg = `[Status] Processing: ${statusData.progress.completed}/${statusData.progress.total} students completed.`;
-              if (newLogs[newLogs.length - 1] !== msg) {
-                newLogs.push(msg);
-              }
-              return newLogs.slice(-15);
-            });
-
-            if (statusData.status === 'completed' && statusData.results) {
-              clearInterval(pollInterval);
-              setBatchLogs(l => [...l, `✅ All AI Generations Complete! Compiling ZIP...`]);
-
-              // Compile zip
-              const zip = new JSZip();
-              for (const resultStr of statusData.results) {
-                if (!resultStr) continue;
-                let result;
-                try { result = JSON.parse(resultStr); } catch (e) { continue; }
-                const { student, answers } = result;
-                if (!student || !answers) continue;
-
-                try {
-                  const docxResp = await fetchSecure('/api/export/docx', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                      reportData: { ...form, students: [student] },
-                      answers
-                    })
-                  });
-                  if (docxResp.ok) {
-                    const blob = await docxResp.blob();
-                    zip.file(`${student.roll}_${student.name.replace(/\s+/g, '_')}_Assignment.docx`, blob);
-                  }
-                } catch (e) { console.error("Docx error:", e); }
-
-                if (user && form.saveToCloud) {
-                  try {
-                    await fetchSecure('/api/reports', {
-                      method: 'POST',
-                      headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({
-                        course_name: form.subject || 'Unknown Course',
-                        assignment_title: form.title || 'Untitled Report',
-                        subject: `${form.subject} | Student: ${student.name}`,
-                        word_count: answers.reduce((acc, a) => acc + (a.answerHTML?.length || 0) / 6, 0),
-                        content: { answers, form, student }
-                      })
-                    });
-                  } catch (err2) { console.error("Could not backup to cloud:", err2); }
-                }
-              }
-
-              const zipBlob = await zip.generateAsync({ type: "blob" });
-              setBatchZipBlob(zipBlob);
-              setIsBatchGenerating(false);
-              setBatchLogs(l => [...l, `💾 Ready to download!`]);
-            }
-          }
-        } catch (err) {
-          console.error("Polling error:", err);
-        }
-      }, 4000);
-
-    } catch (err) {
-      setBatchLogs(l => [...l, `❌ Job Initialization Error: ${err.message}`]);
-      setIsBatchGenerating(false);
-    }
-  };
+  
 
   const parseQuestionsWithAI = async (rawText) => {
     toast('🤖 AI is perfectly structuring the document...', 'info');
@@ -1041,10 +730,18 @@ Format: [{"unit": "Component Name", "num": 1, "text": "Detailed engineering impl
             templateRules = "TEMPLATE RULE: Use extensive academic jargon, rigorous methodologies, and heavy inline citations.";
           } else if (form.selectedTemplate === 'internship') {
             templateRules = "TEMPLATE RULE: Write in a professional, reflective tone detailing practical industry experience and personal contributions. Use first-person perspective ('I', 'my team').";
-          } else if (form.selectedTemplate === 'web_app' || form.selectedTemplate === 'dbms') {
-            templateRules = "TEMPLATE RULE: Focus heavily on software engineering practices, code structures, system scalability, and technical implementation details.";
+          } else if (form.selectedTemplate === 'web_app' || form.selectedTemplate === 'dbms' || form.selectedTemplate === 'ai_ml') {
+            templateRules = "TEMPLATE RULE: Focus heavily on software engineering practices, code structures, system scalability, and technical implementation details. Include clear architecture logic, database schemas, or ML metrics where applicable.";
+          } else if (form.selectedTemplate === 'final_year') {
+            templateRules = "TEMPLATE RULE: Format strictly as a final year university submission. Must be ultra-detailed, structured, and formal, demonstrating full end-to-end understanding of the capstone project.";
           } else if (form.selectedTemplate === 'exam_model') {
             templateRules = "TEMPLATE RULE: Format strictly as an official university evaluation with clear marking schemes and objective tone.";
+          } else if (form.selectedTemplate === 'sit_report') {
+            templateRules = "TEMPLATE RULE: Format according to strict university laboratory standards. Include aim, theory, code/procedure, output, and result/conclusion.";
+          } else if (form.selectedTemplate === 'step_by_step') {
+            templateRules = "TEMPLATE RULE: Break down the solution strictly into logical, numbered steps. Use simple, pedagogical language suitable for a beginner trying to learn.";
+          } else if (form.selectedTemplate === 'programming') {
+            templateRules = "TEMPLATE RULE: Focus purely on algorithmic logic. Output clean, well-commented code blocks, accompanied by Time and Space Complexity Analysis.";
           }
 
           if (wizardMode === 'professional_report') {
@@ -1241,7 +938,7 @@ CRITICAL FORMATTING RULES:
 
               // --- CONFIDENCE REFINEMENT PASS (Question Paper Only) ---
               if (wizardMode === 'question_paper') {
-                const confMatch = rawMarkdown.match(/\*\*AI Confidence Score:\s*(\d+)%\*\*/i);
+                const confMatch = rawMarkdown.match(/(?:\*\*|<strong>)?AI\s+Confidence\s+Score:\s*(\d+)%\s*(?:\*\*|<\/strong>)?/i) || rawMarkdown.match(/(?:\*\*|<strong>)?Confidence\s+Score:\s*(\d+)%\s*(?:\*\*|<\/strong>)?/i);
                 if (confMatch) {
                   const confScore = parseInt(confMatch[1], 10);
                   if (confScore < 85) {
@@ -1250,7 +947,8 @@ CRITICAL FORMATTING RULES:
                 }
               }
               // Strip the confidence score completely so it doesn't leak into the final document
-              rawMarkdown = rawMarkdown.replace(/\*\*AI Confidence Score:\s*\d+%?\*\*/ig, '').trim();
+              rawMarkdown = rawMarkdown.replace(/(?:\*\*|<strong>)?AI\s+Confidence\s+Score:\s*\d+%\s*(?:\*\*|<\/strong>)?/gi, '');
+              rawMarkdown = rawMarkdown.replace(/(?:\*\*|<strong>)?Confidence\s+Score:\s*\d+%\s*(?:\*\*|<\/strong>)?/gi, '').trim();
 
 
               // --- PASS 1.5: Multi-Agent Fact Checking Auditor ---
@@ -1499,310 +1197,6 @@ YOU MUST ENCLOSE YOUR FINAL MARKDOWN BETWEEN EXACTLY "[START_REPORT]" AND "[END_
       setGenLogs(l => [...l, { text: '❌ ' + err.message, status: 'error' }]);
     }
     setGenerating(false);
-  };
-
-  /* ── EXPORT: PDF (generates real base64 for email too) ── */
-  const pdfBlobRef = useRef(null);
-  const exportPdf = async (returnBlob = false) => {
-    if (!returnBlob) toast('Generating PDF...', 'info');
-    try {
-      const el = document.getElementById('export-content') || document.getElementById('report-preview-content');
-      if (!el) {
-        throw new Error('Report content not found. Please make sure you are on the Editor or Preview page.');
-      }
-
-      // Clone element and strip the screen-only preview header and footer
-      const clone = el.cloneNode(true);
-      const screenHeader = clone.querySelector('.report-header');
-      if (screenHeader) screenHeader.remove();
-      const screenFooter = clone.querySelector('.report-footer');
-      if (screenFooter) screenFooter.remove();
-
-      // Strip dynamic mobile scaling inline styles before export so the PDF is 100% full scale
-      if (clone.style) {
-        clone.style.transform = '';
-        clone.style.marginBottom = '';
-      }
-      const a4Containers = clone.querySelectorAll('.a4-container');
-      a4Containers.forEach(container => {
-        container.style.transform = '';
-        container.style.marginBottom = '';
-      });
-
-      // Read live editor settings from the DOM for WYSIWYG fidelity
-      const liveLineSpacing = el?.style?.lineHeight || '1.5';
-      const liveFontFamily = el?.style?.fontFamily || form.fontFamily || 'Times New Roman';
-
-      const payload = {
-        htmlContent: clone.outerHTML,
-        subject: form.subject,
-        dept: form.dept,
-        inst: form.inst,
-        headerLeft: form.headerLeft,
-        headerRight: form.headerRight,
-        footerLeft: form.footerLeft,
-        footerRight: form.footerRight,
-        docConfig: docConfig,
-        wizardMode: wizardMode,
-        lineSpacing: liveLineSpacing,
-        fontFamily: liveFontFamily
-      };
-
-      const res = await fetchSecure('/api/export/pdf', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-
-      if (!res.ok) throw new Error('PDF Generation failed on server');
-      const blob = await res.blob();
-
-      if (returnBlob) {
-        pdfBlobRef.current = blob;
-        return blob;
-      } else {
-        saveAs(blob, `Report_${(form.subject || 'Assignment').replace(/\s+/g, '_')}.pdf`);
-        toast('PDF downloaded!', 'success');
-      }
-    } catch (e) {
-      console.error(e);
-      toast('PDF generation failed: ' + e.message, 'error');
-      if (returnBlob) throw e;
-    } finally {
-      const el = document.getElementById('export-content');
-      if (el) el.classList.remove('pdf-export-mode');
-      setShowScannerModal(false);
-    }
-  };
-
-  /* ── EXPORT: DOCX ── */
-  const exportDocx = async (liveAnswers = null, liveConfig = {}) => {
-    toast('Generating Word document...', 'info');
-    try {
-      // Read live editor settings from the DOM for WYSIWYG fidelity
-      const el = document.getElementById('export-content');
-      const liveLineSpacing = el?.style?.lineHeight || '1.5';
-      const livePadding = el?.style?.padding || '25.4mm';
-      // Infer margins key from padding
-      let marginsKey = 'normal';
-      if (livePadding.includes('12.7')) marginsKey = 'narrow';
-      else if (livePadding.includes('50.8')) marginsKey = 'wide';
-
-      const answersToExport = liveAnswers || report?.answers || [];
-
-      const res = await fetchSecure('/api/export/docx', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reportData: { ...form, wizardMode }, answers: answersToExport, lineSpacing: liveLineSpacing, margins: marginsKey, typography: liveConfig }) });
-      if (!res.ok) throw new Error('Server error');
-      const blob = await res.blob();
-      saveAs(blob, `Report_${(form.subject || 'Assignment').replace(/\s+/g, '_')}.docx`);
-      toast('Word document downloaded!', 'success');
-    } catch (e) { toast('DOCX failed: ' + e.message, 'error'); }
-    finally { setShowScannerModal(false); }
-  };
-
-  const handleDownload = (type, liveAnswers = null, liveConfig = {}) => {
-    setShowScannerModal(true);
-    if (type === 'pdf') exportPdf(false);
-    if (type === 'docx') exportDocx(liveAnswers, liveConfig);
-  };
-
-  /* ── EXPORT: EMAIL (sends HTML to backend to generate PDF internally) ── */
-  const [emailTo, setEmailTo] = useState('');
-  const [emailSending, setEmailSending] = useState(false);
-  const sendEmail = async () => {
-    if (!emailTo) { toast('Enter an email', 'error'); return; }
-    setEmailSending(true);
-    toast('Generating PDF for email attachment...', 'info');
-    try {
-      const el = document.getElementById('export-content');
-      if (!el) throw new Error("Report content not found");
-
-      // Capture the current live-edited header/footer text from screen elements directly
-      let activeHeaderLeft = form.headerLeft;
-      let activeHeaderRight = form.headerRight;
-      let activeFooterLeft = form.footerLeft;
-      let activeFooterRight = form.footerRight;
-
-      const screenHeaderEl = el.querySelector('.report-header');
-      if (screenHeaderEl) {
-        const spans = screenHeaderEl.querySelectorAll('span');
-        if (spans[0]) activeHeaderLeft = spans[0].innerText;
-        if (spans[1]) activeHeaderRight = spans[1].innerText;
-      }
-      const screenFooterEl = el.querySelector('.report-footer');
-      if (screenFooterEl) {
-        const spans = screenFooterEl.querySelectorAll('span');
-        if (spans[0]) activeFooterLeft = spans[0].innerText;
-        if (spans[1]) activeFooterRight = spans[1].innerText;
-      }
-
-      const clone = el.cloneNode(true);
-      const screenHeader = clone.querySelector('.report-header');
-      if (screenHeader) screenHeader.remove();
-      const screenFooter = clone.querySelector('.report-footer');
-      if (screenFooter) screenFooter.remove();
-
-      const messageHtml = `
-<div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; background-color: #f8fafc; padding: 20px; border-radius: 12px; border: 1px solid #e2e8f0;">
-  <div style="text-align: center; margin-bottom: 20px;">
-    <h2 style="color: #1e293b; margin: 0;">AssignAI Report</h2>
-  </div>
-  <div style="background-color: white; padding: 25px; border-radius: 8px; border: 1px solid #e2e8f0;">
-    <p style="color: #334155; font-size: 16px; line-height: 1.6;">Hello,</p>
-    <p style="color: #334155; font-size: 16px; line-height: 1.6;">Please find attached (PFA) the <strong>${form.subject || form.title || 'Document'}</strong> report.</p>
-    <p style="color: #334155; font-size: 16px; line-height: 1.6;">This report was generated using AssignAI and is attached in both <strong>PDF</strong> and <strong>DOCX</strong> formats for your convenience.</p>
-    <br/>
-    <p style="color: #334155; font-size: 16px; line-height: 1.6;">Thank you,<br/><strong>AssignAI System</strong></p>
-  </div>
-</div>`;
-
-      // Infer margins key from padding for DOCX
-      const livePadding = el?.style?.padding || '25.4mm';
-      let marginsKey = 'normal';
-      if (livePadding.includes('12.7')) marginsKey = 'narrow';
-      else if (livePadding.includes('50.8')) marginsKey = 'wide';
-
-      const liveLineSpacing = el?.style?.lineHeight || '1.5';
-      const answersToExport = report?.answers || [];
-
-      const payload = {
-        recipient: emailTo,
-        subject: `Assignment Report: ${form.subject || form.title || 'Document'}`,
-        message: messageHtml,
-        attachmentType: 'both',
-        htmlContent: clone.outerHTML,
-        dept: form.dept,
-        inst: form.inst,
-        headerLeft: activeHeaderLeft,
-        headerRight: activeHeaderRight,
-        footerLeft: activeFooterLeft,
-        footerRight: activeFooterRight,
-        fontFamily: form.fontFamily,
-        wizardMode: wizardMode,
-        reportData: { ...form, wizardMode },
-        answers: answersToExport,
-        lineSpacing: liveLineSpacing,
-        margins: marginsKey
-      };
-
-      const res = await fetchSecure('/api/email', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-
-      // Attempt to parse JSON gracefully to avoid "Request Entity Too Large" crash
-      let data;
-      try {
-        data = await res.json();
-      } catch (jsonErr) {
-        throw new Error("Server returned an invalid response (Payload likely too large)");
-      }
-
-      if (data.error) throw new Error(data.error);
-      toast('Email sent with PDF attachment!', 'success');
-    } catch (e) {
-      console.error(e);
-      toast('Email failed: ' + e.message, 'error');
-    } finally {
-      setEmailSending(false);
-    }
-  };
-
-  const handleDownloadScaffold = () => {
-    if (!report || !report.answers) return;
-    let scriptContent = "@echo off\n:: AssignAI Scaffold Script - " + (form.subject || 'Project') + "\n";
-    let found = false;
-    report.answers.forEach(a => {
-      const matches = a.answerHTML?.match(/<pre[^>]*><code>([\s\S]*?)<\/code><\/pre>/gi);
-      if (matches) {
-        matches.forEach(m => {
-          const inner = m.replace(/<pre[^>]*><code>/, '').replace(/<\/code><\/pre>/, '');
-          if (inner.includes('mkdir') || inner.includes('touch')) {
-            found = true;
-            scriptContent += "\n" + inner.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&') + "\n";
-          }
-        });
-      }
-    });
-    if (found) {
-      const blob = new Blob([scriptContent], { type: 'application/bat' });
-      saveAs(blob, `Scaffold_${(form.subject || 'Project').replace(/\s+/g, '_')}.bat`);
-      toast('Scaffold Script Downloaded!', 'success');
-    } else {
-      toast('No scaffold bash scripts found in report.', 'error');
-    }
-  };
-
-  const downloadProjectBoilerplate = async () => {
-    toast('Generating Project Boilerplate...', 'info');
-    try {
-      const zip = new JSZip();
-      const techStack = form.techStack || [];
-      const title = form.title || 'AssignAI Project';
-
-      let devDeps = {};
-      let dependencies = {};
-      let scripts = {
-        "start": "node src/index.js",
-        "dev": "nodemon src/index.js"
-      };
-
-      let indexCode = `// ${title} - Generated Boilerplate\nconsole.log("Server starting...");\n`;
-      let envExample = `PORT=3000\nNODE_ENV=development\n`;
-      let readme = `# ${title}\n\nThis project boilerplate was generated automatically by AssignAI.\n\n## Tech Stack\n${techStack.map(s => `- ${s}`).join('\n')}\n\n## Get Started\n1. Run \`npm install\`\n2. Copy \`.env.example\` to \`.env\`\n3. Run \`npm run dev\`\n`;
-
-      const stackStr = techStack.join(', ').toLowerCase();
-
-      if (stackStr.includes('next.js') || stackStr.includes('nextjs')) {
-        dependencies = { "next": "latest", "react": "latest", "react-dom": "latest" };
-        scripts = { "dev": "next dev", "build": "next build", "start": "next start" };
-        zip.file('src/app/page.js', `"use client";\nexport default function Home() {\n  return (\n    <main style={{ padding: '2rem', textAlign: 'center' }}>\n      <h1>Welcome to ${title}</h1>\n      <p>Powered by Next.js</p>\n    </main>\n  );\n}\n`);
-        zip.file('src/app/layout.js', `export const metadata = {\n  title: '${title}',\n};\nexport default function RootLayout({ children }) {\n  return (\n    <html lang="en">\n      <body>{children}</body>\n    </html>\n  );\n}\n`);
-      } else if (stackStr.includes('express')) {
-        dependencies = { "express": "^4.19.2", "cors": "^2.8.5", "dotenv": "^16.4.5" };
-        devDeps = { "nodemon": "^3.1.0" };
-        indexCode = `require('dotenv').config();\nconst express = require('express');\nconst cors = require('cors');\n\nconst app = express();\nconst PORT = process.env.PORT || 3000;\n\napp.use(cors());\napp.use(express.json());\n\napp.get('/', (req, res) => {\n  res.json({ message: "Welcome to ${title} API" });\n});\n\napp.listen(PORT, () => {\n  console.log(\`Server is running on port \${PORT}\`);\n});\n`;
-        envExample += `DATABASE_URL=mongodb://localhost:27017/db\n`;
-      } else if (stackStr.includes('fastapi') || stackStr.includes('python')) {
-        readme = `# ${title}\n\nThis python project boilerplate was generated by AssignAI.\n\n## Tech Stack\n${techStack.map(s => `- ${s}`).join('\n')}\n\n## Get Started\n1. Create virtual env: \`python -m venv venv\`\n2. Activate: \`source venv/bin/activate\` or \`venv\\Scripts\\activate\`\n3. Install deps: \`pip install -r requirements.txt\`\n4. Run app: \`uvicorn main:app --reload\`\n`;
-        zip.file('requirements.txt', `fastapi\nuvicorn\npydantic\nsqlalchemy\npython-dotenv\n`);
-        zip.file('main.py', `from fastapi import FastAPI\nimport os\nfrom dotenv import load_dotenv\n\nload_dotenv()\n\napp = FastAPI(title="${title}")\n\n@app.get("/")\ndef read_root():\n    return {"message": "Welcome to ${title} API"}\n`);
-        zip.file('.env.example', `PORT=8000\nDATABASE_URL=sqlite:///./test.db\n`);
-      } else if (stackStr.includes('react')) {
-        dependencies = { "react": "latest", "react-dom": "latest", "vite": "latest" };
-        scripts = { "dev": "vite", "build": "vite build", "preview": "vite preview" };
-        zip.file('index.html', `<!DOCTYPE html>\n<html>\n<head>\n  <title>${title}</title>\n</head>\n<body>\n  <div id="root"></div>\n  <script type="module" src="/src/main.jsx"></script>\n</body>\n</html>\n`);
-        zip.file('src/main.jsx', `import React from 'react';\nimport ReactDOM from 'react-dom/client';\nimport App from './App.jsx';\n\nReactDOM.createRoot(document.getElementById('root')).render(\n  <React.StrictMode>\n    <App />\n  </React.StrictMode>,\n);\n`);
-        zip.file('src/App.jsx', `import React from 'react';\nexport default function App() {\n  return (\n    <div style={{ textAlign: 'center', marginTop: '50px' }}>\n      <h1>Welcome to ${title}</h1>\n      <p>React + Vite project starter</p>\n    </div>\n  );\n}\n`);
-      }
-
-      if (!stackStr.includes('python') && !stackStr.includes('fastapi')) {
-        const packageJson = {
-          name: title.toLowerCase().replace(/[^a-z0-9]/g, '-'),
-          version: "1.0.0",
-          description: `${title} generated package`,
-          main: stackStr.includes('next.js') || stackStr.includes('nextjs') ? undefined : "src/index.js",
-          scripts,
-          dependencies,
-          devDependencies: devDeps
-        };
-        zip.file('package.json', JSON.stringify(packageJson, null, 2));
-        if (!stackStr.includes('next.js') && !stackStr.includes('nextjs') && !stackStr.includes('react')) {
-          zip.file('src/index.js', indexCode);
-        }
-        zip.file('.env.example', envExample);
-      }
-
-      zip.file('README.md', readme);
-      zip.file('.gitignore', `node_modules/\n.env\n.env.local\ndist/\nbuild/\n.next/\nvenv/\n*.pyc\n`);
-
-      const content = await zip.generateAsync({ type: 'blob' });
-      saveAs(content, `${title.toLowerCase().replace(/[^a-z0-9]/g, '_')}_boilerplate.zip`);
-      toast('Project Boilerplate .zip downloaded!', 'success');
-    } catch (e) {
-      console.error(e);
-      toast('Boilerplate generation failed: ' + e.message, 'error');
-    }
   };
 
   const handleRerollSingle = async (index) => {
