@@ -199,7 +199,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
     if (diagramEditor.index < 0) return;
     setDiagramEditor(prev => ({ ...prev, isGenerating: true }));
     try {
-      const res = await fetchSecure('/api/copilot/regenerate-diagram', {
+      const res = await fetchSecure('/api/copilot/erdiagram', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt: diagramEditor.prompt })
@@ -223,7 +223,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
   const handleFloatingAI = async (action) => {
     setFloatingAI(prev => ({ ...prev, isLoading: true }));
     try {
-      const res = await fetchSecure('/api/copilot/modify-text', {
+      const res = await fetchSecure('/api/copilot/rewrite', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action, text: floatingAI.text })

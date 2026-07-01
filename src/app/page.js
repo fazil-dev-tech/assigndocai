@@ -71,20 +71,41 @@ const cleanHtmlContent = (html) => {
 };
 
 const AnalyzerProgress = () => {
-  const [progress, setProgress] = useState(0.0);
+  const [progress, setProgress] = useState(0.00);
 
   useEffect(() => {
-    let start = Date.now();
+    let current = 0.00;
+    let lastTime = Date.now();
+    
     const interval = setInterval(() => {
-      const elapsed = Date.now() - start;
-      let val = (elapsed / 1000) * 8.5;
-      if (val > 99.9) val = 99.9;
-      setProgress(val);
+      const now = Date.now();
+      const delta = now - lastTime;
+      lastTime = now;
+      
+      // Calculate increment based on how close we are to 99.99
+      // Starts fast, slows down asymptotically
+      const distanceToMax = 99.99 - current;
+      
+      // The smaller the distance, the smaller the increment.
+      // But ensure it ALWAYS increments by at least 0.01 every few ticks.
+      let increment = (distanceToMax * 0.02) * (delta / 50);
+      
+      // Force minimum entropy to guarantee no stall for > 1 min
+      if (increment < 0.01) {
+        // Add 0.01 every ~500ms when very close
+        increment = Math.random() > 0.9 ? 0.01 : 0.001; 
+      }
+      
+      current += increment;
+      if (current >= 99.99) current = 99.99;
+      
+      setProgress(current);
     }, 50);
+
     return () => clearInterval(interval);
   }, []);
 
-  return <>{progress.toFixed(1)}%</>;
+  return <>{progress.toFixed(2)}%</>;
 };
 
 const buildVisualPrompt = async (subject, questionText) => {
@@ -1421,7 +1442,7 @@ Return ONLY a valid JSON object:
                               onClick={() => setShowEngineTooltip(false)}
                               style={{ width: '100%', padding: '0.6rem', background: 'linear-gradient(to right, #8b5cf6, #d946ef)', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer', boxShadow: '0 4px 10px rgba(0,0,0,0.3)' }}
                             >
-                              Got it, let's go!
+                              Got it, let&apos;s go!
                             </motion.button>
                           </motion.div>
                         )}
