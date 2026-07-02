@@ -28,9 +28,10 @@ export async function POST(req) {
 
     const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000');
     const url = `${baseUrl}/api/batch/worker`;
+    const isLocalhost = url.includes('localhost') || url.includes('127.0.0.1');
 
     // Enqueue a QStash message for each student
-    if (qstash) {
+    if (qstash && !isLocalhost) {
       const publishPromises = activeStudents.map(student => {
         const payload = {
           jobId, batchMode, form, student, extractedQuestions, includeImages, token

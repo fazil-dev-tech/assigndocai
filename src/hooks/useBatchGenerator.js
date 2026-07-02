@@ -177,7 +177,11 @@ export function useBatchGenerator({ toast, setView, user, form, extractedQuestio
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                      reportData: { ...form, students: [student] },
+                      reportData: { 
+                        ...form, 
+                        students: [student],
+                        docConfig: form.isAdmin ? { marginSize: '13mm' } : undefined
+                      },
                       answers
                     })
                   });
@@ -215,8 +219,101 @@ export function useBatchGenerator({ toast, setView, user, form, extractedQuestio
       }, 4000);
 
     } catch (err) {
-      setBatchLogs(l => [...l, `❌ Job Initialization Error: ${err.message}`]);
-      setIsBatchGenerating(false);
+      setBatchLogs(l => [...l, `⚠️ Job Initialization Error: ${err.message}`]);
+      setBatchLogs(l => [...l, `🔄 Falling back to Client-Side Sequential Generation...`]);
+      
+      // Fallback to local sequential generation
+      (async () => {
+        try {
+          const zip = new JSZip();
+          for (let i = 0; i < activeStudents.length; i++) {
+            const student = activeStudents[i];
+            setBatchLogs(l => {
+              const newLogs = [...l, `[Local] Processing ${i+1}/${activeStudents.length}: ${student.name}`];
+              return newLogs.slice(-15);
+            });
+            setBatchProgress(Math.round((i / activeStudents.length) * 100));
+            
+            let answers = [];
+            if (batchMode === 'question_paper') {
+              for (let j = 0; j < extractedQuestions.length; j++) {
+                const q = extractedQuestions[j];
+                const res = await fetchSecure('/api/copilot/batch-generate', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    mode: 'question_paper',
+                    studentName: student.name,
+                    studentRoll: student.roll,
+                    subject: form.subject,
+                    questionText: q.text
+                  })
+                });
+                const rData = await res.json();
+                let finalHtml = rData.success && rData.data ? rData.data : '<p><em>Failed</em></p>';
+                
+                try {
+                  const vRes = await fetchSecure('/api/copilot/verify', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ draftHtml: finalHtml, topic: q.text, subject: form.subject })
+                  });
+                  const vData = await vRes.json();
+                  if (vData.verifiedHtml) finalHtml = vData.verifiedHtml;
+                } catch(e) {}
+                
+                answers.push({ ...q, num: j + 1, answerHTML: finalHtml, wizardMode: 'question_paper' });
+              }
+            } else {
+              const res = await fetchSecure('/api/copilot/batch-generate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  mode: batchMode,
+                  studentName: student.name,
+                  studentRoll: student.roll,
+                  subject: form.subject,
+                  topic: student.topic,
+                  instructions: student.instructions,
+                  projectIdea: student.projectIdea
+                })
+              });
+              const rData = await res.json();
+              answers.push({
+                num: 1,
+                text: batchMode === 'professional_report' ? student.topic : student.projectIdea,
+                answerHTML: rData.success && rData.data ? rData.data : '<p><em>Failed</em></p>',
+                wizardMode: batchMode
+              });
+            }
+            
+            try {
+              const docxResp = await fetchSecure('/api/export/docx', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  reportData: { ...form, students: [student], docConfig: form.isAdmin ? { marginSize: '13mm' } : undefined },
+                  answers
+                })
+              });
+              if (docxResp.ok) {
+                const blob = await docxResp.blob();
+                zip.file(`${student.roll}_${student.name.replace(/\s+/g, '_')}_Assignment.docx`, blob);
+              }
+            } catch(e) { console.error(e); }
+          }
+          
+          setBatchProgress(100);
+          setBatchLogs(l => [...l, `✅ All Local Generations Complete! Compiling ZIP...`]);
+          const zipBlob = await zip.generateAsync({ type: "blob" });
+          setBatchZipBlob(zipBlob);
+          setIsBatchGenerating(false);
+          setBatchLogs(l => [...l, `💾 Ready to download!`]);
+        } catch (localErr) {
+          setBatchLogs(l => [...l, `❌ Local Fallback Error: ${localErr.message}`]);
+          setIsBatchGenerating(false);
+        }
+      })();
     }
   };
 

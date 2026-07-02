@@ -36,7 +36,7 @@ export default function ExportSettingsModal({ isOpen, onClose, form, setForm, on
                 <Type size={16} /> Typography
               </label>
               <select 
-                className="form-control"
+                className="premium-input"
                 value={form.fontFamily || 'Times New Roman'}
                 onChange={(e) => setForm({ ...form, fontFamily: e.target.value })}
                 style={{ width: '100%', padding: '0.8rem', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }}
@@ -55,7 +55,7 @@ export default function ExportSettingsModal({ isOpen, onClose, form, setForm, on
               </label>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                 <select 
-                  className="form-control"
+                  className="premium-input"
                   value={form.marginType || 'normal'}
                   onChange={(e) => setForm({ ...form, marginType: e.target.value })}
                   style={{ width: '100%', padding: '0.8rem', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }}

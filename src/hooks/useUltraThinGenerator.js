@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { parseJsonSafe } from '@/utils/jsonUtils';
+import { fetchSecure } from '@/utils/fetchSecure';
 
 export function useUltraThinGenerator({ 
   setGenLogs, 
@@ -18,13 +19,8 @@ export function useUltraThinGenerator({
 
     return new Promise(async (resolve, reject) => {
       try {
-        const token = localStorage.getItem('token');
-        const response = await fetch('/api/copilot/v2-batch', {
+        const response = await fetchSecure('/api/copilot/v2-batch', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(token && { 'Authorization': `Bearer ${token}` })
-          },
           body: JSON.stringify({ questions, form, wizardMode })
         });
 
@@ -110,12 +106,8 @@ export function useUltraThinGenerator({
                       const finalSubject = studentNames ? `${form.subject} | Student: ${studentNames}` : form.subject;
                       const finalUserId = user?.id || `guest_${Math.random().toString(36).substring(2, 15)}`;
 
-                      const apiRes = await fetch('/api/reports', {
+                      const apiRes = await fetchSecure('/api/reports', {
                         method: 'POST',
-                        headers: {
-                          'Content-Type': 'application/json',
-                          ...(token && { 'Authorization': `Bearer ${token}` })
-                        },
                         body: JSON.stringify({
                           userId: finalUserId,
                           title: form.title || form.subject || 'AI Document',

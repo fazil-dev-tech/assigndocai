@@ -56,7 +56,11 @@ export default function PreviewEngine({ report }) {
     setIsExporting(true);
     try {
       const currentAnswers = captureEdits();
-      const payload = { ...report, answers: currentAnswers };
+      const payload = { 
+        ...report, 
+        answers: currentAnswers,
+        docConfig: report?.docConfig || report?.reportData?.docConfig
+      };
 
       const res = await fetch('/api/export/docx', {
         method: 'POST',
@@ -118,7 +122,7 @@ export default function PreviewEngine({ report }) {
         headerRight: report?.reportData?.headerRight,
         footerLeft: report?.reportData?.footerLeft,
         footerRight: report?.reportData?.footerRight,
-        docConfig: report?.reportData?.docConfig || {
+        docConfig: report?.docConfig || report?.reportData?.docConfig || {
           marginTop: 35,
           marginBottom: 35,
           marginLeft: 15,

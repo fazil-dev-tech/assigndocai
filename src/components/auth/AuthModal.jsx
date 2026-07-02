@@ -158,7 +158,7 @@ export default function AuthModal({
             role="tab"
             aria-selected={loginType === 'login'}
             aria-controls="auth-form"
-            className="btn"
+            className="premium-button"
             style={{
               flex: 1, zIndex: 1, background: 'transparent', border: 'none',
               padding: '0.65rem', color: loginType === 'login' ? '#e2e2ff' : '#555',
@@ -172,7 +172,7 @@ export default function AuthModal({
             role="tab"
             aria-selected={loginType === 'signup'}
             aria-controls="auth-form"
-            className="btn"
+            className="premium-button"
             style={{
               flex: 1, zIndex: 1, background: 'transparent', border: 'none',
               padding: '0.65rem', color: loginType === 'signup' ? '#e2e2ff' : '#555',
@@ -198,11 +198,11 @@ export default function AuthModal({
               >
                 {loginType === 'signup' && (
                   <div className="form-group">
-                    <label htmlFor="authName" className="form-label">Full Name</label>
+                    <label htmlFor="authName" className="premium-label">Full Name</label>
                     <input
                       id="authName"
                       type="text"
-                      className="form-control"
+                      className="premium-input"
                       placeholder="Enter your full name"
                       value={authName}
                       onChange={e => setAuthName(e.target.value)}
@@ -215,11 +215,11 @@ export default function AuthModal({
                 )}
 
                 <div className="form-group" style={{ marginBottom: '1.5rem' }}>
-                  <label htmlFor="authEmail" className="form-label">Email Address</label>
+                  <label htmlFor="authEmail" className="premium-label">Email Address</label>
                   <input
                     id="authEmail"
                     type="email"
-                    className="form-control"
+                    className="premium-input"
                     placeholder="you@gmail.com"
                     value={authEmail}
                     onChange={e => setAuthEmail(e.target.value)}
@@ -234,7 +234,7 @@ export default function AuthModal({
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   type="submit"
-                  className="btn btn-primary"
+                  className="premium-button"
                   style={{ width: '100%', padding: '15px', borderRadius: '14px' }}
                   disabled={isAuthenticating || (loginType === 'signup' && !authName.trim())}
                   aria-busy={isAuthenticating}
@@ -285,7 +285,7 @@ export default function AuthModal({
 
                 <div className="form-group" style={{ marginBottom: '1.5rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                    <label htmlFor="authOtp" className="form-label" style={{ marginBottom: 0 }}>Verification Code</label>
+                    <label htmlFor="authOtp" className="premium-label" style={{ marginBottom: 0 }}>Verification Code</label>
                     <span aria-live="polite" style={{ fontSize: '0.7rem', color: countdown > 0 ? '#ec4899' : '#888', fontFamily: "'JetBrains Mono', monospace", fontWeight: 700 }}>
                       00:{countdown.toString().padStart(2, '0')}
                     </span>
@@ -294,7 +294,7 @@ export default function AuthModal({
                     id="authOtp"
                     ref={otpInputRef}
                     type="text"
-                    className="form-control"
+                    className="premium-input"
                     placeholder="000000"
                     maxLength={6}
                     value={authOtp}
@@ -310,7 +310,7 @@ export default function AuthModal({
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   type="submit"
-                  className="btn btn-primary"
+                  className="premium-button"
                   style={{ width: '100%', padding: '15px', borderRadius: '14px', background: 'linear-gradient(135deg, #a855f7 0%, #6d28d9 100%)' }}
                   disabled={isAuthenticating}
                   aria-busy={isAuthenticating}

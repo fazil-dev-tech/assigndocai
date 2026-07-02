@@ -56,16 +56,16 @@ export default function PreviewView({
 
         <div className="preview-actions-bar" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', marginBottom: '1.5rem', background: 'rgba(255,255,255,0.02)', padding: '1.5rem', borderRadius: 'var(--radius-lg)', border: '1px solid rgba(255,255,255,0.05)' }}>
           <div className="preview-btn-group" style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' }}>
-            <button className="btn btn-secondary" onClick={() => setView('dashboard')}>← Back</button>
-            <button className="btn btn-primary" onClick={() => handleDownload('pdf')}>📕 Download PDF</button>
-            <button className="btn btn-primary" onClick={() => handleDownload('docx')} style={{ background: 'linear-gradient(135deg, #2563eb, #1d4ed8)', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
+            <button className="premium-button" onClick={() => setView('dashboard')}>← Back</button>
+            <button className="premium-button" onClick={() => handleDownload('pdf')}>📕 Download PDF</button>
+            <button className="premium-button" onClick={() => handleDownload('docx')} style={{ background: 'linear-gradient(135deg, #2563eb, #1d4ed8)', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
               <span style={{ fontSize: '1.2rem' }}>📝</span> Export True DOCX
             </button>
-            <a href="/SIT_Front_Page.docx" download className="btn btn-secondary" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none', background: 'rgba(255,255,255,0.05)' }}>
+            <a href="/SIT_Front_Page.docx" download className="premium-button" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none', background: 'rgba(255,255,255,0.05)' }}>
               📄 SIT Front Page
             </a>
             <button
-              className="btn btn-secondary"
+              className="premium-button"
               onClick={handleAIAnalysis}
               style={{ background: 'rgba(124, 58, 237, 0.2)', border: '1px solid rgba(124, 58, 237, 0.4)', color: '#ddd', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
             >
@@ -73,7 +73,7 @@ export default function PreviewView({
             </button>
             {wizardMode === 'project_assignment' && (
               <button
-                className="btn btn-secondary"
+                className="premium-button"
                 onClick={downloadProjectBoilerplate}
                 style={{
                   background: 'linear-gradient(135deg, #10b981, #059669)',
@@ -94,7 +94,7 @@ export default function PreviewView({
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginLeft: '0.5rem' }}>
                           <span style={{ fontSize: '0.85rem', color: '#a0aec0' }}>Font:</span>
                           <select
-                            className="form-control"
+                            className="premium-input"
                             value={form.fontFamily || 'Times New Roman'}
                             onChange={(e) => {
                               setForm(prev => ({ ...prev, fontFamily: e.target.value }));
@@ -138,16 +138,16 @@ export default function PreviewView({
                                 marginLeft: '0.5rem'
                               }}
                             >
-                              <button className="btn btn-secondary" onClick={() => handleFormatText('bold')} title="Bold" style={{ padding: '0.4rem 0.8rem', border: 'none', background: 'transparent', fontSize: '1.1rem', fontWeight: 'bold' }}>B</button>
-                              <button className="btn btn-secondary" onClick={() => handleFormatText('italic')} title="Italic" style={{ padding: '0.4rem 0.8rem', border: 'none', background: 'transparent', fontSize: '1.1rem', fontStyle: 'italic' }}>I</button>
-                              <button className="btn btn-secondary" onClick={() => handleFormatText('underline')} title="Underline" style={{ padding: '0.4rem 0.8rem', border: 'none', background: 'transparent', fontSize: '1.1rem', textDecoration: 'underline' }}>U</button>
+                              <button className="premium-button" onClick={() => handleFormatText('bold')} title="Bold" style={{ padding: '0.4rem 0.8rem', border: 'none', background: 'transparent', fontSize: '1.1rem', fontWeight: 'bold' }}>B</button>
+                              <button className="premium-button" onClick={() => handleFormatText('italic')} title="Italic" style={{ padding: '0.4rem 0.8rem', border: 'none', background: 'transparent', fontSize: '1.1rem', fontStyle: 'italic' }}>I</button>
+                              <button className="premium-button" onClick={() => handleFormatText('underline')} title="Underline" style={{ padding: '0.4rem 0.8rem', border: 'none', background: 'transparent', fontSize: '1.1rem', textDecoration: 'underline' }}>U</button>
                               <div style={{ width: '1px', height: '24px', background: 'rgba(255,255,255,0.2)', margin: '0 0.5rem' }}></div>
-                              <button className="btn btn-secondary" onClick={() => handleFormatText('justifyLeft')} title="Align Left" style={{ padding: '0.4rem 0.6rem', border: 'none', background: 'transparent', fontSize: '1rem' }}>⇤</button>
-                              <button className="btn btn-secondary" onClick={() => handleFormatText('justifyCenter')} title="Align Center" style={{ padding: '0.4rem 0.6rem', border: 'none', background: 'transparent', fontSize: '1rem' }}>↔</button>
-                              <button className="btn btn-secondary" onClick={() => handleFormatText('justifyRight')} title="Align Right" style={{ padding: '0.4rem 0.6rem', border: 'none', background: 'transparent', fontSize: '1rem' }}>⇥</button>
+                              <button className="premium-button" onClick={() => handleFormatText('justifyLeft')} title="Align Left" style={{ padding: '0.4rem 0.6rem', border: 'none', background: 'transparent', fontSize: '1rem' }}>⇤</button>
+                              <button className="premium-button" onClick={() => handleFormatText('justifyCenter')} title="Align Center" style={{ padding: '0.4rem 0.6rem', border: 'none', background: 'transparent', fontSize: '1rem' }}>↔</button>
+                              <button className="premium-button" onClick={() => handleFormatText('justifyRight')} title="Align Right" style={{ padding: '0.4rem 0.6rem', border: 'none', background: 'transparent', fontSize: '1rem' }}>⇥</button>
                               <div style={{ width: '1px', height: '24px', background: 'rgba(255,255,255,0.2)', margin: '0 0.5rem' }}></div>
-                              <button className="btn btn-secondary" onClick={() => handleFormatText('removeFormat')} title="Clear Formatting" style={{ padding: '0.4rem 0.6rem', border: 'none', background: 'transparent', color: '#f87171' }}>Tₓ</button>
-                              <button className="btn btn-secondary" onClick={() => {
+                              <button className="premium-button" onClick={() => handleFormatText('removeFormat')} title="Clear Formatting" style={{ padding: '0.4rem 0.6rem', border: 'none', background: 'transparent', color: '#f87171' }}>Tₓ</button>
+                              <button className="premium-button" onClick={() => {
                                 const next = layoutDensity === 'standard' ? 'compact' : 'standard';
                                 setLayoutDensity(next);
                                 toast(`Layout switched to ${next} density`, 'success');
@@ -159,8 +159,8 @@ export default function PreviewView({
                         </AnimatePresence>
                       </div>
                       <div className="preview-email-group" style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', width: '100%' }}>
-                        <input type="email" className="form-control" placeholder="email@uni.edu" value={emailTo} onChange={e => setEmailTo(e.target.value)} style={{ maxWidth: '300px', width: '100%' }} />
-                        <button className="btn btn-secondary" onClick={sendEmail} disabled={emailSending} style={{ flexShrink: 0 }}>{emailSending ? '⏳ Sending...' : '✉️ Email PDF'}</button>
+                        <input type="email" className="premium-input" placeholder="email@uni.edu" value={emailTo} onChange={e => setEmailTo(e.target.value)} style={{ maxWidth: '300px', width: '100%' }} />
+                        <button className="premium-button" onClick={sendEmail} disabled={emailSending} style={{ flexShrink: 0 }}>{emailSending ? '⏳ Sending...' : '✉️ Email PDF'}</button>
                       </div>
                     </div>
 
@@ -218,7 +218,7 @@ export default function PreviewView({
                                       <div className={`question-block ${isNewUnit && i !== 0 ? 'new-unit-break' : ''}`} style={{ position: 'relative' }}>
                                         {isEditing && (
                                           <button
-                                            className="btn btn-secondary"
+                                            className="premium-button"
                                             style={{ position: 'absolute', top: '-10px', right: '0px', fontSize: '0.8rem', padding: '4px 8px', zIndex: 10, background: 'var(--bg-card)', borderColor: 'var(--accent)' }}
                                             onClick={(e) => { e.stopPropagation(); handleRerollSingle(i); }}
                                           >
@@ -246,7 +246,7 @@ export default function PreviewView({
                                     {wizardMode === 'professional_report' && (
                                       <div className={`chapter-block ${i !== 0 ? 'new-unit-break' : ''}`} style={{ position: 'relative', pageBreakBefore: i !== 0 ? 'always' : 'auto' }}>
                                         {isEditing && (
-                                          <button className="btn btn-secondary" style={{ position: 'absolute', top: '-10px', right: '0px', fontSize: '0.8rem', padding: '4px 8px', zIndex: 10, background: 'var(--bg-card)', borderColor: 'var(--accent)' }} onClick={(e) => { e.stopPropagation(); handleRerollSingle(i); }}>
+                                          <button className="premium-button" style={{ position: 'absolute', top: '-10px', right: '0px', fontSize: '0.8rem', padding: '4px 8px', zIndex: 10, background: 'var(--bg-card)', borderColor: 'var(--accent)' }} onClick={(e) => { e.stopPropagation(); handleRerollSingle(i); }}>
                                             🔄 Reroll AI
                                           </button>
                                         )}
@@ -269,7 +269,7 @@ export default function PreviewView({
                                     {wizardMode === 'project_assignment' && (
                                       <div className={`tech-block ${i !== 0 ? 'new-unit-break' : ''}`} style={{ position: 'relative', marginBottom: '3rem', pageBreakBefore: i !== 0 ? 'always' : 'auto' }}>
                                         {isEditing && (
-                                          <button className="btn btn-secondary" style={{ position: 'absolute', top: '-10px', right: '0px', fontSize: '0.8rem', padding: '4px 8px', zIndex: 10, background: 'var(--bg-card)', borderColor: 'var(--accent)' }} onClick={(e) => { e.stopPropagation(); handleRerollSingle(i); }}>
+                                          <button className="premium-button" style={{ position: 'absolute', top: '-10px', right: '0px', fontSize: '0.8rem', padding: '4px 8px', zIndex: 10, background: 'var(--bg-card)', borderColor: 'var(--accent)' }} onClick={(e) => { e.stopPropagation(); handleRerollSingle(i); }}>
                                             🔄 Reroll AI
                                           </button>
                                         )}

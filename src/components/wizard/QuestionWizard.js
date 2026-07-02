@@ -309,7 +309,7 @@ ${rawText.substring(0, 8000)}`;
       {/* Top Action Bar */}
       <div style={{ display: 'flex', justifyContent: 'flex-start', marginBottom: '1.5rem' }}>
         <button 
-          className="btn btn-secondary" 
+          className="premium-button" 
           onClick={onBack || (() => window.location.reload())}
           style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', padding: '0.5rem 1rem', borderRadius: '8px', color: '#cbd5e1', cursor: 'pointer', transition: 'all 0.2s' }}
           onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'}
@@ -328,7 +328,7 @@ ${rawText.substring(0, 8000)}`;
       </div>
 
       {step === 1 && (
-        <div className="grid-2-col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
+        <div className="grid-2-col" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.5rem' }}>
 
           {/* ULTRA THINK MAGIC FILL */}
           <div style={{ gridColumn: '1 / -1', background: 'rgba(236, 72, 153, 0.1)', padding: '1rem', borderRadius: '8px', border: '1px solid rgba(236, 72, 153, 0.3)', marginBottom: '0.5rem' }}>
@@ -336,12 +336,12 @@ ${rawText.substring(0, 8000)}`;
               <span style={{ fontSize: '1.2rem' }}>🧠</span> Ultra Think AI Auto-Fill
             </label>
             <p style={{ fontSize: '0.85rem', color: '#cbd5e1', marginBottom: '0.8rem', marginTop: '0.2rem' }}>Enter a rough idea, and our elite AI will instantly expand it into a fully professional academic profile.</p>
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
               <input 
-                className="form-control" 
+                className="premium-input" 
                 placeholder="e.g., AI in Medicine, E-Commerce Site, History of Rome..." 
                 id="magicFillInput"
-                style={{ flex: 1, padding: '0.8rem', background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.2)', borderRadius: '8px', color: '#fff' }} 
+                style={{ flex: 1, minWidth: '250px' }} 
               />
               <button 
                 onClick={async (e) => {
@@ -373,53 +373,59 @@ ${rawText.substring(0, 8000)}`;
                   btn.style.opacity = 1;
                   btn.disabled = false;
                 }}
-                style={{ background: 'linear-gradient(to right, #ec4899, #8b5cf6)', border: 'none', borderRadius: '8px', padding: '0 1.5rem', color: '#fff', fontWeight: 'bold', cursor: 'pointer', whiteSpace: 'nowrap' }}
+                style={{ background: 'linear-gradient(to right, #ec4899, #8b5cf6)', border: 'none', borderRadius: '12px', padding: '1rem 1.5rem', color: '#fff', fontWeight: 'bold', cursor: 'pointer', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center' }}
               >
                 🪄 Enhance Inputs
               </button>
             </div>
           </div>
 
-          <div>
-            <label>Exam Title <span style={{color: '#ef4444'}}>*</span></label>
-            <input className="form-control" value={form.title || ''} onChange={e => setForm({...form, title: e.target.value})} placeholder="e.g., Final Examination 2026" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff', marginBottom: '1rem' }} />
+          <div style={{ gridColumn: '1 / -1', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <div>
+              <label className="premium-label">Exam Title <span style={{color: '#ef4444'}}>*</span></label>
+              <input className="premium-input" value={form.title || ''} onChange={e => setForm({...form, title: e.target.value})} placeholder="e.g., Final Examination 2026" />
+            </div>
             
-            <label>Subject <span style={{color: '#ef4444'}}>*</span></label>
-            <input className="form-control" value={form.subject || ''} onChange={e => setForm({...form, subject: e.target.value})} placeholder="e.g., Data Structures" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff', marginBottom: '1rem' }} />
+            <div>
+              <label className="premium-label">Subject <span style={{color: '#ef4444'}}>*</span></label>
+              <input className="premium-input" value={form.subject || ''} onChange={e => setForm({...form, subject: e.target.value})} placeholder="e.g., Data Structures" />
+            </div>
 
-            <label>Course Code</label>
-            <input className="form-control" value={form.course || ''} onChange={e => setForm({...form, course: e.target.value})} placeholder="e.g., CS201" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff', marginBottom: '1rem' }} />
+            <div>
+              <label className="premium-label">Course Code</label>
+              <input className="premium-input" value={form.course || ''} onChange={e => setForm({...form, course: e.target.value})} placeholder="e.g., CS201" />
+            </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem' }}>
               <div>
-                <label>Department</label>
-                <input className="form-control" value={form.dept || ''} onChange={e => setForm({...form, dept: e.target.value})} placeholder="e.g., ISE" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff', marginBottom: '1rem' }} />
+                <label className="premium-label">Department</label>
+                <input className="premium-input" value={form.dept || ''} onChange={e => setForm({...form, dept: e.target.value})} placeholder="e.g., ISE" />
               </div>
               <div>
-                <label>Institution</label>
-                <input className="form-control" value={form.inst || ''} onChange={e => setForm({...form, inst: e.target.value})} placeholder="e.g., Siddaganga Institute of Technology" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff', marginBottom: '1rem' }} />
+                <label className="premium-label">Institution</label>
+                <input className="premium-input" value={form.inst || ''} onChange={e => setForm({...form, inst: e.target.value})} placeholder="e.g., Siddaganga Institute of Technology" />
               </div>
             </div>
 
             {/* TEMPLATE-SPECIFIC INPUTS */}
             {form.selectedTemplate === 'exam_model' && (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', background: 'rgba(59, 130, 246, 0.05)', padding: '1rem', borderRadius: '12px', border: '1px solid rgba(59, 130, 246, 0.2)', marginBottom: '1rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', background: 'rgba(59, 130, 246, 0.05)', padding: '1rem', borderRadius: '12px', border: '1px solid rgba(59, 130, 246, 0.2)', marginBottom: '1rem' }}>
                 <div>
-                  <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>University / Exam Board</label>
-                  <input className="form-control" value={form.examBoard || ''} onChange={e => setForm({...form, examBoard: e.target.value})} placeholder="e.g., VTU, CBSE" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                  <label className="premium-label">University / Exam Board</label>
+                  <input className="premium-input" value={form.examBoard || ''} onChange={e => setForm({...form, examBoard: e.target.value})} placeholder="e.g., VTU, CBSE" />
                 </div>
                 <div>
-                  <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Semester / Year</label>
-                  <input className="form-control" value={form.semester || ''} onChange={e => setForm({...form, semester: e.target.value})} placeholder="e.g., 6th Semester" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                  <label className="premium-label">Semester / Year</label>
+                  <input className="premium-input" value={form.semester || ''} onChange={e => setForm({...form, semester: e.target.value})} placeholder="e.g., 6th Semester" />
                 </div>
               </div>
             )}
 
             {form.selectedTemplate === 'step_by_step' && (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', background: 'rgba(59, 130, 246, 0.05)', padding: '1rem', borderRadius: '12px', border: '1px solid rgba(59, 130, 246, 0.2)', marginBottom: '1rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', background: 'rgba(59, 130, 246, 0.05)', padding: '1rem', borderRadius: '12px', border: '1px solid rgba(59, 130, 246, 0.2)', marginBottom: '1rem' }}>
                 <div>
-                  <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Difficulty Level</label>
-                  <select className="form-control" value={form.difficulty || 'Intermediate'} onChange={e => setForm({...form, difficulty: e.target.value})} style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }}>
+                  <label className="premium-label">Difficulty Level</label>
+                  <select className="premium-input" value={form.difficulty || 'Intermediate'} onChange={e => setForm({...form, difficulty: e.target.value})}>
                     <option value="Beginner">Beginner (Extra Explanations)</option>
                     <option value="Intermediate">Intermediate (Standard)</option>
                     <option value="Advanced">Advanced (Concise Math)</option>
@@ -433,10 +439,10 @@ ${rawText.substring(0, 8000)}`;
             )}
 
             {form.selectedTemplate === 'programming' && (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', background: 'rgba(59, 130, 246, 0.05)', padding: '1rem', borderRadius: '12px', border: '1px solid rgba(59, 130, 246, 0.2)', marginBottom: '1rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', background: 'rgba(59, 130, 246, 0.05)', padding: '1rem', borderRadius: '12px', border: '1px solid rgba(59, 130, 246, 0.2)', marginBottom: '1rem' }}>
                 <div>
-                  <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Target Language</label>
-                  <input className="form-control" value={form.targetLanguage || ''} onChange={e => setForm({...form, targetLanguage: e.target.value})} placeholder="e.g., Python, Java, C++" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                  <label className="premium-label">Target Language</label>
+                  <input className="premium-input" value={form.targetLanguage || ''} onChange={e => setForm({...form, targetLanguage: e.target.value})} placeholder="e.g., Python, Java, C++" />
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '1.5rem' }}>
                   <input type="checkbox" checked={form.includeComplexity || true} onChange={e => setForm({...form, includeComplexity: e.target.checked})} style={{ width: '18px', height: '18px', accentColor: '#3b82f6' }} />
@@ -456,7 +462,7 @@ ${rawText.substring(0, 8000)}`;
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.5rem' }}>
               <div>
                 <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1' }}>Output Style / Tone</label>
-                <select className="form-control" value={form.answerStyle || 'Student Notebook'} onChange={e => setForm({...form, answerStyle: e.target.value})} style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }}>
+                <select className="premium-input" value={form.answerStyle || 'Student Notebook'} onChange={e => setForm({...form, answerStyle: e.target.value})} style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }}>
                   <option value="Student Notebook">📝 Student Notebook (Simple, step-by-step)</option>
                   <option value="Professor Reference">🎓 Professor Reference (Highly detailed, academic)</option>
                   <option value="Exam Guide">📘 Exam Guide (Bullet points, concise)</option>
@@ -465,7 +471,7 @@ ${rawText.substring(0, 8000)}`;
               </div>
               <div>
                 <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1' }}>Default Answer Depth</label>
-                <select className="form-control" value={form.answerLength || 'Standard (5-mark)'} onChange={e => setForm({...form, answerLength: e.target.value})} style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }}>
+                <select className="premium-input" value={form.answerLength || 'Standard (5-mark)'} onChange={e => setForm({...form, answerLength: e.target.value})} style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }}>
                   <option value="Brief (2-mark)">Brief (Short conceptual answers)</option>
                   <option value="Standard (5-mark)">Standard (Detailed with steps)</option>
                   <option value="Comprehensive (10-mark)">Comprehensive (Essay length, all derivations)</option>
@@ -531,26 +537,26 @@ ${rawText.substring(0, 8000)}`;
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginTop: '1.5rem' }}>
                 <div>
                   <label>Left Header</label>
-                  <input className="form-control" value={form.headerLeft || ''} onChange={e => setForm({...form, headerLeft: e.target.value})} placeholder="e.g. Academic Year - 2025-26" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                  <input className="premium-input" value={form.headerLeft || ''} onChange={e => setForm({...form, headerLeft: e.target.value})} placeholder="e.g. Academic Year - 2025-26" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
                 </div>
                 <div>
                   <label>Right Header</label>
-                  <input className="form-control" value={form.headerRight || ''} onChange={e => setForm({...form, headerRight: e.target.value})} placeholder="e.g. Subject Name" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                  <input className="premium-input" value={form.headerRight || ''} onChange={e => setForm({...form, headerRight: e.target.value})} placeholder="e.g. Subject Name" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
                 </div>
                 <div>
                   <label>Left Footer</label>
-                  <input className="form-control" value={form.footerLeft || ''} onChange={e => setForm({...form, footerLeft: e.target.value})} placeholder="e.g. Department of ISE" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                  <input className="premium-input" value={form.footerLeft || ''} onChange={e => setForm({...form, footerLeft: e.target.value})} placeholder="e.g. Department of ISE" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
                 </div>
                 <div>
                   <label>Right Footer</label>
-                  <input className="form-control" value={form.footerRight || ''} onChange={e => setForm({...form, footerRight: e.target.value})} placeholder="e.g. Page <span class='pageNumber'></span>" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                  <input className="premium-input" value={form.footerRight || ''} onChange={e => setForm({...form, footerRight: e.target.value})} placeholder="e.g. Page <span class='pageNumber'></span>" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
                 </div>
               </div>
             )}
           </div>
 
           <div style={{ gridColumn: '1 / -1', textAlign: 'right' }}>
-            <button className="btn btn-primary" onClick={() => {
+            <button className="premium-button" onClick={() => {
               if (!form.title || !form.subject) return typeof toast === 'function' ? toast("Enter title and subject", 'error') : console.error("Enter title and subject");
               setStep(2);
             }} style={{ background: 'linear-gradient(135deg, #ec4899, #8b5cf6)', color: 'white', padding: '0.8rem 2rem', borderRadius: '100px', border: 'none', cursor: 'pointer', fontWeight: 'bold' }}>

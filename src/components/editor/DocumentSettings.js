@@ -24,7 +24,7 @@ export default function DocumentSettings({ form, setForm }) {
           name="headerLeft"
           value={form.headerLeft || ''} 
           onChange={handleChange}
-          className="form-control"
+          className="premium-input"
           placeholder="e.g. Academic year 2025-26"
         />
       </div>
@@ -36,7 +36,7 @@ export default function DocumentSettings({ form, setForm }) {
           name="headerRight"
           value={form.headerRight || ''} 
           onChange={handleChange}
-          className="form-control"
+          className="premium-input"
           placeholder="e.g. Operating Systems"
         />
       </div>
@@ -47,7 +47,7 @@ export default function DocumentSettings({ form, setForm }) {
           name="fontFamily"
           value={form.fontFamily || 'Times New Roman'} 
           onChange={handleChange}
-          className="form-control"
+          className="premium-input"
         >
           <option value="Times New Roman">Times New Roman</option>
           <option value="Arial">Arial</option>
@@ -62,7 +62,7 @@ export default function DocumentSettings({ form, setForm }) {
           name="borderStyle"
           value={form.borderStyle || 'none'} 
           onChange={handleChange}
-          className="form-control"
+          className="premium-input"
         >
           <option value="none">None</option>
           <option value="solid">Solid (1px)</option>

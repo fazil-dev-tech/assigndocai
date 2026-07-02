@@ -201,7 +201,7 @@ export default function DashboardView({
           <FileText size={48} color="#475569" style={{ marginBottom: '1rem' }} />
           <h3 style={{ margin: '0 0 0.5rem 0', color: '#94a3b8' }}>No documents yet</h3>
           <p style={{ color: '#64748b', marginBottom: '1.5rem' }}>Generate your first AI-powered academic report</p>
-          <button className="btn btn-primary" onClick={() => setView('mode_header')}>Start Creating</button>
+          <button className="premium-button" onClick={() => setView('mode_header')}>Start Creating</button>
         </div>
       ) : (
         <div className="reports-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1.5rem' }}>

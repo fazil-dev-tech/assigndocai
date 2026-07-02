@@ -362,7 +362,7 @@ Format: [{"unit": "API Endpoints Specification", "text": "List of core endpoints
       {/* Top Action Bar */}
       <div style={{ display: 'flex', justifyContent: 'flex-start', marginBottom: '1.5rem' }}>
         <button 
-          className="btn btn-secondary" 
+          className="premium-button" 
           onClick={onBack || (() => window.location.reload())}
           style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', padding: '0.5rem 1rem', borderRadius: '8px', color: '#cbd5e1', cursor: 'pointer', transition: 'all 0.2s' }}
           onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'}
@@ -427,33 +427,35 @@ Format: [{"unit": "API Endpoints Specification", "text": "List of core endpoints
           transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
         >
           {step === 1 && (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '2rem' }}>
               
               <div style={{ gridColumn: '1 / -1' }}>
-                <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.9rem', fontWeight: '600' }}>Project Title <span style={{color: '#ef4444'}}>*</span></label>
-                <input className="form-control" value={form.title || ''} onChange={e => setForm({...form, title: e.target.value})} placeholder="e.g., Enterprise Microservices E-Commerce Platform" style={{ width: '100%', padding: '1rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', color: '#fff', transition: 'border 0.3s' }} onFocus={e => e.target.style.borderColor = '#3b82f6'} onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.1)'} />
+                <label className="premium-label">Project Title <span style={{color: '#ef4444'}}>*</span></label>
+                <input className="premium-input" value={form.title || ''} onChange={e => setForm({...form, title: e.target.value})} placeholder="e.g., Enterprise Microservices E-Commerce Platform" />
               </div>
               
               <div style={{ gridColumn: '1 / -1' }}>
-                <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.9rem', fontWeight: '600' }}>Problem Domain <span style={{color: '#ef4444'}}>*</span></label>
-                <input className="form-control" value={form.subject || ''} onChange={e => setForm({...form, subject: e.target.value})} placeholder="e.g., Scalable Logistics & Delivery" style={{ width: '100%', padding: '1rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', color: '#fff', transition: 'border 0.3s' }} onFocus={e => e.target.style.borderColor = '#3b82f6'} onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.1)'} />
+                <label className="premium-label">Problem Domain <span style={{color: '#ef4444'}}>*</span></label>
+                <input className="premium-input" value={form.subject || ''} onChange={e => setForm({...form, subject: e.target.value})} placeholder="e.g., Scalable Logistics & Delivery" />
               </div>
 
               <div style={{ gridColumn: '1 / -1' }}>
-                <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.9rem', fontWeight: '600' }}>
+                <label className="premium-label">
                   Unified Intent / Abstract (What are you building?)
                 </label>
                 <textarea 
-                  className="form-control" 
+                  className="premium-input" 
                   value={form.unifiedIntent || ''} 
                   onChange={e => setForm({...form, unifiedIntent: e.target.value})} 
                   placeholder="e.g., A cloud-native application utilizing event-driven architecture to process millions of transactions..." 
-                  style={{ width: '100%', padding: '1rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', color: '#fff', height: '140px', resize: 'none', transition: 'border 0.3s' }} 
-                  onFocus={e => e.target.style.borderColor = '#3b82f6'} onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.1)'}
+                  style={{ minHeight: '120px', resize: 'vertical' }}
                 />
               </div>
 
-
+              <div>
+                <label className="premium-label">Course Code (Optional)</label>
+                <input className="premium-input" value={form.course || ''} onChange={e => setForm({...form, course: e.target.value})} placeholder="e.g., CS401" />
+              </div>
 
               <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', marginTop: '1rem' }}>
                 <motion.button 
@@ -500,10 +502,10 @@ Format: [{"unit": "API Endpoints Specification", "text": "List of core endpoints
                 >
                   <h4 style={{ margin: '0 0 1rem 0', color: '#ddd6fe', display: 'flex', alignItems: 'center', gap: '0.5rem' }}><Layers size={18} /> Architecture Blueprint</h4>
                   <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Architectural Pattern</label>
-                  <input className="form-control" value={form.architectureStyle || ''} onChange={e => setForm({...form, architectureStyle: e.target.value})} placeholder="e.g., Microservices, Monolithic, Event-Driven" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff', marginBottom: '1rem' }} />
+                  <input className="premium-input" value={form.architectureStyle || ''} onChange={e => setForm({...form, architectureStyle: e.target.value})} placeholder="e.g., Microservices, Monolithic, Event-Driven" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff', marginBottom: '1rem' }} />
                   
                   <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Database Strategy</label>
-                  <input className="form-control" value={form.databaseType || ''} onChange={e => setForm({...form, databaseType: e.target.value})} placeholder="e.g., PostgreSQL + Redis Cache" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                  <input className="premium-input" value={form.databaseType || ''} onChange={e => setForm({...form, databaseType: e.target.value})} placeholder="e.g., PostgreSQL + Redis Cache" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
                   
                   <motion.button 
                     whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}

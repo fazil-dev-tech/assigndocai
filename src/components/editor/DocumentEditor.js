@@ -238,6 +238,37 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
   };
 
   const documentRef = useRef(null);
+  
+  const [isSavingCloud, setIsSavingCloud] = useState(false);
+  const handleSaveToCloud = async () => {
+    if (!report?.id) {
+      toast('Cannot save: Document ID missing', 'error');
+      return;
+    }
+    setIsSavingCloud(true);
+    try {
+      const allText = localReport.map(a => (a.answerHTML || '').replace(/<[^>]+>/g, '')).join(' ');
+      const wordCount = allText.split(/\s+/).filter(w => w.length > 0).length;
+      
+      const res = await fetchSecure('/api/reports', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: report.id,
+          title: form.title || form.subject || 'AI Document',
+          subject: form.subject || '',
+          htmlContent: JSON.stringify(localReport),
+          wordCount
+        })
+      });
+      if (!res.ok) throw new Error('Failed to save to cloud');
+      toast('Saved to cloud successfully!', 'success');
+    } catch (e) {
+      toast(e.message, 'error');
+    } finally {
+      setIsSavingCloud(false);
+    }
+  };
 
   // ─── STATISTICS (live computed) ───
   const docStats = useMemo(() => {
@@ -509,17 +540,27 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
 
       {/* ─── LEFT SIDEBAR (Controls & Tools) ─── */}
       <div className={`editor-sidebar ${showSidebar ? 'open' : ''} ${isSidebarCollapsed ? 'collapsed' : ''}`}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '8px' }}>
           <button 
-            className="btn btn-secondary" 
+            className="premium-button" 
             onClick={onBack} 
             onMouseOver={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.1)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.2)'; }}
             onMouseOut={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)'; }}
             style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', fontSize: '0.85rem', padding: '6px 14px', borderRadius: '20px', transition: 'all 0.2s', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '500', cursor: 'pointer' }}>
             <span style={{ fontSize: '1rem', lineHeight: 1 }}>←</span> Dashboard
           </button>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#10b981', fontSize: '0.75rem', background: 'rgba(16,185,129,0.1)', padding: '5px 12px', borderRadius: '20px', border: '1px solid rgba(16,185,129,0.2)', fontWeight: '600' }}>
-            <span style={{ width: '6px', height: '6px', background: '#10b981', borderRadius: '50%', boxShadow: '0 0 8px #10b981' }} /> Saved
+          
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+            <button 
+              onClick={handleSaveToCloud}
+              disabled={isSavingCloud || !report?.id}
+              style={{ background: 'rgba(139,92,246,0.2)', border: '1px solid rgba(139,92,246,0.3)', color: '#c4b5fd', fontSize: '0.75rem', padding: '5px 12px', borderRadius: '20px', cursor: (isSavingCloud || !report?.id) ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: '4px', transition: 'all 0.2s', fontWeight: '600' }}
+            >
+              {isSavingCloud ? '...' : '☁️ Save'}
+            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#10b981', fontSize: '0.75rem', background: 'rgba(16,185,129,0.1)', padding: '5px 12px', borderRadius: '20px', border: '1px solid rgba(16,185,129,0.2)', fontWeight: '600' }}>
+              <span style={{ width: '6px', height: '6px', background: '#10b981', borderRadius: '50%', boxShadow: '0 0 8px #10b981' }} /> Local
+            </div>
           </div>
         </div>
 
@@ -639,7 +680,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
           <motion.button 
             whileHover={{ scale: 1.01 }}
             whileTap={{ scale: 0.98 }}
-            className="btn btn-primary" 
+            className="premium-button" 
             onClick={() => setIsEditing(!isEditing)} 
             style={{ 
               width: '100%', 
@@ -683,7 +724,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
             <motion.button 
               whileHover={{ scale: 1.01 }}
               whileTap={{ scale: 0.98 }}
-              className="btn btn-primary" 
+              className="premium-button" 
               onClick={onAnalyzeQuality} 
               style={{ 
                 width: '100%', 
@@ -727,7 +768,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
         </div>
 
         <label style={fieldLabel}>Font Family</label>
-        <select className="form-control" value={fontFamily} onChange={(e) => setFontFamily(e.target.value)} style={selectStyle}>
+        <select className="premium-input" value={fontFamily} onChange={(e) => setFontFamily(e.target.value)} style={selectStyle}>
           <option value="Inter" style={optStyle}>Inter (Sans-serif)</option>
           <option value="'Times New Roman', serif" style={optStyle}>Times New Roman (Serif)</option>
           <option value="Georgia, serif" style={optStyle}>Georgia (Serif)</option>
@@ -740,7 +781,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
         </select>
 
         <label style={fieldLabel}>Font Size</label>
-        <select className="form-control" value={fontSize} onChange={(e) => setFontSize(e.target.value)} style={selectStyle}>
+        <select className="premium-input" value={fontSize} onChange={(e) => setFontSize(e.target.value)} style={selectStyle}>
           <option value="10pt" style={optStyle}>10pt</option>
           <option value="11pt" style={optStyle}>11pt</option>
           <option value="12pt" style={optStyle}>12pt (Default)</option>
@@ -753,19 +794,19 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '0.75rem' }}>
           <div>
             <label style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Top</label>
-            <input type="number" className="form-control" style={{ ...selectStyle, marginBottom: 0, padding: '8px' }} value={docConfig?.marginTop ?? 13} onChange={e => setDocConfig && setDocConfig({ ...docConfig, marginTop: parseInt(e.target.value) || 0 })} />
+            <input type="number" className="premium-input" style={{ ...selectStyle, marginBottom: 0, padding: '8px' }} value={docConfig?.marginTop ?? 13} onChange={e => setDocConfig && setDocConfig({ ...docConfig, marginTop: parseInt(e.target.value) || 0 })} />
           </div>
           <div>
             <label style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Bottom</label>
-            <input type="number" className="form-control" style={{ ...selectStyle, marginBottom: 0, padding: '8px' }} value={docConfig?.marginBottom ?? 13} onChange={e => setDocConfig && setDocConfig({ ...docConfig, marginBottom: parseInt(e.target.value) || 0 })} />
+            <input type="number" className="premium-input" style={{ ...selectStyle, marginBottom: 0, padding: '8px' }} value={docConfig?.marginBottom ?? 13} onChange={e => setDocConfig && setDocConfig({ ...docConfig, marginBottom: parseInt(e.target.value) || 0 })} />
           </div>
           <div>
             <label style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Left</label>
-            <input type="number" className="form-control" style={{ ...selectStyle, marginBottom: 0, padding: '8px' }} value={docConfig?.marginLeft ?? 13} onChange={e => setDocConfig && setDocConfig({ ...docConfig, marginLeft: parseInt(e.target.value) || 0 })} />
+            <input type="number" className="premium-input" style={{ ...selectStyle, marginBottom: 0, padding: '8px' }} value={docConfig?.marginLeft ?? 13} onChange={e => setDocConfig && setDocConfig({ ...docConfig, marginLeft: parseInt(e.target.value) || 0 })} />
           </div>
           <div>
             <label style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Right</label>
-            <input type="number" className="form-control" style={{ ...selectStyle, marginBottom: 0, padding: '8px' }} value={docConfig?.marginRight ?? 13} onChange={e => setDocConfig && setDocConfig({ ...docConfig, marginRight: parseInt(e.target.value) || 0 })} />
+            <input type="number" className="premium-input" style={{ ...selectStyle, marginBottom: 0, padding: '8px' }} value={docConfig?.marginRight ?? 13} onChange={e => setDocConfig && setDocConfig({ ...docConfig, marginRight: parseInt(e.target.value) || 0 })} />
           </div>
         </div>
 
@@ -803,7 +844,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
         <hr style={{ margin: '0.75rem 0', borderColor: 'rgba(255,255,255,0.08)' }} />
 
         <label style={fieldLabel}>Line Spacing</label>
-        <select className="form-control" value={lineSpacing} onChange={(e) => setLineSpacing(e.target.value)} style={selectStyle}>
+        <select className="premium-input" value={lineSpacing} onChange={(e) => setLineSpacing(e.target.value)} style={selectStyle}>
           <option value="1" style={optStyle}>Single (1.0)</option>
           <option value="1.15" style={optStyle}>1.15 (Comfortable)</option>
           <option value="1.5" style={optStyle}>1.5 (Academic)</option>
@@ -812,7 +853,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
         </select>
 
         <label style={fieldLabel}>Page Border</label>
-        <select className="form-control" value={form.borderStyle || 'none'} onChange={(e) => setForm({ ...form, borderStyle: e.target.value })} style={selectStyle}>
+        <select className="premium-input" value={form.borderStyle || 'none'} onChange={(e) => setForm({ ...form, borderStyle: e.target.value })} style={selectStyle}>
           <option value="none" style={optStyle}>None</option>
           <option value="solid" style={optStyle}>Solid (1px)</option>
           <option value="solid-thick" style={optStyle}>Thick Solid (2px)</option>
@@ -821,7 +862,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
         </select>
 
         <label style={fieldLabel}>Text Alignment</label>
-        <select className="form-control" value={textAlign} onChange={(e) => setTextAlign(e.target.value)} style={selectStyle}>
+        <select className="premium-input" value={textAlign} onChange={(e) => setTextAlign(e.target.value)} style={selectStyle}>
           <option value="left" style={optStyle}>Left Align</option>
           <option value="center" style={optStyle}>Center</option>
           <option value="right" style={optStyle}>Right Align</option>
@@ -829,7 +870,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
         </select>
 
         <label style={fieldLabel}>Paragraph Indent</label>
-        <select className="form-control" value={paragraphIndent} onChange={(e) => setParagraphIndent(e.target.value)} style={selectStyle}>
+        <select className="premium-input" value={paragraphIndent} onChange={(e) => setParagraphIndent(e.target.value)} style={selectStyle}>
           <option value="0" style={optStyle}>None</option>
           <option value="0.5in" style={optStyle}>0.5 inch (Academic)</option>
           <option value="1in" style={optStyle}>1 inch</option>
@@ -876,7 +917,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
         <h3 style={sectionLabel}>Spacing</h3>
 
         <label style={fieldLabel}>Paragraph Spacing (Before)</label>
-        <select className="form-control" value={paragraphSpacingBefore} onChange={(e) => setParagraphSpacingBefore(e.target.value)} style={selectStyle}>
+        <select className="premium-input" value={paragraphSpacingBefore} onChange={(e) => setParagraphSpacingBefore(e.target.value)} style={selectStyle}>
           <option value="0" style={optStyle}>None</option>
           <option value="6px" style={optStyle}>6px (Tight)</option>
           <option value="12px" style={optStyle}>12px (Normal)</option>
@@ -884,7 +925,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
         </select>
 
         <label style={fieldLabel}>Paragraph Spacing (After)</label>
-        <select className="form-control" value={paragraphSpacingAfter} onChange={(e) => setParagraphSpacingAfter(e.target.value)} style={selectStyle}>
+        <select className="premium-input" value={paragraphSpacingAfter} onChange={(e) => setParagraphSpacingAfter(e.target.value)} style={selectStyle}>
           <option value="0" style={optStyle}>None</option>
           <option value="6px" style={optStyle}>6px (Tight)</option>
           <option value="12px" style={optStyle}>12px (Normal)</option>
@@ -892,14 +933,14 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
         </select>
 
         <label style={fieldLabel}>Header Gap</label>
-        <select className="form-control" value={headerGap} onChange={(e) => setHeaderGap(e.target.value)} style={selectStyle}>
+        <select className="premium-input" value={headerGap} onChange={(e) => setHeaderGap(e.target.value)} style={selectStyle}>
           <option value="10px" style={optStyle}>Tight (10px)</option>
           <option value="30px" style={optStyle}>Normal (30px)</option>
           <option value="60px" style={optStyle}>Spacious (60px)</option>
         </select>
 
         <label style={fieldLabel}>Footer Gap</label>
-        <select className="form-control" value={footerGap} onChange={(e) => setFooterGap(e.target.value)} style={selectStyle}>
+        <select className="premium-input" value={footerGap} onChange={(e) => setFooterGap(e.target.value)} style={selectStyle}>
           <option value="2rem" style={optStyle}>Tight (2rem)</option>
           <option value="4rem" style={optStyle}>Normal (4rem)</option>
           <option value="8rem" style={optStyle}>Spacious (8rem)</option>
@@ -922,7 +963,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
 
         {/* ═══ STRUCTURE ═══ */}
         <h3 style={sectionLabel}>Structure</h3>
-        <button className="btn btn-secondary" onClick={addPage} style={{ width: '100%', justifyContent: 'center', background: 'rgba(255,255,255,0.05)', border: '1px dashed rgba(255,255,255,0.3)', marginBottom: '2rem' }}>+ Add New Section</button>
+        <button className="premium-button" onClick={addPage} style={{ width: '100%', justifyContent: 'center', background: 'rgba(255,255,255,0.05)', border: '1px dashed rgba(255,255,255,0.3)', marginBottom: '2rem' }}>+ Add New Section</button>
       </div>
 
       {/* ─── RIGHT PANEL: A4 CANVAS ─── */}

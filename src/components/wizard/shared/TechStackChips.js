@@ -72,13 +72,14 @@ export default function TechStackChips({ selectedStack = [], onChange }) {
       </div>
       <form onSubmit={handleAddCustom} style={{ display: 'flex', gap: '0.5rem' }}>
         <input 
+          className="premium-input"
           type="text" 
           placeholder="Add custom technology..." 
           value={customTech}
           onChange={(e) => setCustomTech(e.target.value)}
           style={{ flex: 1, padding: '0.5rem', borderRadius: '8px', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff' }}
         />
-        <button type="submit" style={{ padding: '0.5rem 1rem', borderRadius: '8px', background: 'rgba(255,255,255,0.1)', color: '#fff', border: 'none', cursor: 'pointer' }}>
+        <button type="submit" className="premium-button" style={{ padding: '0.5rem 1rem' }}>
           Add
         </button>
       </form>

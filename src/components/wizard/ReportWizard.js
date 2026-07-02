@@ -240,7 +240,7 @@ Format: [{"unit": "Sub-topic name", "text": "Detailed description of the sub-top
       {/* Back Button */}
       <div style={{ display: 'flex', justifyContent: 'flex-start', marginBottom: '2rem' }}>
         <button 
-          className="btn btn-secondary" 
+          className="premium-button" 
           onClick={onBack || (() => window.location.reload())}
           style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', padding: '0.5rem 1rem', borderRadius: '8px', color: '#cbd5e1', cursor: 'pointer', transition: 'all 0.2s' }}
           onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'}
@@ -316,7 +316,7 @@ Format: [{"unit": "Sub-topic name", "text": "Detailed description of the sub-top
                 
                 <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
                   <input 
-                    className="form-control" 
+                    className="premium-input" 
                     placeholder="e.g., The Impact of Quantum Computing on Modern Cryptography..." 
                     id="magicFillInput"
                     style={{ flex: 1, padding: '1rem 1.2rem', background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', color: '#fff', fontSize: '1rem', boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.2)' }} 
@@ -367,62 +367,62 @@ Format: [{"unit": "Sub-topic name", "text": "Detailed description of the sub-top
               {/* Form Fields */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}>
                 <div>
-                  <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.9rem', fontWeight: '600' }}>Report Title <span style={{color: '#ef4444'}}>*</span></label>
-                  <input className="form-control" value={form.title || ''} onChange={e => setForm({...form, title: e.target.value})} placeholder="e.g., The Impact of AI on Global Economics" style={{ width: '100%', padding: '1rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', color: '#fff', transition: 'border 0.3s' }} onFocus={e => e.target.style.borderColor = '#ec4899'} onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.1)'} />
+                  <label className="premium-label">Report Title <span style={{color: '#ef4444'}}>*</span></label>
+                  <input className="premium-input" value={form.title || ''} onChange={e => setForm({...form, title: e.target.value})} placeholder="e.g., The Impact of AI on Global Economics" />
                 </div>
                 <div>
-                  <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.9rem', fontWeight: '600' }}>Subject / Domain <span style={{color: '#ef4444'}}>*</span></label>
-                  <input className="form-control" value={form.subject || ''} onChange={e => setForm({...form, subject: e.target.value})} placeholder="e.g., Economics" style={{ width: '100%', padding: '1rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', color: '#fff', transition: 'border 0.3s' }} onFocus={e => e.target.style.borderColor = '#ec4899'} onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.1)'} />
+                  <label className="premium-label">Subject / Domain <span style={{color: '#ef4444'}}>*</span></label>
+                  <input className="premium-input" value={form.subject || ''} onChange={e => setForm({...form, subject: e.target.value})} placeholder="e.g., Economics" />
                 </div>
                 <div>
-                  <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.9rem', fontWeight: '600' }}>Course Code (Optional)</label>
-                  <input className="form-control" value={form.course || ''} onChange={e => setForm({...form, course: e.target.value})} placeholder="e.g., ECO101" style={{ width: '100%', padding: '1rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', color: '#fff', transition: 'border 0.3s' }} onFocus={e => e.target.style.borderColor = '#ec4899'} onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.1)'} />
+                  <label className="premium-label">Course Code (Optional)</label>
+                  <input className="premium-input" value={form.course || ''} onChange={e => setForm({...form, course: e.target.value})} placeholder="e.g., ECO101" />
                 </div>
 
                 {/* TEMPLATE-SPECIFIC INPUTS */}
                 {form.selectedTemplate === 'research' && (
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', background: 'rgba(236, 72, 153, 0.05)', padding: '1rem', borderRadius: '12px', border: '1px solid rgba(236, 72, 153, 0.2)' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', background: 'rgba(236, 72, 153, 0.05)', padding: '1rem', borderRadius: '12px', border: '1px solid rgba(236, 72, 153, 0.2)' }}>
                     <div style={{ gridColumn: '1 / -1' }}>
-                      <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Target Journal / Conference</label>
-                      <input className="form-control" value={form.targetJournal || ''} onChange={e => setForm({...form, targetJournal: e.target.value})} placeholder="e.g., IEEE Transactions on Quantum Engineering" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                      <label className="premium-label">Target Journal / Conference</label>
+                      <input className="premium-input" value={form.targetJournal || ''} onChange={e => setForm({...form, targetJournal: e.target.value})} placeholder="e.g., IEEE Transactions on Quantum Engineering" />
                     </div>
                     <div>
-                      <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Core Hypothesis / Finding</label>
-                      <input className="form-control" value={form.coreHypothesis || ''} onChange={e => setForm({...form, coreHypothesis: e.target.value})} placeholder="e.g., Qubits resolve SHA-256 in polynomial time" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                      <label className="premium-label">Core Hypothesis / Finding</label>
+                      <input className="premium-input" value={form.coreHypothesis || ''} onChange={e => setForm({...form, coreHypothesis: e.target.value})} placeholder="e.g., Qubits resolve SHA-256 in polynomial time" />
                     </div>
                     <div>
-                      <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Literature Focus</label>
-                      <input className="form-control" value={form.literatureFocus || ''} onChange={e => setForm({...form, literatureFocus: e.target.value})} placeholder="e.g., Shor's Algorithm" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                      <label className="premium-label">Literature Focus</label>
+                      <input className="premium-input" value={form.literatureFocus || ''} onChange={e => setForm({...form, literatureFocus: e.target.value})} placeholder="e.g., Shor's Algorithm" />
                     </div>
                   </div>
                 )}
 
                 {form.selectedTemplate === 'internship' && (
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', background: 'rgba(236, 72, 153, 0.05)', padding: '1rem', borderRadius: '12px', border: '1px solid rgba(236, 72, 153, 0.2)' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', background: 'rgba(236, 72, 153, 0.05)', padding: '1rem', borderRadius: '12px', border: '1px solid rgba(236, 72, 153, 0.2)' }}>
                     <div>
-                      <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Company Name</label>
-                      <input className="form-control" value={form.companyName || ''} onChange={e => setForm({...form, companyName: e.target.value})} placeholder="e.g., Google, Tesla" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                      <label className="premium-label">Company Name</label>
+                      <input className="premium-input" value={form.companyName || ''} onChange={e => setForm({...form, companyName: e.target.value})} placeholder="e.g., Google, Tesla" />
                     </div>
                     <div>
-                      <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Role / Designation</label>
-                      <input className="form-control" value={form.roleName || ''} onChange={e => setForm({...form, roleName: e.target.value})} placeholder="e.g., Software Engineering Intern" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                      <label className="premium-label">Role / Designation</label>
+                      <input className="premium-input" value={form.roleName || ''} onChange={e => setForm({...form, roleName: e.target.value})} placeholder="e.g., Software Engineering Intern" />
                     </div>
                     <div style={{ gridColumn: '1 / -1' }}>
-                      <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Key Technologies / Tools Used</label>
-                      <input className="form-control" value={form.keyTech || ''} onChange={e => setForm({...form, keyTech: e.target.value})} placeholder="e.g., React, Node, AWS" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                      <label className="premium-label">Key Technologies / Tools Used</label>
+                      <input className="premium-input" value={form.keyTech || ''} onChange={e => setForm({...form, keyTech: e.target.value})} placeholder="e.g., React, Node, AWS" />
                     </div>
                   </div>
                 )}
 
                 {form.selectedTemplate === 'sit_report' && (
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', background: 'rgba(236, 72, 153, 0.05)', padding: '1rem', borderRadius: '12px', border: '1px solid rgba(236, 72, 153, 0.2)' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', background: 'rgba(236, 72, 153, 0.05)', padding: '1rem', borderRadius: '12px', border: '1px solid rgba(236, 72, 153, 0.2)' }}>
                     <div>
-                      <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Lab Name</label>
-                      <input className="form-control" value={form.labName || ''} onChange={e => setForm({...form, labName: e.target.value})} placeholder="e.g., DBMS Lab, Data Structures Lab" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                      <label className="premium-label">Lab Name</label>
+                      <input className="premium-input" value={form.labName || ''} onChange={e => setForm({...form, labName: e.target.value})} placeholder="e.g., DBMS Lab, Data Structures Lab" />
                     </div>
                     <div>
-                      <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1', fontSize: '0.85rem' }}>Experiment Number</label>
-                      <input className="form-control" value={form.expNumber || ''} onChange={e => setForm({...form, expNumber: e.target.value})} placeholder="e.g., Experiment 1" style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }} />
+                      <label className="premium-label">Experiment Number</label>
+                      <input className="premium-input" value={form.expNumber || ''} onChange={e => setForm({...form, expNumber: e.target.value})} placeholder="e.g., Experiment 1" />
                     </div>
                   </div>
                 )}
@@ -463,7 +463,7 @@ Format: [{"unit": "Sub-topic name", "text": "Detailed description of the sub-top
                 </AnimatePresence>
 
                 <textarea 
-                  className="form-control" 
+                  className="premium-input" 
                   value={form.contextPersona || ''} 
                   onChange={e => setForm({...form, contextPersona: e.target.value})} 
                   placeholder="e.g., I am a PhD student in BioTech writing my final dissertation chapter..." 
@@ -479,7 +479,7 @@ Format: [{"unit": "Sub-topic name", "text": "Detailed description of the sub-top
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.5rem' }}>
                   <div>
                     <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1' }}>Content Length / Depth</label>
-                    <select className="form-control" value={form.contentLength || 'Standard'} onChange={e => setForm({...form, contentLength: e.target.value})} style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }}>
+                    <select className="premium-input" value={form.contentLength || 'Standard'} onChange={e => setForm({...form, contentLength: e.target.value})} style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }}>
                       <option value="Short">Short (3-4 Chapters, Concise)</option>
                       <option value="Standard">Standard (5-7 Chapters, Balanced)</option>
                       <option value="Detailed">Detailed (8-12 Chapters, In-Depth Analysis)</option>
@@ -487,7 +487,7 @@ Format: [{"unit": "Sub-topic name", "text": "Detailed description of the sub-top
                   </div>
                   <div>
                     <label style={{ display: 'block', marginBottom: '0.5rem', color: '#cbd5e1' }}>Citation Style</label>
-                    <select className="form-control" value={form.citationStyle || 'IEEE'} onChange={e => setForm({...form, citationStyle: e.target.value})} style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }}>
+                    <select className="premium-input" value={form.citationStyle || 'IEEE'} onChange={e => setForm({...form, citationStyle: e.target.value})} style={{ width: '100%', padding: '0.8rem', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff' }}>
                       <option value="IEEE">IEEE (Numbered)</option>
                       <option value="APA">APA (Author-Date)</option>
                       <option value="MLA">MLA (Author-Page)</option>

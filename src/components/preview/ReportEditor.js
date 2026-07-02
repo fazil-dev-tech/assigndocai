@@ -86,14 +86,14 @@ export default function ReportEditor({ report, form, onUpdateForm, onUpdateAnswe
               <Edit3 size={16} /> {isEditing ? 'Lock Document' : 'Live Edit'}
             </button>
             <button 
-              className="btn btn-secondary" 
+              className="premium-button" 
               onClick={onAnalyze}
               style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem 1rem', background: 'rgba(124, 58, 237, 0.2)', borderColor: 'rgba(124, 58, 237, 0.4)' }}
             >
               <CheckCircle size={16} /> QA Check
             </button>
             <button 
-              className="btn btn-primary" 
+              className="premium-button" 
               onClick={() => onDownload('pdf')}
               style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem 1rem', background: 'linear-gradient(135deg, #ec4899, #8b5cf6)', border: 'none' }}
             >

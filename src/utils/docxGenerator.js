@@ -247,7 +247,10 @@ export async function generateDocxBuffer(parsedData) {
   const wizardMode = reportData?.wizardMode || 'professional_report';
 
   const marginMap = { narrow: 720, normal: 1440, wide: 2880 };
-  const docxMargin = marginMap[reqMargins] || 1440;
+  let docxMargin = marginMap[reqMargins] || 1440;
+  if (parsedData.isAdmin || parsedData.reportData?.docConfig?.marginSize === '13mm' || parsedData.reportData?.isAdmin) {
+    docxMargin = 737; // 13mm exact requirement
+  }
   const docxLineSpacing = Math.round(parseFloat(reqLineSpacing || '1.5') * 240);
   const accentColorHex = wizardMode === 'project_assignment' 
       ? '10b981' 

@@ -149,10 +149,8 @@ export default function GenerationTerminal({ progress, logs, streamPreview, isCo
         backdropFilter: 'blur(40px)', 
         border: '1px solid rgba(255, 255, 255, 0.12)',
         overflow: 'hidden',
-        maxHeight: '91vh',
         position: 'relative',
-        transform: 'scale(0.85)',
-        transformOrigin: 'center center'
+        boxSizing: 'border-box'
       }}
     >
       {/* HUD Animated Grid Overlay */}
@@ -215,113 +213,6 @@ export default function GenerationTerminal({ progress, logs, streamPreview, isCo
           </div>
           </div>
         </div>
-      {/* 3D Neural Core Meter & Live Process Monitor */}
-      <div style={{ display: 'flex', gap: '2rem', margin: '1.25rem 0', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ position: 'relative', width: '150px', height: '150px', display: 'flex', alignItems: 'center', justifyContent: 'center', transform: 'scale(1.25)', flexShrink: 0 }}>
-          
-          {/* Outer Ring - Slow Spin */}
-          <motion.svg 
-            width="150" height="150" 
-            viewBox="0 0 150 150" 
-            style={{ position: 'absolute', top: 0, left: 0 }}
-            animate={{ rotate: 360 }}
-            transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
-          >
-            <circle cx="75" cy="75" r="70" fill="none" stroke="rgba(168, 85, 247, 0.3)" strokeWidth="3" strokeDasharray="8 12" />
-            <circle cx="75" cy="75" r="70" fill="none" stroke="#a855f7" strokeWidth="4" strokeDasharray="30 90" strokeLinecap="round" style={{ filter: 'drop-shadow(0 0 8px #a855f7)' }} />
-            <circle cx="75" cy="75" r="62" fill="none" stroke="rgba(168, 85, 247, 0.4)" strokeWidth="1" strokeDasharray="2 6" />
-          </motion.svg>
-
-          {/* Middle Ring - Fast Reverse Spin */}
-          <motion.svg 
-            width="110" height="110" 
-            viewBox="0 0 110 110" 
-            style={{ position: 'absolute' }}
-            animate={{ rotate: -360 }}
-            transition={{ duration: 12, repeat: Infinity, ease: "linear" }}
-          >
-            <circle cx="55" cy="55" r="48" fill="none" stroke="rgba(236, 72, 153, 0.3)" strokeWidth="4" strokeDasharray="4 15" />
-            <circle cx="55" cy="55" r="48" fill="none" stroke="#ec4899" strokeWidth="5" strokeDasharray="20 60" strokeLinecap="round" style={{ filter: 'drop-shadow(0 0 12px #ec4899)' }} />
-            <circle cx="55" cy="55" r="48" fill="none" stroke="rgba(255, 255, 255, 0.8)" strokeWidth="2" strokeDasharray="5 100" strokeLinecap="round" style={{ filter: 'drop-shadow(0 0 8px #ffffff)' }} />
-          </motion.svg>
-          
-          {/* Inner Particles */}
-          <motion.svg 
-            width="85" height="85" 
-            viewBox="0 0 85 85" 
-            style={{ position: 'absolute' }}
-            animate={{ rotate: 360, scale: [0.9, 1.1, 0.9] }}
-            transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-          >
-            <circle cx="42.5" cy="42.5" r="38" fill="none" stroke="rgba(16, 185, 129, 0.6)" strokeWidth="3" strokeDasharray="2 12" strokeLinecap="round" style={{ filter: 'drop-shadow(0 0 5px #10b981)' }} />
-            <circle cx="42.5" cy="42.5" r="32" fill="none" stroke="rgba(16, 185, 129, 0.8)" strokeWidth="4" strokeDasharray="1 20" strokeLinecap="round" style={{ filter: 'drop-shadow(0 0 8px #10b981)' }} />
-          </motion.svg>
-
-          {/* Inner Core - Pulsing */}
-          <motion.div 
-            style={{ 
-              width: '75px', height: '75px', borderRadius: '50%', 
-              background: 'radial-gradient(circle, rgba(16, 185, 129, 0.35) 0%, rgba(16, 185, 129, 0.05) 70%)', 
-              display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', 
-              border: '2px solid rgba(16, 185, 129, 0.6)' 
-            }}
-            animate={isComplete ? {} : { 
-              scale: [1, 1.08, 1], 
-              boxShadow: ['0 0 15px rgba(16, 185, 129, 0.4), inset 0 0 10px rgba(16, 185, 129, 0.3)', '0 0 35px rgba(16, 185, 129, 0.8), inset 0 0 20px rgba(16, 185, 129, 0.6)', '0 0 15px rgba(16, 185, 129, 0.4), inset 0 0 10px rgba(16, 185, 129, 0.3)'] 
-            }}
-            transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
-          >
-             <span style={{ color: '#10b981', fontSize: '1.25rem', fontWeight: '900', fontFamily: '"JetBrains Mono", monospace', textShadow: '0 0 15px rgba(16,185,129,0.8)', lineHeight: '1.2' }}>
-                {Math.floor(displayProgress)}%
-             </span>
-             <span style={{ color: '#10b981', fontSize: '0.5rem', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '1px', opacity: 0.9, marginTop: '2px' }}>
-                {isComplete ? 'Done' : 'Processing'}
-             </span>
-          </motion.div>
-
-        </div>
-
-        {/* Live Content Stream Preview (Process Monitoring) */}
-        {Object.values(streamPreview || {}).length > 0 && (
-          <motion.div 
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            style={{ 
-              flex: '1 1 300px',
-              maxWidth: '500px',
-              background: 'rgba(0, 0, 0, 0.4)', 
-              borderRadius: '16px', 
-              border: '1px solid rgba(56, 189, 248, 0.15)',
-              boxShadow: 'inset 0 0 20px rgba(0,0,0,0.5)',
-              padding: '1.25rem',
-              overflow: 'hidden',
-              position: 'relative'
-            }}
-          >
-             <div style={{ color: '#38bdf8', fontSize: '0.75rem', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '0.8rem', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 'bold', fontFamily: '"JetBrains Mono", monospace' }}>
-               <motion.div animate={{ opacity: [1, 0, 1] }} transition={{ duration: 1.5, repeat: Infinity }} style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#38bdf8', boxShadow: '0 0 10px #38bdf8' }} />
-               Process Monitor: Live Sync
-             </div>
-             
-             <div 
-                ref={previewRef}
-                className="live-stream-preview"
-                style={{ 
-                  color: 'rgba(255,255,255,0.85)', 
-                  fontSize: '0.85rem', 
-                  fontFamily: '"Inter", "Helvetica Neue", sans-serif',
-                  lineHeight: '1.6',
-                  height: '110px',
-                  overflowY: 'auto',
-                  maskImage: 'linear-gradient(to top, black 80%, transparent 100%)',
-                  WebkitMaskImage: 'linear-gradient(to top, black 80%, transparent 100%)'
-                }}
-             >
-                <div dangerouslySetInnerHTML={{ __html: Object.values(streamPreview || {}).join('<br/><br/>') }} />
-             </div>
-          </motion.div>
-        )}
-      </div>
 
       {/* Terminal Log Panel — Full Width */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
@@ -415,7 +306,7 @@ export default function GenerationTerminal({ progress, logs, streamPreview, isCo
           style={{ marginTop: '2rem', display: 'flex', flexWrap: 'wrap', gap: '1rem', justifyContent: 'center', position: 'relative', zIndex: 10 }}
         >
           <button 
-            className="btn btn-secondary" 
+            className="premium-button" 
             onClick={onPreview || onFinish} 
             style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '1rem 2rem', borderRadius: '12px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', cursor: 'pointer', transition: 'all 0.2s', fontWeight: '600' }}
             onMouseOver={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.1)'; e.currentTarget.style.transform = 'translateY(-2px)'; }}
@@ -424,7 +315,7 @@ export default function GenerationTerminal({ progress, logs, streamPreview, isCo
             👀 View Preview
           </button>
           <button 
-            className="btn btn-primary" 
+            className="premium-button" 
             onClick={onEdit || onFinish} 
             style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '1rem 2rem', borderRadius: '12px', background: 'linear-gradient(135deg, #ec4899, #8b5cf6)', border: 'none', color: '#fff', fontWeight: 'bold', cursor: 'pointer', boxShadow: '0 8px 25px rgba(236, 72, 153, 0.4)', transition: 'all 0.2s', letterSpacing: '0.5px' }}
             onMouseOver={e => e.currentTarget.style.transform = 'translateY(-2px) scale(1.02)'}

@@ -45,8 +45,8 @@ export async function POST(req) {
             rawHTML = resData.data;
           }
         } catch (e) {
-          console.error('AI Generation error:', e);
-          throw new Error(`Failed to generate content for question: ${q.text}`);
+          console.error(`AI Generation error for question ${j + 1}:`, e);
+          // Do not throw; let rawHTML fallback to '<p><em>Failed to generate</em></p>'
         }
 
         let finalHtml = rawHTML;

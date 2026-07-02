@@ -69,27 +69,27 @@ export default function TopicRelatedDocumentFlow({ form, setForm, askAI, onCompl
           initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
           style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)', padding: '3rem', borderRadius: '16px', boxShadow: '0 20px 40px rgba(0,0,0,0.4)' }}
         >
-          <label style={{ display: 'block', marginBottom: '1rem', color: '#cbd5e1', fontSize: '1.1rem', fontWeight: 'bold' }}>What is your base project topic?</label>
+          <label className="premium-label">What is your base project topic?</label>
           <input 
             type="text" 
-            className="form-control" 
+            className="premium-input" 
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
             placeholder="e.g. AI Attendance System, E-Commerce, Hospital Management..."
-            style={{ width: '100%', marginBottom: '1.5rem', padding: '1.2rem', fontSize: '1.2rem', background: 'rgba(0,0,0,0.2)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff' }}
+            style={{ marginBottom: '1.5rem', fontSize: '1.2rem' }}
           />
           
-          <label style={{ display: 'block', marginBottom: '1rem', color: '#cbd5e1', fontSize: '1.1rem', fontWeight: 'bold' }}>Any specific preferences? (Optional)</label>
+          <label className="premium-label">Any specific preferences? (Optional)</label>
           <textarea 
-            className="form-control" 
+            className="premium-input" 
             value={form.customInstructions || ''}
             onChange={(e) => setForm({ ...form, customInstructions: e.target.value })}
             placeholder="e.g. Must use Firebase, prioritize mobile-first design, strictly avoid Java..."
             rows={3}
-            style={{ width: '100%', marginBottom: '2rem', padding: '1.2rem', fontSize: '1.1rem', background: 'rgba(0,0,0,0.2)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', resize: 'vertical' }}
+            style={{ marginBottom: '2rem', fontSize: '1.1rem', resize: 'vertical' }}
           />
           <button 
-            className="btn btn-primary" 
+            className="premium-button" 
             onClick={handleAnalyzeTopic}
             style={{ width: '100%', padding: '1.2rem', fontSize: '1.2rem', background: 'linear-gradient(135deg, #8b5cf6, #6d28d9)', border: 'none' }}
           >
@@ -147,11 +147,11 @@ export default function TopicRelatedDocumentFlow({ form, setForm, askAI, onCompl
           </div>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', justifyContent: 'flex-end' }}>
-            <button className="btn btn-secondary" onClick={() => { setSuggestions([]); setSelectedDirection(null); }} style={{ padding: '1rem 2rem' }}>
+            <button className="premium-button" onClick={() => { setSuggestions([]); setSelectedDirection(null); }} style={{ padding: '1rem 2rem' }}>
               ← Change Topic
             </button>
             <button 
-              className="btn btn-primary" 
+              className="premium-button" 
               onClick={handleGenerate}
               disabled={!selectedDirection}
               style={{ padding: '1rem 2rem', fontSize: '1.1rem', background: selectedDirection ? 'linear-gradient(135deg, #10b981, #059669)' : '#475569', border: 'none' }}

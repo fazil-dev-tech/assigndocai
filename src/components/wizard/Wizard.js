@@ -166,9 +166,9 @@ REQUIREMENTS:
       {step === 1 && (
         <div className="step-content">
           <h3>Report Details</h3>
-          <input className="form-control" placeholder="Assignment Title" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} style={{ marginBottom: '1rem', width: '100%', padding: '0.5rem' }} />
-          <input className="form-control" placeholder="Subject Name" value={formData.subject} onChange={e => setFormData({...formData, subject: e.target.value})} style={{ marginBottom: '1rem', width: '100%', padding: '0.5rem' }} />
-          <button className="btn btn-primary" onClick={handleNext}>Next: Upload Questions</button>
+          <input className="premium-input" placeholder="Assignment Title" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} style={{ marginBottom: '1rem', width: '100%', padding: '0.5rem' }} />
+          <input className="premium-input" placeholder="Subject Name" value={formData.subject} onChange={e => setFormData({...formData, subject: e.target.value})} style={{ marginBottom: '1rem', width: '100%', padding: '0.5rem' }} />
+          <button className="premium-button" onClick={handleNext}>Next: Upload Questions</button>
         </div>
       )}
 
@@ -216,7 +216,7 @@ REQUIREMENTS:
           }} style={{ marginBottom: '1rem' }} />
           {isExtracting && <p style={{color: '#ec4899'}}>Extracting text from PDF...</p>}
           {extractedQuestions.length > 0 && <p style={{color: '#10b981'}}>Successfully extracted {extractedQuestions.length} topics.</p>}
-          <button className="btn btn-primary" onClick={handleNext} disabled={isExtracting}>Next: Generate</button>
+          <button className="premium-button" onClick={handleNext} disabled={isExtracting}>Next: Generate</button>
         </div>
       )}
 
@@ -224,7 +224,7 @@ REQUIREMENTS:
         <div className="step-content">
           <h3>Generate Report</h3>
           <p>Ready to synthesize answers for {fileContent}?</p>
-          <button className="btn btn-primary" onClick={handleGenerate} disabled={isGenerating}>
+          <button className="premium-button" onClick={handleGenerate} disabled={isGenerating}>
             {isGenerating ? 'Generating with AI...' : '✨ Start Generation'}
           </button>
         </div>
@@ -233,7 +233,7 @@ REQUIREMENTS:
       {step === 4 && generatedReport && (
         <div className="step-content">
           <PreviewEngine report={generatedReport} />
-          <button className="btn btn-secondary" style={{ marginTop: '1rem' }} onClick={onComplete}>Finish & Back to Dashboard</button>
+          <button className="premium-button" style={{ marginTop: '1rem' }} onClick={onComplete}>Finish & Back to Dashboard</button>
         </div>
       )}
     </div>

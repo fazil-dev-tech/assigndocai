@@ -22,13 +22,14 @@ import AuthModal from '../components/auth/AuthModal';
 import ReportWizard from '../components/wizard/ReportWizard';
 import ProjectWizard from '../components/wizard/ProjectWizard';
 import QuestionWizard from '../components/wizard/QuestionWizard';
-import GenerationTerminal from '../components/wizard/shared/GenerationTerminal';
+
 import TemplateGallery from '../components/templates/TemplateGallery';
 import DashboardView from '../components/dashboard/DashboardView';
 
 import DocumentEditor from '../components/editor/DocumentEditor';
 import ModeHeader from '../components/landing/ModeHeader';
 import TopicRelatedDocumentFlow from '../components/wizard/TopicRelatedDocumentFlow';
+import GenerationTerminal from '../components/wizard/shared/GenerationTerminal';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
@@ -1566,38 +1567,30 @@ Return ONLY a valid JSON object:
                 {view === 'wizard' && (
                   <motion.div className="page active" key={view} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ duration: 0.5, ease: "easeOut" }} style={{ display: 'flex', flexDirection: 'column' }}>
                     {generating || genProgress === 100 ? (
-                      <div style={{ textAlign: 'center', padding: '4rem 1rem', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh' }}>
-                        <div style={{ position: 'relative', width: '120px', height: '120px', margin: '0 auto 1.5rem' }}>
-                          <div style={{ position: 'absolute', inset: '10px', background: 'radial-gradient(circle, rgba(168,85,247,0.15) 0%, rgba(0,0,0,0) 70%)', borderRadius: '50%' }} />
-                          <motion.svg width="120" height="120" viewBox="0 0 120 120" style={{ position: 'absolute', top: 0, left: 0 }} animate={{ rotate: 360 }} transition={{ duration: 15, repeat: Infinity, ease: "linear" }}>
-                            <circle cx="60" cy="60" r="56" fill="none" stroke="rgba(168, 85, 247, 0.2)" strokeWidth="2" strokeDasharray="4 8" />
-                          </motion.svg>
-                          <motion.svg width="120" height="120" viewBox="0 0 120 120" style={{ position: 'absolute', top: 0, left: 0 }} animate={{ rotate: -360 }} transition={{ duration: 8, repeat: Infinity, ease: "linear" }}>
-                            <circle cx="60" cy="60" r="48" fill="none" stroke="rgba(192, 132, 252, 0.5)" strokeWidth="1" strokeDasharray="30 15 10 15" />
-                          </motion.svg>
-                          <motion.svg width="120" height="120" viewBox="0 0 120 120" style={{ position: 'absolute', top: 0, left: 0 }} animate={{ scale: [1, 1.05, 1], opacity: [0.6, 1, 0.6] }} transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}>
-                            <circle cx="60" cy="60" r="38" fill="none" stroke="#d8b4fe" strokeWidth="2" strokeDasharray="60 40" strokeLinecap="round" />
-                          </motion.svg>
-                          <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', fontWeight: 'bold', color: '#e9d5ff', fontFamily: 'monospace', textShadow: '0 0 10px rgba(216,180,254,0.5)' }}>
-                            {Math.round(genProgress)}%
-                          </div>
-                        </div>
-                        <motion.div animate={{ opacity: [0.7, 1, 0.7] }} transition={{ duration: 1.5, repeat: Infinity }}>
-                          <p style={{ color: '#d8b4fe', fontWeight: 'bold', fontSize: '1.1rem', letterSpacing: '0.05em' }}>
-                            {genProgress === 100 && !generating ? 'Generation Complete!' : 'AI is Architecting your Report...'}
-                          </p>
-                        </motion.div>
-                        <p style={{ fontSize: '0.9rem', color: '#a0aec0', marginTop: '0.5rem', marginBottom: '2rem' }}>Compiling academic research, verifying integrity, and generating document structure.</p>
-                        
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '80vh', width: '100%', padding: '1rem' }}>
+                        <GenerationTerminal
+                          progress={genProgress}
+                          logs={genLogs}
+                          streamPreview={streamPreviews}
+                          isComplete={genProgress === 100 && !generating}
+                          onFinish={() => setView('editor')}
+                          onPreview={() => {}}
+                          onEdit={() => setView('editor')}
+                        />
                         {genProgress === 100 && !generating && (
-                          <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center' }}>
-                            <button className="btn btn-primary" onClick={() => setView('editor')}>
+                          <motion.div 
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: 1 }}
+                            style={{ display: 'flex', gap: '1rem', justifyContent: 'center', marginTop: '2rem', flexWrap: 'wrap' }}
+                          >
+                            <button className="btn btn-primary" onClick={() => setView('editor')} style={{ padding: '0.8rem 2rem', fontSize: '1.1rem', borderRadius: '12px' }}>
                               View Generated Report
                             </button>
-                            <a href="/SIT_Front_Page.docx" download className="btn btn-secondary" style={{ textDecoration: 'none' }}>
+                            <a href="/SIT_Front_Page.docx" download className="btn btn-secondary" style={{ textDecoration: 'none', padding: '0.8rem 2rem', fontSize: '1.1rem', borderRadius: '12px' }}>
                               📥 Download SIT Template (DOCX)
                             </a>
-                          </div>
+                          </motion.div>
                         )}
                       </div>
                     ) : (

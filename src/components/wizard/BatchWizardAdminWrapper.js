@@ -4,7 +4,7 @@ import BatchWizard from './BatchWizard';
 
 export default function BatchWizardAdminWrapper({ toast, onReturn }) {
   const [form, setForm] = useState({
-    title: '', subject: '', course: '', dept: '', inst: ''
+    title: '', subject: '', course: '', dept: '', inst: '', isAdmin: true
   });
   
   const updateForm = (field, val) => setForm(f => ({ ...f, [field]: val }));

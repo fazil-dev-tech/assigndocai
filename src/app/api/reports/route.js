@@ -82,6 +82,42 @@ export async function POST(request) {
   }
 }
 
+export async function PUT(request) {
+  try {
+    const rawBody = await request.json();
+    const { id, title, subject, htmlContent, wordCount } = rawBody;
+
+    if (!id || !htmlContent) {
+      return NextResponse.json({ error: "id and htmlContent are required" }, { status: 400 });
+    }
+
+    const supabase = await createClient();
+    const userId = await getValidUserId(request);
+
+    if (!userId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { error } = await supabase
+      .from('reports')
+      .update({
+        assignment_title: title,
+        subject: subject,
+        html_content: htmlContent,
+        word_count: wordCount || 0
+      })
+      .eq('id', id)
+      .eq('user_id', userId);
+
+    if (error) throw error;
+
+    return NextResponse.json({ success: true, message: "Report updated!" }, { status: 200 });
+  } catch (error) {
+    console.error("Database Update Error:", error);
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+}
+
 export async function DELETE(request) {
   try {
     const { searchParams } = new URL(request.url);

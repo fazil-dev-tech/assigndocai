@@ -23,10 +23,10 @@ export async function generatePdfBuffer(parsedData) {
   }
 
   // Default margins if not provided
-  const mt = docConfig?.marginTop ?? 13;
-  const mb = docConfig?.marginBottom ?? 13;
-  const ml = docConfig?.marginLeft ?? 13;
-  const mr = docConfig?.marginRight ?? 13;
+  const mt = docConfig?.marginTop ?? 35;
+  const mb = docConfig?.marginBottom ?? 35;
+  const ml = docConfig?.marginLeft ?? 15;
+  const mr = docConfig?.marginRight ?? 15;
   const fs = docConfig?.fontSize ?? 12;
   const font = fontFamily || 'Times New Roman';
   const getFontFamilyStack = (fontName) => {

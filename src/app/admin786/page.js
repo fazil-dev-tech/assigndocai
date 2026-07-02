@@ -582,7 +582,7 @@ export default function FuturisticAdminPortal() {
   if (isLoading) return null;
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: '#fdfdfe', color: '#0f172a', overflow: 'hidden', position: 'relative' }}>
+    <div style={{ minHeight: '100vh', backgroundColor: '#f8fafc', color: '#0f172a', display: 'flex', flexDirection: 'column', overflow: 'hidden', position: 'relative' }}>
       <style>{`
         .admin-layout { flex-direction: row; }
         .admin-sidebar { width: 280px; }
@@ -1445,7 +1445,8 @@ export default function FuturisticAdminPortal() {
                       reportData: adminEditorForm,
                       answers: localReport,
                       lineSpacing: '1.5',
-                      margins: 'normal'
+                      margins: 'normal',
+                      isAdmin: true
                     })
                   });
                   

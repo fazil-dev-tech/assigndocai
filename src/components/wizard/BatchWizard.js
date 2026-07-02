@@ -41,32 +41,32 @@ export default function BatchWizard({
 
       {/* STEP 0: Details */}
       {batchStep === 0 && (
-        <div className="liquid-glass-card stagger-enter" style={{ maxWidth: '700px', margin: '0 auto', width: '100%', padding: '2.5rem' }}>
+        <div className={`stagger-enter ${form.isAdmin ? "admin-batch-card" : "liquid-glass-card"}`} style={{ maxWidth: '700px', margin: '0 auto', width: '100%', padding: '2.5rem' }}>
           <h2 style={{ marginBottom: '0.5rem' }}>Batch Details</h2>
-          <div className="form-grid">
-            <div className="form-group col-span-2">
-              <label className="form-label">Batch Mode</label>
-              <select className="form-control" value={batchMode} onChange={e => setBatchMode(e.target.value)}>
+          <div className="form-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1.5rem' }}>
+            <div className="form-group" style={{ gridColumn: '1 / -1' }}>
+              <label className={form.isAdmin ? "admin-label" : "premium-label"}>Batch Mode</label>
+              <select className={form.isAdmin ? "admin-input" : "premium-input"} value={batchMode} onChange={e => setBatchMode(e.target.value)}>
                 <option value="question_paper">Question Paper Solver (PDF Upload)</option>
                 <option value="professional_report">Professional Report (Unique CSV Topics)</option>
                 <option value="project_assignment">Project Assignment (Unique CSV Ideas)</option>
               </select>
             </div>
-            <div className="form-group col-span-2">
-              <label className="form-label">Assignment Title</label>
-              <input className="form-control" placeholder="e.g. Assignment on Data Structures" value={form.title} onChange={e => updateForm('title', e.target.value)} />
+            <div className="form-group" style={{ gridColumn: '1 / -1' }}>
+              <label className={form.isAdmin ? "admin-label" : "premium-label"}>Assignment Title</label>
+              <input className={form.isAdmin ? "admin-input" : "premium-input"} placeholder="e.g. Assignment on Data Structures" value={form.title} onChange={e => updateForm('title', e.target.value)} />
             </div>
             <div className="form-group">
-              <label className="form-label">Subject</label>
-              <input className="form-control" placeholder="e.g. Biology" value={form.subject} onChange={e => updateForm('subject', e.target.value)} />
+              <label className={form.isAdmin ? "admin-label" : "premium-label"}>Subject</label>
+              <input className={form.isAdmin ? "admin-input" : "premium-input"} placeholder="e.g. Biology" value={form.subject} onChange={e => updateForm('subject', e.target.value)} />
             </div>
             <div className="form-group">
-              <label className="form-label">Course Code</label>
-              <input className="form-control" value={form.course} onChange={e => updateForm('course', e.target.value)} />
+              <label className={form.isAdmin ? "admin-label" : "premium-label"}>Course Code</label>
+              <input className={form.isAdmin ? "admin-input" : "premium-input"} value={form.course} onChange={e => updateForm('course', e.target.value)} />
             </div>
             <div className="form-group">
-              <label className="form-label">Department</label>
-              <input className="form-control" list="dept-options" placeholder="e.g. ISE, CSE, Mechanical" value={form.dept} onChange={e => updateForm('dept', e.target.value)} />
+              <label className={form.isAdmin ? "admin-label" : "premium-label"}>Department</label>
+              <input className={form.isAdmin ? "admin-input" : "premium-input"} list="dept-options" placeholder="e.g. ISE, CSE, Mechanical" value={form.dept} onChange={e => updateForm('dept', e.target.value)} />
               <datalist id="dept-options">
                 <option value="ISE" />
                 <option value="CSE" />
@@ -74,21 +74,21 @@ export default function BatchWizard({
               </datalist>
             </div>
             <div className="form-group">
-              <label className="form-label">Institution</label>
-              <input className="form-control" value={form.inst} onChange={e => updateForm('inst', e.target.value)} />
+              <label className={form.isAdmin ? "admin-label" : "premium-label"}>Institution</label>
+              <input className={form.isAdmin ? "admin-input" : "premium-input"} value={form.inst} onChange={e => updateForm('inst', e.target.value)} />
             </div>
           </div>
 
           <div style={{ marginTop: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.75rem', background: 'rgba(236,72,153,0.05)', padding: '1rem', borderRadius: 'var(--radius-md)', border: '1px solid rgba(236,72,153,0.2)' }}>
             <input type="checkbox" id="includeImagesBatch" checked={includeImages} onChange={e => setIncludeImages(e.target.checked)} style={{ width: '1.2rem', height: '1.2rem', cursor: 'pointer' }} />
-            <label htmlFor="includeImagesBatch" style={{ cursor: 'pointer', fontSize: '0.95rem', color: 'var(--text-primary)' }}>
-              <strong>Generate AI Diagrams & Images</strong> <span style={{ color: 'var(--text-secondary)' }}>(when explicitly asked in a question)</span>
+            <label htmlFor="includeImagesBatch" style={{ cursor: 'pointer', fontSize: '0.95rem', color: form.isAdmin ? '#0f172a' : 'var(--text-primary)' }}>
+              <strong>Generate AI Diagrams & Images</strong> <span style={{ color: form.isAdmin ? '#64748b' : 'var(--text-secondary)' }}>(when explicitly asked in a question)</span>
             </label>
           </div>
 
           <div style={{ marginTop: '2rem', display: 'flex', justifyContent: 'space-between' }}>
-            <button className="btn btn-secondary" onClick={() => setView('dashboard')}>← Dashboard</button>
-            <button className="btn btn-primary" onClick={() => {
+            <button className={form.isAdmin ? "admin-primary-btn" : "premium-button"} onClick={() => setView('dashboard')}>← Dashboard</button>
+            <button className={form.isAdmin ? "admin-primary-btn" : "premium-button"} onClick={() => {
               if (!form.title || !form.subject) return toast('Title & Subject required', 'error');
               if (batchMode === 'question_paper') {
                 setBatchStep(1);
@@ -102,7 +102,7 @@ export default function BatchWizard({
 
       {/* STEP 1: Questions Upload */}
       {batchStep === 1 && (
-        <div className="liquid-glass-card stagger-enter" style={{ maxWidth: '700px', margin: '0 auto', width: '100%', padding: '2.5rem' }}>
+        <div className={`stagger-enter ${form.isAdmin ? "admin-batch-card" : "liquid-glass-card"}`} style={{ maxWidth: '700px', margin: '0 auto', width: '100%', padding: '2.5rem' }}>
           <h2 style={{ marginBottom: '0.5rem' }}>Upload Question Paper</h2>
           <div className="upload-zone">
             <input type="file" accept=".pdf,.txt,.png,.jpg" onChange={handleFile} />
@@ -125,17 +125,17 @@ export default function BatchWizard({
             </div>
           )}
           <div style={{ marginTop: '2rem', display: 'flex', justifyContent: 'space-between' }}>
-            <button className="btn btn-secondary" onClick={() => setBatchStep(0)}>← Back</button>
-            <button className="btn btn-primary" onClick={() => { if (extractedQuestions.length === 0) return toast(uploadedFile ? 'No text extracted from PDF. Please upload an image instead for AI Vision.' : 'Upload file first', 'error'); setBatchStep(2); }}>Next →</button>
+            <button className={form.isAdmin ? "admin-primary-btn" : "premium-button"} onClick={() => setBatchStep(0)}>← Back</button>
+            <button className={form.isAdmin ? "admin-primary-btn" : "premium-button"} onClick={() => { if (extractedQuestions.length === 0) return toast(uploadedFile ? 'No text extracted from PDF. Please upload an image instead for AI Vision.' : 'Upload file first', 'error'); setBatchStep(2); }}>Next →</button>
           </div>
         </div>
       )}
 
       {/* STEP 2: CSV Upload */}
       {batchStep === 2 && (
-        <div className="liquid-glass-card stagger-enter" style={{ maxWidth: '700px', margin: '0 auto', width: '100%', padding: '2.5rem' }}>
+        <div className={`stagger-enter ${form.isAdmin ? "admin-batch-card" : "liquid-glass-card"}`} style={{ maxWidth: '700px', margin: '0 auto', width: '100%', padding: '2.5rem' }}>
           <h2 style={{ marginBottom: '0.5rem' }}>Upload Class List (CSV)</h2>
-          <p style={{ color: 'var(--text-secondary)', marginBottom: '1.5rem', lineHeight: 1.5 }}>
+          <p style={{ color: form.isAdmin ? '#64748b' : 'var(--text-secondary)', marginBottom: '1.5rem', lineHeight: 1.5 }}>
             {batchMode === 'question_paper' && "Format: Name, USN (e.g., John Doe, 1SI21IS001)"}
             {batchMode === 'professional_report' && "Format: Name, USN, Report Topic, Custom Instructions (e.g., John, 001, AI Systems, Focus on ML)"}
             {batchMode === 'project_assignment' && "Format: Name, USN, Project Idea (e.g., John, 001, E-Commerce Platform)"}
@@ -146,22 +146,22 @@ export default function BatchWizard({
             <h3>Drop CSV Here</h3>
           </div>
           <div style={{ marginTop: '2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <button className="btn btn-secondary" onClick={() => setBatchStep(batchMode === 'question_paper' ? 1 : 0)}>← Back</button>
-            <button className="btn" onClick={downloadCSVTemplate} style={{ border: '1px solid #3b82f6', color: '#3b82f6', background: 'transparent' }}>📥 Download Template</button>
+            <button className={form.isAdmin ? "admin-primary-btn" : "premium-button"} onClick={() => setBatchStep(batchMode === 'question_paper' ? 1 : 0)}>← Back</button>
+            <button className={form.isAdmin ? "admin-primary-btn" : "premium-button"} onClick={downloadCSVTemplate} style={{ border: '1px solid #3b82f6', color: '#3b82f6', background: 'transparent' }}>📥 Download Template</button>
           </div>
         </div>
       )}
 
       {/* STEP 3.5: Bulk Selection */}
       {batchStep === 3.5 && (
-        <div className="liquid-glass-card stagger-enter" style={{ maxWidth: '800px', margin: '0 auto', width: '100%', padding: '2.5rem' }}>
+        <div className={`stagger-enter ${form.isAdmin ? "admin-batch-card" : "liquid-glass-card"}`} style={{ maxWidth: '800px', margin: '0 auto', width: '100%', padding: '2.5rem' }}>
           <h2 style={{ marginBottom: '0.5rem' }}>Select Students</h2>
-          <p style={{ color: 'var(--text-secondary)', marginBottom: '1.5rem' }}>
+          <p style={{ color: form.isAdmin ? '#64748b' : 'var(--text-secondary)', marginBottom: '1.5rem' }}>
             Choose which students to generate reports for in this batch.
           </p>
 
-          <div style={{ background: 'rgba(0,0,0,0.2)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', maxHeight: '400px', overflowY: 'auto', padding: '1rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1rem', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '0.5rem' }}>
+          <div style={{ background: form.isAdmin ? '#f1f5f9' : 'rgba(0,0,0,0.2)', border: form.isAdmin ? '1px solid rgba(226,232,240,1)' : '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', maxHeight: '400px', overflowY: 'auto', padding: '1rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1rem', borderBottom: form.isAdmin ? '1px solid rgba(226,232,240,1)' : '1px solid rgba(255,255,255,0.1)', paddingBottom: '0.5rem' }}>
               <label style={{ display: 'flex', gap: '1rem', alignItems: 'center', cursor: 'pointer', fontWeight: 'bold' }}>
                 <input
                   type="checkbox"
@@ -176,7 +176,7 @@ export default function BatchWizard({
             </div>
 
             {batchStudents.map((student, idx) => (
-              <label key={student.id || idx} style={{ display: 'flex', gap: '1rem', alignItems: 'center', padding: '0.8rem', borderBottom: '1px solid rgba(255,255,255,0.05)', cursor: 'pointer' }}>
+              <label key={student.id || idx} style={{ display: 'flex', gap: '1rem', alignItems: 'center', padding: '0.8rem', borderBottom: form.isAdmin ? '1px solid rgba(226,232,240,1)' : '1px solid rgba(255,255,255,0.05)', cursor: 'pointer' }}>
                 <input
                   type="checkbox"
                   checked={student.selected !== false}
@@ -187,24 +187,24 @@ export default function BatchWizard({
                   }}
                 />
                 <div style={{ display: 'flex', flexDirection: 'column' }}>
-                  <span style={{ fontWeight: 'bold', color: '#fff' }}>{student.name} ({student.roll || 'No USN'})</span>
-                  {batchMode === 'professional_report' && <span style={{ fontSize: '0.8rem', color: '#a0aec0' }}>Topic: {student.topic}</span>}
-                  {batchMode === 'project_assignment' && <span style={{ fontSize: '0.8rem', color: '#a0aec0' }}>Project: {student.projectIdea}</span>}
+                  <span style={{ fontWeight: 'bold', color: form.isAdmin ? '#0f172a' : '#fff' }}>{student.name} ({student.roll || 'No USN'})</span>
+                  {batchMode === 'professional_report' && <span style={{ fontSize: '0.8rem', color: form.isAdmin ? '#475569' : '#a0aec0' }}>Topic: {student.topic}</span>}
+                  {batchMode === 'project_assignment' && <span style={{ fontSize: '0.8rem', color: form.isAdmin ? '#475569' : '#a0aec0' }}>Project: {student.projectIdea}</span>}
                 </div>
               </label>
             ))}
           </div>
 
-          <div style={{ position: 'sticky', bottom: '0', background: 'rgba(15, 23, 42, 0.9)', padding: '1rem', marginTop: '2rem', display: 'flex', justifyContent: 'space-between', borderTop: '1px solid rgba(255,255,255,0.1)', backdropFilter: 'blur(10px)', zIndex: 10 }}>
-            <button className="btn btn-secondary" onClick={() => setBatchStep(2)}>← Back</button>
-            <button className="btn btn-primary" onClick={() => setBatchStep(3)} style={{ boxShadow: '0 4px 15px rgba(236, 72, 153, 0.3)' }}>Next: Review →</button>
+          <div style={{ position: 'sticky', bottom: '0', background: form.isAdmin ? 'rgba(255, 255, 255, 0.9)' : 'rgba(15, 23, 42, 0.9)', padding: '1rem', marginTop: '2rem', display: 'flex', justifyContent: 'space-between', borderTop: form.isAdmin ? '1px solid rgba(226,232,240,1)' : '1px solid rgba(255,255,255,0.1)', backdropFilter: 'blur(10px)', zIndex: 10 }}>
+            <button className={form.isAdmin ? "admin-primary-btn" : "premium-button"} onClick={() => setBatchStep(2)}>← Back</button>
+            <button className={form.isAdmin ? "admin-primary-btn" : "premium-button"} onClick={() => setBatchStep(3)} style={{ boxShadow: '0 4px 15px rgba(236, 72, 153, 0.3)' }}>Next: Review →</button>
           </div>
         </div>
       )}
 
       {/* STEP 3: Review */}
       {batchStep === 3 && (
-        <div className="liquid-glass-card stagger-enter" style={{ maxWidth: '700px', margin: '0 auto', width: '100%', padding: '2.5rem' }}>
+        <div className={`stagger-enter ${form.isAdmin ? "admin-batch-card" : "liquid-glass-card"}`} style={{ maxWidth: '700px', margin: '0 auto', width: '100%', padding: '2.5rem' }}>
           <h2 style={{ marginBottom: '0.5rem' }}>Ready for Batch Generation</h2>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', marginBottom: '2rem' }}>
             <div><span className="mono">SUBJECT</span><br /><strong>{form.subject}</strong></div>
@@ -216,63 +216,91 @@ export default function BatchWizard({
           </div>
 
           <div style={{ background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)', padding: '1rem', borderRadius: 'var(--radius-md)', marginBottom: '2rem' }}>
-            <p style={{ margin: 0, color: '#fca5a5', fontSize: '0.9rem' }}>
+            <p style={{ margin: 0, color: form.isAdmin ? '#e11d48' : '#fca5a5', fontSize: '0.9rem' }}>
               <strong>⚠️ Important Notice:</strong> To prevent hitting AI rate limits while generating reports for multiple students, please use different Gmail logins across multiple tabs or browsers. Generating too many reports on a single account may cause the AI provider to temporarily block your requests.
             </p>
           </div>
 
-          <div style={{ position: 'sticky', bottom: '0', background: 'rgba(15, 23, 42, 0.9)', padding: '1rem', marginTop: '2rem', display: 'flex', justifyContent: 'space-between', borderTop: '1px solid rgba(255,255,255,0.1)', backdropFilter: 'blur(10px)', zIndex: 10 }}>
-            <button className="btn btn-secondary" onClick={() => setBatchStep(2)}>← Back</button>
-            <button className="btn btn-primary" onClick={startBatchGeneration} style={{ background: 'linear-gradient(135deg, #10b981, #059669)', boxShadow: '0 4px 15px rgba(16, 185, 129, 0.3)' }}>🚀 Start Batch Generation</button>
+          <div style={{ position: 'sticky', bottom: '0', background: form.isAdmin ? 'rgba(255, 255, 255, 0.9)' : 'rgba(15, 23, 42, 0.9)', padding: '1rem', marginTop: '2rem', display: 'flex', justifyContent: 'space-between', borderTop: form.isAdmin ? '1px solid rgba(226,232,240,1)' : '1px solid rgba(255,255,255,0.1)', backdropFilter: 'blur(10px)', zIndex: 10 }}>
+            <button className={form.isAdmin ? "admin-primary-btn" : "premium-button"} onClick={() => setBatchStep(2)}>← Back</button>
+            <button className={form.isAdmin ? "admin-primary-btn" : "premium-button"} onClick={startBatchGeneration} style={{ background: 'linear-gradient(135deg, #10b981, #059669)', boxShadow: '0 4px 15px rgba(16, 185, 129, 0.3)' }}>🚀 Start Batch Generation</button>
           </div>
         </div>
       )}
 
       {/* STEP 4: Generating */}
       {batchStep === 4 && (
-        <div className="loader-container" style={{ minHeight: '60vh' }}>
+        <div className="loader-container" style={{ minHeight: '60vh', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
           {isBatchGenerating ? (
-            <div style={{ textAlign: 'center', padding: '4rem 1rem' }}>
-              <div style={{ position: 'relative', width: '120px', height: '120px', margin: '0 auto 1.5rem' }}>
-                <div style={{ position: 'absolute', inset: '10px', background: 'radial-gradient(circle, rgba(168,85,247,0.15) 0%, rgba(0,0,0,0) 70%)', borderRadius: '50%' }} />
-                <motion.svg width="120" height="120" viewBox="0 0 120 120" style={{ position: 'absolute', top: 0, left: 0 }} animate={{ rotate: 360 }} transition={{ duration: 15, repeat: Infinity, ease: "linear" }}>
-                  <circle cx="60" cy="60" r="56" fill="none" stroke="rgba(168, 85, 247, 0.2)" strokeWidth="2" strokeDasharray="4 8" />
-                </motion.svg>
-                <motion.svg width="120" height="120" viewBox="0 0 120 120" style={{ position: 'absolute', top: 0, left: 0 }} animate={{ rotate: -360 }} transition={{ duration: 8, repeat: Infinity, ease: "linear" }}>
-                  <circle cx="60" cy="60" r="48" fill="none" stroke="rgba(192, 132, 252, 0.5)" strokeWidth="1" strokeDasharray="30 15 10 15" />
-                </motion.svg>
-                <motion.svg width="120" height="120" viewBox="0 0 120 120" style={{ position: 'absolute', top: 0, left: 0 }} animate={{ scale: [1, 1.05, 1], opacity: [0.6, 1, 0.6] }} transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}>
-                  <circle cx="60" cy="60" r="38" fill="none" stroke="#d8b4fe" strokeWidth="2" strokeDasharray="60 40" strokeLinecap="round" />
-                </motion.svg>
-                <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', fontWeight: 'bold', color: '#e9d5ff', fontFamily: 'monospace', textShadow: '0 0 10px rgba(216,180,254,0.5)' }}>
-                  {Math.round(batchProgress)}%
+            <div style={{ textAlign: 'center', padding: '3rem 1rem', width: '100%', maxWidth: '800px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', padding: '0 1rem' }}>
+                <div style={{ textAlign: 'left' }}>
+                  <motion.div animate={{ opacity: [0.7, 1, 0.7] }} transition={{ duration: 1.5, repeat: Infinity }}>
+                    <h3 style={{ color: '#fb7185', fontWeight: '800', fontSize: '1.5rem', margin: 0 }}>Batch Generating Reports...</h3>
+                  </motion.div>
+                  <p style={{ fontSize: '0.95rem', color: form.isAdmin ? '#64748b' : '#94a3b8', margin: '0.25rem 0 0 0' }}>Processing {batchStudents.length} iterations with Enterprise Architecture.</p>
+                </div>
+                <div style={{ background: 'rgba(225, 29, 72, 0.1)', border: '1px solid rgba(225, 29, 72, 0.3)', padding: '0.5rem 1rem', borderRadius: '12px', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#fb7185', boxShadow: '0 0 8px rgba(251, 113, 133, 0.8)' }} />
+                  <span style={{ fontSize: '1.25rem', fontWeight: '900', color: form.isAdmin ? '#e11d48' : '#fb7185', fontFamily: 'monospace' }}>
+                    {Math.round(batchProgress)}%
+                  </span>
                 </div>
               </div>
-              <motion.div animate={{ opacity: [0.7, 1, 0.7] }} transition={{ duration: 1.5, repeat: Infinity }}>
-                <p style={{ color: '#d8b4fe', fontWeight: 'bold', fontSize: '1.1rem', letterSpacing: '0.05em' }}>Batch Generating Reports...</p>
-              </motion.div>
-              <p style={{ fontSize: '0.9rem', color: '#a0aec0', marginTop: '0.5rem' }}>Running {batchStudents.length} iterations. Sit back and relax.</p>
-            </div>
-          ) : (
-            <div style={{ textAlign: 'center', padding: '2rem' }}>
-              <div style={{ fontSize: '4rem', marginBottom: '1rem' }}>📦</div>
-              <h2>Batch Generation Complete!</h2>
-            </div>
-          )}
-          {!isBatchGenerating && batchZipBlob && (
-            <div style={{ marginTop: '2rem', display: 'flex', flexDirection: 'column', gap: '2rem', alignItems: 'center' }}>
-              <button className="btn btn-primary" style={{ padding: '1rem 2rem' }} onClick={() => saveAs(batchZipBlob, `${form.subject}_Class_Reports.zip`)}>
-                📥 Download ZIP ({batchStudents.length} Reports)
-              </button>
 
-              <div className="liquid-glass-card stagger-enter" style={{ padding: '1.5rem', textAlign: 'center', width: '100%', maxWidth: '500px' }}>
-                <h4 style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', color: 'var(--accent)' }}>📄 Official SIT Front Page</h4>
-                <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginBottom: '1.5rem' }}>Download the editable SIT Front Page template to distribute or attach.</p>
-                <a href="/SIT_Front_Page.docx" download className="btn btn-secondary" style={{ display: 'inline-block', textDecoration: 'none' }}>📥 Download SIT Template (DOCX)</a>
+              {/* TERMINAL LOGS UI */}
+              <div style={{ background: form.isAdmin ? '#f8fafc' : 'rgba(15, 23, 42, 0.8)', border: '1px solid rgba(225, 29, 72, 0.3)', borderRadius: '16px', padding: '1.5rem', textAlign: 'left', fontFamily: '"Fira Code", monospace', fontSize: '0.85rem', color: form.isAdmin ? '#0f172a' : '#a3e635', height: '360px', overflowY: 'auto', boxShadow: 'inset 0 4px 20px rgba(0,0,0,0.5), 0 10px 30px rgba(225,29,72,0.1)' }}>
+                <div style={{ display: 'flex', gap: '8px', marginBottom: '1rem', borderBottom: form.isAdmin ? '1px solid rgba(226,232,240,1)' : '1px solid rgba(255,255,255,0.1)', paddingBottom: '0.5rem' }}>
+                  <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#ef4444' }} />
+                  <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#f59e0b' }} />
+                  <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#10b981' }} />
+                  <span style={{ marginLeft: '10px', color: '#64748b', fontSize: '0.75rem', fontWeight: 'bold' }}>TERMINAL // ASSIGNAI BATCH WORKER</span>
+                </div>
+                {batchLogs && batchLogs.length > 0 ? batchLogs.map((log, i) => (
+                  <motion.div key={i} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} style={{ marginBottom: '0.5rem', lineHeight: 1.5 }}>
+                    <span style={{ color: form.isAdmin ? '#64748b' : '#94a3b8', marginRight: '8px' }}>[{new Date().toLocaleTimeString()}]</span> 
+                    {log.includes('Error') || log.includes('Failed') ? <span style={{ color: '#ef4444' }}>{log}</span> : 
+                     log.includes('Queueing') || log.includes('Waiting') ? <span style={{ color: '#fbbf24' }}>{log}</span> : 
+                     log.includes('Complete') || log.includes('✅') ? <span style={{ color: '#10b981' }}>{log}</span> : 
+                     <span style={{ color: '#38bdf8' }}>{log}</span>}
+                  </motion.div>
+                )) : (
+                  <div style={{ color: '#64748b', fontStyle: 'italic' }}>Initializing AI Batch Workers...</div>
+                )}
+                {/* Auto-scroll anchor point handled via CSS or manual effect, but smooth scroll overflow works well */}
+                <motion.div animate={{ opacity: [1, 0] }} transition={{ duration: 0.8, repeat: Infinity, ease: 'linear' }} style={{ display: 'inline-block', width: '8px', height: '15px', background: '#e11d48', marginTop: '5px' }} />
               </div>
 
-              <button className="btn btn-secondary" style={{ marginTop: '1rem' }} onClick={() => setView('dashboard')}>
-                Return to Dashboard
+            </div>
+          ) : batchZipBlob ? (
+            <div style={{ textAlign: 'center', padding: '3rem 2rem', background: 'rgba(16, 185, 129, 0.05)', border: '1px solid rgba(16, 185, 129, 0.2)', borderRadius: '24px', maxWidth: '600px', width: '100%', marginTop: '2rem' }}>
+              <div style={{ fontSize: '5rem', marginBottom: '1.5rem', textShadow: '0 10px 30px rgba(16,185,129,0.3)' }}>📦</div>
+              <h2 style={{ color: '#10b981', marginBottom: '0.5rem' }}>Batch Generation Complete!</h2>
+              <p style={{ color: form.isAdmin ? '#475569' : '#a0aec0', marginBottom: '2rem' }}>Successfully processed {batchStudents.length} reports.</p>
+              
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', alignItems: 'center' }}>
+                <button className={form.isAdmin ? "admin-primary-btn" : "premium-button"} style={{ padding: '1.2rem 2.5rem', fontSize: '1.1rem', background: 'linear-gradient(135deg, #10b981, #059669)', boxShadow: '0 10px 25px rgba(16, 185, 129, 0.4)' }} onClick={() => saveAs(batchZipBlob, `${form.subject}_Class_Reports.zip`)}>
+                  📥 Download ZIP Archive
+                </button>
+
+                <div className={`stagger-enter ${form.isAdmin ? "admin-batch-card" : "liquid-glass-card"}`} style={{ padding: '1.5rem', textAlign: 'center', width: '100%', background: 'rgba(255,255,255,0.02)' }}>
+                  <h4 style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', color: '#fb7185' }}>📄 Official SIT Front Page</h4>
+                  <p style={{ fontSize: '0.85rem', color: form.isAdmin ? '#64748b' : '#94a3b8', marginBottom: '1.25rem' }}>Download the editable SIT Front Page template to attach to your reports.</p>
+                  <a href="/SIT_Front_Page.docx" download className={form.isAdmin ? "admin-primary-btn" : "premium-button"} style={{ display: 'inline-block', textDecoration: 'none', fontSize: '0.85rem', padding: '0.6rem 1.2rem' }}>📥 Download SIT Template (DOCX)</a>
+                </div>
+
+                <button className={form.isAdmin ? "admin-primary-btn" : "premium-button"} style={{ marginTop: '0.5rem', background: 'transparent', border: '1px solid rgba(225,29,72,0.3)', color: '#fb7185' }} onClick={() => setView('dashboard')}>
+                  Return to Dashboard
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div style={{ textAlign: 'center', padding: '3rem 2rem', background: 'rgba(239, 68, 68, 0.05)', border: '1px solid rgba(239, 68, 68, 0.2)', borderRadius: '24px', maxWidth: '500px', width: '100%', marginTop: '2rem' }}>
+              <div style={{ fontSize: '5rem', marginBottom: '1.5rem' }}>❌</div>
+              <h2 style={{ color: '#ef4444' }}>Batch Generation Failed</h2>
+              <p style={{ color: form.isAdmin ? '#475569' : '#a0aec0', marginTop: '1rem' }}>Please check the terminal logs or try again.</p>
+              <button className={form.isAdmin ? "admin-primary-btn" : "premium-button"} style={{ marginTop: '2rem' }} onClick={() => setBatchStep(3)}>
+                Go Back & Retry
               </button>
             </div>
           )}
