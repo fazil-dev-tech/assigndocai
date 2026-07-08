@@ -1,8 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireAuth, AuthError } from '@/utils/authMiddleware';
-import rateLimit from '@/utils/rateLimit';
 
-const limiter = rateLimit({ interval: 60000 });
 
 export async function POST(request) {
   try {

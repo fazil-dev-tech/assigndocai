@@ -6,6 +6,7 @@ const redis = Redis.fromEnv();
 
 export async function GET(req) {
   try {
+    await requireAuth(req);
     const { searchParams } = new URL(req.url);
     const jobId = searchParams.get('jobId');
 

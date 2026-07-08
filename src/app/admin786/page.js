@@ -22,61 +22,12 @@ import {
 } from 'lucide-react';
 import DOMPurify from 'dompurify';
 import { saveAs } from 'file-saver';
+import TiltCard from '@/components/admin/TiltCard';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
 // â”€â”€â”€ 3D TILT CARD COMPONENT â”€â”€â”€
 const AdminScene3D = dynamic(() => import('@/components/admin/AdminScene3D'), { ssr: false });
-
-const TiltCard = ({ children, style, className }) => {
-  const ref = useRef(null);
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-
-  const mouseXSpring = useSpring(x, { stiffness: 300, damping: 30 });
-  const mouseYSpring = useSpring(y, { stiffness: 300, damping: 30 });
-
-  const rotateX = useTransform(mouseYSpring, [-0.5, 0.5], ["5deg", "-5deg"]);
-  const rotateY = useTransform(mouseXSpring, [-0.5, 0.5], ["-5deg", "5deg"]);
-
-  const handleMouseMove = (e) => {
-    if (!ref.current) return;
-    const rect = ref.current.getBoundingClientRect();
-    const width = rect.width;
-    const height = rect.height;
-    const mouseX = e.clientX - rect.left;
-    const mouseY = e.clientY - rect.top;
-    const xPct = mouseX / width - 0.5;
-    const yPct = mouseY / height - 0.5;
-    x.set(xPct);
-    y.set(yPct);
-  };
-
-  const handleMouseLeave = () => {
-    x.set(0);
-    y.set(0);
-  };
-
-  return (
-    <motion.div
-      ref={ref}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      style={{
-        ...style,
-        perspective: 1000,
-        transformStyle: "preserve-3d",
-        rotateX,
-        rotateY
-      }}
-      className={className}
-    >
-      <div style={{ transform: "translateZ(30px)", width: '100%', height: '100%' }}>
-        {children}
-      </div>
-    </motion.div>
-  );
-};
 
 export default function FuturisticAdminPortal() {
   const sb = createClient(supabaseUrl, supabaseAnonKey);
@@ -278,21 +229,10 @@ export default function FuturisticAdminPortal() {
           setPing('Err');
         }
       };
-      measurePing();
-      
       const interval = setInterval(() => {
         measurePing();
-      }, 5000);
-
-      // REALTIME DB SUBSCRIPTIONS
-      const channel = sb.channel('admin-realtime')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'users' }, () => {
-          fetchAdminData();
-        })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'reports' }, () => {
-          fetchAdminData();
-        })
-        .subscribe();
+        fetchAdminData(); // Polling fallback to guarantee real-time updates
+      }, 10000);
 
       // PRESENCE
       const handlePresenceSync = (e) => {
@@ -310,7 +250,6 @@ export default function FuturisticAdminPortal() {
 
       return () => {
         clearInterval(interval);
-        sb.removeChannel(channel);
         window.removeEventListener('assignai_presence_sync', handlePresenceSync);
       };
     }
@@ -1111,7 +1050,7 @@ export default function FuturisticAdminPortal() {
                         <span style={{ color: '#ffffff', fontWeight: 800, background: 'linear-gradient(135deg, #e11d48, #be123c)', padding: '6px 12px', borderRadius: '12px', boxShadow: '0 2px 8px rgba(225,29,72,0.2)' }}>Total: {dbUsers.length}</span>
                       </div>
                       <div style={{ height: '250px' }}>
-                        <ResponsiveContainer width="100%" height={250}>
+                        <ResponsiveContainer width="100%" aspect={2.5}>
                           <AreaChart data={userGrowthData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                             <defs>
                               <linearGradient id="colorUsers" x1="0" y1="0" x2="0" y2="1">
@@ -1136,7 +1075,7 @@ export default function FuturisticAdminPortal() {
                       </div>
                       <div style={{ height: '220px', display: 'flex', justifyContent: 'center' }}>
                         {subjectDistribution.length > 0 ? (
-                          <ResponsiveContainer width="100%" height={250}>
+                          <ResponsiveContainer width="100%" aspect={2.5}>
                             <PieChart>
                               <Tooltip contentStyle={{ background: 'rgba(255,255,255,0.9)', border: '1px solid rgba(226,232,240,1)', borderRadius: '12px', color: '#0f172a', fontWeight: 600, boxShadow: '0 4px 12px rgba(0,0,0,0.05)' }} itemStyle={{ color: '#0f172a' }} />
                               <Pie data={subjectDistribution} cx="50%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value" stroke="rgba(0,0,0,0)">
@@ -1166,7 +1105,7 @@ export default function FuturisticAdminPortal() {
                         <BarChart size={20} color="#e11d48" /> <span style={{ fontWeight: 800, fontSize: '1.1rem', color: '#0f172a' }}>Word/Token Generation Volume (Last 7 Days)</span>
                       </div>
                       <div style={{ height: '280px' }}>
-                        <ResponsiveContainer width="100%" height={250}>
+                        <ResponsiveContainer width="100%" aspect={2.5}>
                           <BarChart data={chartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
                             <defs>
                               <linearGradient id="colorWords" x1="0" y1="0" x2="0" y2="1">

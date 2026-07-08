@@ -1,13 +1,8 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/utils/supabase/server';
-import rateLimit from '@/utils/rateLimit';
 import { z } from 'zod';
 import { requireAuth } from '@/utils/authMiddleware';
 
-const limiter = rateLimit({
-  interval: 60 * 1000, // 1 minute
-  uniqueTokenPerInterval: 500, // Max 500 users per minute
-});
 
 const reportSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -38,13 +33,7 @@ async function getValidUserId(request) {
 
 export async function POST(request) {
   try {
-    try {
-      const ip = request.headers.get('x-forwarded-for') || 'anonymous';
-      await limiter.check(NextResponse, 100, ip); // 100 requests per minute per IP
-    } catch {
-      return NextResponse.json({ error: "Rate limit exceeded" }, { status: 429 });
-    }
-
+    
     const rawBody = await request.json();
     const parsed = reportSchema.safeParse(rawBody);
 
@@ -169,12 +158,20 @@ export async function GET(request) {
       .order('created_at', { ascending: false })
       .range(offset, offset + limit - 1);
 
-    const { data: allReportsForStats } = await supabase
-      .from('reports')
-      .select('word_count')
-      .eq('user_id', userId);
+    const { data: totalWordsRPC, error: rpcError } = await supabase
+      .rpc('get_user_word_count', { p_user_id: userId });
 
-    const totalWords = allReportsForStats ? allReportsForStats.reduce((sum, r) => sum + (r.word_count || 0), 0) : 0;
+    let totalWords = 0;
+    if (!rpcError && typeof totalWordsRPC === 'number') {
+      totalWords = totalWordsRPC;
+    } else {
+      // Fallback if RPC doesn't exist
+      const { data: allReports } = await supabase
+        .from('reports')
+        .select('word_count')
+        .eq('user_id', userId);
+      totalWords = allReports?.reduce((acc, curr) => acc + (curr.word_count || 0), 0) || 0;
+    }
 
     return NextResponse.json({ 
       success: true, 

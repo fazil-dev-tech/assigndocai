@@ -113,7 +113,7 @@ export function useAuthSession(toast, view, setView) {
         toast('Account not found. Redirecting to create account...', 'info');
         setLoginType('signup');
       } else if (e.message === 'Failed to fetch') {
-        toast('Rate limit exceeded or network error. Please try again later.', 'error');
+        toast('Network error. Please try again later.', 'error');
       } else {
         toast(e.message || 'Network error', 'error');
       }

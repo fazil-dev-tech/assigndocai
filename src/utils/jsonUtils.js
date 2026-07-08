@@ -29,7 +29,7 @@ export function parseJsonSafe(rawText, fallback = null) {
 
     return JSON.parse(clean);
   } catch (err) {
-    console.error("parseJsonSafe failed to parse AI response. Falling back. Error:", err);
+    console.warn("parseJsonSafe failed to parse AI response. Falling back. Error:", err);
     return fallback;
   }
 }

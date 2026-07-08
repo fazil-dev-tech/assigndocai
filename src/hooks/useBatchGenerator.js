@@ -6,6 +6,61 @@ export function useBatchGenerator({ toast, setView, user, form, extractedQuestio
   const [batchMode, setBatchMode] = useState('question_paper');
   const [batchStudents, setBatchStudents] = useState([]);
   const [batchLogs, setBatchLogs] = useState([]);
+  const [batchReports, setBatchReports] = useState(null);
+
+  const compileBatchZip = async (reports, form) => {
+    setIsBatchGenerating(true);
+    setBatchLogs(l => [...l, '📦 Compiling final ZIP archive...']);
+    try {
+      const zip = new JSZip();
+      for (const result of reports) {
+        if (!result) continue;
+        const { student, answers } = result;
+        if (!student || !answers) continue;
+
+        try {
+          const docxResp = await fetchSecure('/api/export/docx', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              reportData: { 
+                ...form, 
+                students: [student],
+                docConfig: form.isAdmin ? { marginSize: '13mm' } : undefined
+              },
+              answers
+            })
+          });
+          if (docxResp.ok) {
+            const blob = await docxResp.blob();
+            zip.file(`${student.roll}_${student.name.replace(/\s+/g, '_')}_Assignment.docx`, blob);
+          }
+        } catch (e) { console.error("Docx error:", e); }
+
+        if (user && form.saveToCloud) {
+          fetchSecure('/api/reports', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              title: form.title || 'Untitled Report',
+              subject: `${form.subject} | Student: ${student.name}`,
+              wordCount: answers.reduce((acc, a) => acc + (a.answerHTML?.length || 0) / 6, 0),
+              htmlContent: JSON.stringify({ answers, form, student })
+            })
+          }).catch(err2 => console.error("Could not backup to cloud:", err2));
+        }
+      }
+
+      const zipBlob = await zip.generateAsync({ type: "blob" });
+      setBatchZipBlob(zipBlob);
+      setBatchLogs(l => [...l, `💾 Ready to download!`]);
+    } catch (e) {
+      console.error("ZIP Compilation Error:", e);
+    } finally {
+      setIsBatchGenerating(false);
+    }
+  };
+
   const [batchProgress, setBatchProgress] = useState(0);
   const [isBatchGenerating, setIsBatchGenerating] = useState(false);
   const [batchZipBlob, setBatchZipBlob] = useState(null);
@@ -163,54 +218,19 @@ export function useBatchGenerator({ toast, setView, user, form, extractedQuestio
                 }
               }
 
-              // Compile zip
-              const zip = new JSZip();
+              // Extract results and transition to review step
+              const parsedReports = [];
               for (const resultStr of allResults) {
                 if (!resultStr) continue;
-                let result;
-                try { result = JSON.parse(resultStr); } catch (e) { continue; }
-                const { student, answers } = result;
-                if (!student || !answers) continue;
-
-                try {
-                  const docxResp = await fetchSecure('/api/export/docx', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                      reportData: { 
-                        ...form, 
-                        students: [student],
-                        docConfig: form.isAdmin ? { marginSize: '13mm' } : undefined
-                      },
-                      answers
-                    })
-                  });
-                  if (docxResp.ok) {
-                    const blob = await docxResp.blob();
-                    zip.file(`${student.roll}_${student.name.replace(/\s+/g, '_')}_Assignment.docx`, blob);
-                  }
-                } catch (e) { console.error("Docx error:", e); }
-
-                if (user && form.saveToCloud) {
-                  try {
-                    await fetchSecure('/api/reports', {
-                      method: 'POST',
-                      headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({
-                        title: form.title || 'Untitled Report',
-                        subject: `${form.subject} | Student: ${student.name}`,
-                        wordCount: answers.reduce((acc, a) => acc + (a.answerHTML?.length || 0) / 6, 0),
-                        htmlContent: JSON.stringify({ answers, form, student })
-                      })
-                    });
-                  } catch (err2) { console.error("Could not backup to cloud:", err2); }
-                }
+                try { 
+                  const result = JSON.parse(resultStr); 
+                  if (result.student && result.answers) parsedReports.push(result);
+                } catch (e) { continue; }
               }
-
-              const zipBlob = await zip.generateAsync({ type: "blob" });
-              setBatchZipBlob(zipBlob);
+              
+              setBatchReports(parsedReports);
               setIsBatchGenerating(false);
-              setBatchLogs(l => [...l, `💾 Ready to download!`]);
+              // Return early to transition to step 5
             }
           }
         } catch (err) {
@@ -225,7 +245,7 @@ export function useBatchGenerator({ toast, setView, user, form, extractedQuestio
       // Fallback to local sequential generation
       (async () => {
         try {
-          const zip = new JSZip();
+          const parsedReports = [];
           for (let i = 0; i < activeStudents.length; i++) {
             const student = activeStudents[i];
             setBatchLogs(l => {
@@ -287,28 +307,13 @@ export function useBatchGenerator({ toast, setView, user, form, extractedQuestio
               });
             }
             
-            try {
-              const docxResp = await fetchSecure('/api/export/docx', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  reportData: { ...form, students: [student], docConfig: form.isAdmin ? { marginSize: '13mm' } : undefined },
-                  answers
-                })
-              });
-              if (docxResp.ok) {
-                const blob = await docxResp.blob();
-                zip.file(`${student.roll}_${student.name.replace(/\s+/g, '_')}_Assignment.docx`, blob);
-              }
-            } catch(e) { console.error(e); }
+            parsedReports.push({ student, answers });
           }
           
           setBatchProgress(100);
-          setBatchLogs(l => [...l, `✅ All Local Generations Complete! Compiling ZIP...`]);
-          const zipBlob = await zip.generateAsync({ type: "blob" });
-          setBatchZipBlob(zipBlob);
+          setBatchReports(parsedReports);
           setIsBatchGenerating(false);
-          setBatchLogs(l => [...l, `💾 Ready to download!`]);
+          setBatchLogs(l => [...l, `✅ All Local Generations Complete! Review Reports before finalizing.`]);
         } catch (localErr) {
           setBatchLogs(l => [...l, `❌ Local Fallback Error: ${localErr.message}`]);
           setIsBatchGenerating(false);

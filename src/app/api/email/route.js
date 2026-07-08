@@ -1,15 +1,10 @@
 import { NextResponse } from 'next/server';
 import { requireAuth, AuthError } from '@/utils/authMiddleware';
 import { z } from 'zod';
-import rateLimit from '@/utils/rateLimit';
 import nodemailer from 'nodemailer';
 import { generatePdfBuffer } from '@/utils/pdfGenerator';
 import { generateDocxBuffer } from '@/utils/docxGenerator';
 
-const limiter = rateLimit({
-  interval: 60 * 1000, // 1 minute
-  uniqueTokenPerInterval: 500,
-});
 
 const emailSchema = z.object({
   recipient: z.string().email("Invalid recipient email").optional(),
@@ -40,13 +35,7 @@ export async function POST(request) {
   try {
     const user = await requireAuth(request);
     
-    try {
-      const ip = request.headers.get('x-forwarded-for') || 'anonymous';
-      await limiter.check(NextResponse, 10, ip); // Limit: 10 emails per minute
-    } catch {
-      return NextResponse.json({ error: "Rate limit exceeded for emailing" }, { status: 429 });
-    }
-
+    
     const rawBody = await request.json();
     const parsed = emailSchema.safeParse(rawBody);
 
@@ -132,9 +121,11 @@ export async function POST(request) {
       attachments: attachments
     };
 
-    console.log(`[EMAIL ROUTE] Authorized User ${user.email} sending to ${recipient}`);
-    console.log(`[EMAIL ROUTE] Subject: ${subject}`);
-    console.log(`[EMAIL ROUTE] Attachment: ${attachmentType}`);
+    if (process.env.NODE_ENV === 'development') {
+      console.log(`[EMAIL ROUTE] Authorized User ${user.email} sending to ${recipient}`);
+      console.log(`[EMAIL ROUTE] Subject: ${subject}`);
+      console.log(`[EMAIL ROUTE] Attachment: ${attachmentType}`);
+    }
 
     await transporter.sendMail(mailOptions);
 

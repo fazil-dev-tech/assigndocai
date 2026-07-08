@@ -1,24 +1,24 @@
 export const PLAN_LIMITS = {
   FREE: {
-    maxGenerationsPerMonth: 5,
-    maxWordsPerReport: 2000,
-    allowedEngines: ['fast_draft'],
-    features: ['basic_pdf', 'basic_docx'],
-    maxBatchSize: 1
+    maxGenerationsPerMonth: 999999,
+    maxWordsPerReport: 50000,
+    allowedEngines: ['fast_draft', 'professional', 'deep_research'],
+    features: ['basic_pdf', 'basic_docx', 'true_docx', 'ai_vision', 'email_delivery', 'custom_branding', 'priority_queue'],
+    maxBatchSize: 9999
   },
   PRO: {
-    maxGenerationsPerMonth: 50,
-    maxWordsPerReport: 8000,
+    maxGenerationsPerMonth: 999999,
+    maxWordsPerReport: 50000,
     allowedEngines: ['fast_draft', 'professional', 'deep_research'],
-    features: ['basic_pdf', 'basic_docx', 'true_docx', 'ai_vision', 'email_delivery'],
-    maxBatchSize: 10
+    features: ['basic_pdf', 'basic_docx', 'true_docx', 'ai_vision', 'email_delivery', 'custom_branding', 'priority_queue'],
+    maxBatchSize: 9999
   },
   ENTERPRISE: {
     maxGenerationsPerMonth: 999999,
-    maxWordsPerReport: 25000,
+    maxWordsPerReport: 50000,
     allowedEngines: ['fast_draft', 'professional', 'deep_research'],
     features: ['basic_pdf', 'basic_docx', 'true_docx', 'ai_vision', 'email_delivery', 'custom_branding', 'priority_queue'],
-    maxBatchSize: 100
+    maxBatchSize: 9999
   }
 };
 

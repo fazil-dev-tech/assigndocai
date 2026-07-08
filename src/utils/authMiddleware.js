@@ -27,10 +27,10 @@ export async function requireAuth(request) {
   // 1. Try Supabase HttpOnly Secure Cookies first (The Lockdown Path)
   try {
     const supabase = await createClient();
-    const { data: { session }, error } = await supabase.auth.getSession();
+    const { data: { user }, error } = await supabase.auth.getUser();
     
-    if (session?.user?.email) {
-      return { email: session.user.email, id: session.user.id };
+    if (user?.email) {
+      return { email: user.email, id: user.id };
     }
   } catch (e) {
     console.error("Supabase Auth Check Error:", e);

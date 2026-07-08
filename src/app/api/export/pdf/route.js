@@ -3,14 +3,9 @@ export const maxDuration = 60;
 import puppeteer from 'puppeteer-core';
 import chromium from '@sparticuz/chromium-min';
 import { z } from 'zod';
-import rateLimit from '@/utils/rateLimit';
 import { requireAuth, AuthError } from '@/utils/authMiddleware';
 import { generatePdfBuffer } from '@/utils/pdfGenerator';
 
-const limiter = rateLimit({
-  interval: 60 * 1000, // 1 minute
-  uniqueTokenPerInterval: 500,
-});
 
 const pdfSchema = z.object({
   htmlContent: z.string().min(1, "HTML content is required"),
@@ -38,13 +33,7 @@ const pdfSchema = z.object({
 export async function POST(request) {
   try {
     const user = await requireAuth(request);
-    try {
-      const ip = request.headers.get('x-forwarded-for') || 'anonymous';
-      await limiter.check(NextResponse, 100, ip); // HIGH limit: 100 exports per minute
-    } catch {
-      return NextResponse.json({ error: "Rate limit exceeded" }, { status: 429 });
-    }
-
+    
     const rawBody = await request.json();
     const parsed = pdfSchema.safeParse(rawBody);
     

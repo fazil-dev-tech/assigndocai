@@ -61,7 +61,7 @@ export async function POST(req) {
           if (vData.verifiedHtml) finalHtml = vData.verifiedHtml;
         } catch (e) {
           console.error('Batch Worker Verification Error:', e);
-          await redis.hset(`batch_job:${jobId}:meta`, { status: 'failed_verification' });
+          // Do not overwrite global status, let the worker continue and increment completed.
         }
 
         answers.push({ ...q, num: j + 1, answerHTML: finalHtml, wizardMode: 'question_paper' });
@@ -82,7 +82,7 @@ export async function POST(req) {
         if (resData.success && resData.data) rawHTML = resData.data;
       } catch(e) {
         console.error('Batch Worker Generation Error:', e);
-        await redis.hset(`batch_job:${jobId}:meta`, { status: 'failed_generation' });
+        // Do not overwrite global status, let the worker continue.
       }
       
       answers.push({

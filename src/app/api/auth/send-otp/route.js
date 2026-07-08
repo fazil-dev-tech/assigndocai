@@ -2,13 +2,8 @@ import { NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
 import crypto from 'crypto';
 import { createClient } from '@supabase/supabase-js';
-import rateLimit from '@/utils/rateLimit';
 import { z } from 'zod';
 
-const limiter = rateLimit({
-  interval: 60 * 1000, // 1 minute
-  uniqueTokenPerInterval: 500,
-});
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
@@ -20,13 +15,7 @@ export async function POST(request) {
     type: z.enum(['login', 'signup']).optional()
   });
   try {
-    try {
-      const ip = request.headers.get('x-forwarded-for') || 'anonymous';
-      await limiter.check(NextResponse, 10, ip); // Secure limit: 10 OTPs per minute
-    } catch {
-      return NextResponse.json({ error: "Rate limit exceeded" }, { status: 429 });
-    }
-
+    
     const rawBody = await request.json();
     const parsed = sendOtpSchema.safeParse(rawBody);
 
@@ -50,7 +39,7 @@ export async function POST(request) {
         return NextResponse.json({ error: "Account already exists. Please sign in." }, { status: 400 });
       }
       if (type === 'login' && !existingUser) {
-        return NextResponse.json({ error: "Account not found. Please create an account first." }, { status: 404 });
+        return NextResponse.json({ error: "Account not found. Please create an account first." }, { status: 400 });
       }
       // Block suspended users from logging in
       if (existingUser && existingUser.is_suspended) {
@@ -102,9 +91,8 @@ export async function POST(request) {
     const host = request.headers.get('host') || 'localhost:3000';
     const protocol = host.includes('localhost') || host.startsWith('172.') || host.startsWith('192.') ? 'http' : 'https';
     const baseUrl = `${protocol}://${host}`;
-    // Replaced OTP with a hashed signature in the magic link for UI handling if needed, without exposing raw OTP
-    const signature = crypto.createHmac('sha256', sessionSecret).update(`${email}:${hashedCode}`).digest('hex');
-    const magicLink = `${baseUrl}?email=${encodeURIComponent(email)}&sig=${signature}&type=${type}`;
+    // Use the raw OTP code in the magic link so the frontend can auto-verify it
+    const magicLink = `${baseUrl}?email=${encodeURIComponent(email)}&otp=${code}&type=${type}`;
 
     const mailOptions = {
       from: `"AssignAI" <${process.env.SMTP_USER}>`,

@@ -370,7 +370,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
               initial={{ scale: 0.9, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.9, y: 20 }}
               className="editor-disclaimer-card"
             >
-              <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '4px', background: 'linear-gradient(90deg, #3b82f6, #8b5cf6, #ec4899)' }}></div>
+              <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '4px', backgroundImage: 'linear-gradient(90deg, #3b82f6, #8b5cf6, #ec4899)' }}></div>
               <div className="editor-disclaimer-icon-wrapper" style={{ marginBottom: '1rem', display: 'flex', justifyContent: 'center' }}>
                 <div style={{ background: 'rgba(139, 92, 246, 0.1)', padding: '1rem', borderRadius: '50%' }} className="editor-disclaimer-icon">✨</div>
               </div>
@@ -379,7 +379,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
                 You are viewing the <strong style={{ color: '#f8fafc' }}>Live Editor</strong>. This view is optimized for quick text editing and is <strong style={{ color: '#f8fafc' }}>NOT</strong> the final layout.
               </p>
 
-              <div style={{ background: 'linear-gradient(145deg, rgba(30, 64, 175, 0.2), rgba(139, 92, 246, 0.1))', border: '1px solid rgba(139, 92, 246, 0.3)', padding: '1rem', borderRadius: '16px', marginBottom: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              <div style={{ backgroundImage: 'linear-gradient(145deg, rgba(30, 64, 175, 0.2), rgba(139, 92, 246, 0.1))', border: '1px solid rgba(139, 92, 246, 0.3)', padding: '1rem', borderRadius: '16px', marginBottom: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', color: '#c084fc', fontWeight: '700', fontSize: '1rem' }}>
                   <span style={{ fontSize: '1.2rem' }}>📄</span> Professional PDF Output
                 </div>
@@ -417,7 +417,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
 
               <button
                 onClick={() => setShowDisclaimer(false)}
-                style={{ width: '100%', background: 'linear-gradient(135deg, #8b5cf6, #6d28d9)', color: 'white', border: 'none', padding: '1rem 2rem', borderRadius: '12px', fontSize: '1.1rem', fontWeight: 'bold', cursor: 'pointer', boxShadow: '0 4px 15px rgba(139, 92, 246, 0.4)', transition: 'transform 0.2s, box-shadow 0.2s' }}
+                style={{ width: '100%', backgroundImage: 'linear-gradient(135deg, #8b5cf6, #6d28d9)', color: 'white', border: 'none', padding: '1rem 2rem', borderRadius: '12px', fontSize: '1.1rem', fontWeight: 'bold', cursor: 'pointer', boxShadow: '0 4px 15px rgba(139, 92, 246, 0.4)', transition: 'transform 0.2s, box-shadow 0.2s' }}
                 onMouseOver={e => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 6px 20px rgba(139, 92, 246, 0.6)'; }}
                 onMouseOut={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 15px rgba(139, 92, 246, 0.4)'; }}
               >
@@ -506,7 +506,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
           
           <div className="premium-email-container">
             <input className="premium-email-input" type="email" placeholder="Email..." value={emailTo || ''} onChange={(e) => setEmailTo(e.target.value)} />
-            <button className="premium-btn-send" onClick={onSendEmail} disabled={emailSending}>
+            <button className="premium-btn-send" onClick={() => onSendEmail(localReport, docConfig)} disabled={emailSending}>
               {emailSending ? '...' : '📧 Send'}
             </button>
           </div>
@@ -550,18 +550,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
             <span style={{ fontSize: '1rem', lineHeight: 1 }}>←</span> Dashboard
           </button>
           
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-            <button 
-              onClick={handleSaveToCloud}
-              disabled={isSavingCloud || !report?.id}
-              style={{ background: 'rgba(139,92,246,0.2)', border: '1px solid rgba(139,92,246,0.3)', color: '#c4b5fd', fontSize: '0.75rem', padding: '5px 12px', borderRadius: '20px', cursor: (isSavingCloud || !report?.id) ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: '4px', transition: 'all 0.2s', fontWeight: '600' }}
-            >
-              {isSavingCloud ? '...' : '☁️ Save'}
-            </button>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#10b981', fontSize: '0.75rem', background: 'rgba(16,185,129,0.1)', padding: '5px 12px', borderRadius: '20px', border: '1px solid rgba(16,185,129,0.2)', fontWeight: '600' }}>
-              <span style={{ width: '6px', height: '6px', background: '#10b981', borderRadius: '50%', boxShadow: '0 0 8px #10b981' }} /> Local
-            </div>
-          </div>
+
         </div>
 
         {/* ═══ RICH-TEXT TOOLBAR (visible when editing) ═══ */}
@@ -664,7 +653,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
           marginBottom: '0.75rem',
           width: '100%',
           borderRadius: '22px',
-          background: isEditing ? 'linear-gradient(90deg, #10b981, #34d399, #10b981, #10b981)' : 'linear-gradient(90deg, #3b82f6, #a855f7, #ec4899, #3b82f6)',
+          backgroundImage: isEditing ? 'linear-gradient(90deg, #10b981, #34d399, #10b981, #10b981)' : 'linear-gradient(90deg, #3b82f6, #a855f7, #ec4899, #3b82f6)',
           backgroundSize: '300% 300%',
           animation: 'lightning-border 3s linear infinite',
           padding: '2px',
@@ -685,7 +674,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
             style={{ 
               width: '100%', 
               justifyContent: 'center', 
-              background: 'linear-gradient(135deg, #1e1e2e, #111118)', 
+              backgroundImage: 'linear-gradient(135deg, #1e1e2e, #111118)', 
               border: 'none', 
               borderRadius: '20px',
               padding: '11px 16px',
@@ -715,7 +704,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
             marginBottom: '1.5rem',
             width: '100%',
             borderRadius: '22px',
-            background: 'linear-gradient(90deg, #3b82f6, #a855f7, #ec4899, #3b82f6)',
+            backgroundImage: 'linear-gradient(90deg, #3b82f6, #a855f7, #ec4899, #3b82f6)',
             backgroundSize: '300% 300%',
             animation: 'lightning-border 3s linear infinite',
             padding: '2px',
@@ -729,7 +718,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
               style={{ 
                 width: '100%', 
                 justifyContent: 'center', 
-                background: 'linear-gradient(135deg, #1e1e2e, #111118)', 
+                backgroundImage: 'linear-gradient(135deg, #1e1e2e, #111118)', 
                 border: 'none', 
                 borderRadius: '20px',
                 padding: '11px 16px',
@@ -1212,7 +1201,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
         flexDirection: 'column',
         overflow: 'hidden'
       }}>
-        <div style={{ padding: '1.5rem', background: 'linear-gradient(135deg, #ec4899, #be185d)', color: '#fff', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ padding: '1.5rem', backgroundImage: 'linear-gradient(135deg, #ec4899, #be185d)', color: '#fff', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '1.25rem' }}>✨ Quality Analysis</h3>
           <button onClick={() => setQualityAnalysis({ ...qualityAnalysis, visible: false })} style={{ background: 'transparent', border: 'none', color: '#fff', fontSize: '1.5rem', cursor: 'pointer', opacity: 0.8 }}>✕</button>
         </div>
@@ -1256,7 +1245,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
                   disabled={isOptimizing}
                   style={{
                     marginTop: '1rem',
-                    background: 'linear-gradient(135deg, #3b82f6, #2563eb)',
+                    backgroundImage: 'linear-gradient(135deg, #3b82f6, #2563eb)',
                     color: '#fff',
                     border: 'none',
                     padding: '1rem',
@@ -1306,7 +1295,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
 
               <div style={{ display: 'flex', gap: '1rem' }}>
                 {onDownloadDocx && (
-                  <button onClick={() => onDownloadDocx(localReport)} style={{ background: 'linear-gradient(135deg, #2563eb, #1d4ed8)', border: 'none', color: 'white', padding: '0.6rem 1.5rem', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '0.5rem', boxShadow: '0 4px 15px rgba(37, 99, 235, 0.3)', transition: 'transform 0.2s' }}
+                  <button onClick={() => onDownloadDocx(localReport)} style={{ backgroundImage: 'linear-gradient(135deg, #2563eb, #1d4ed8)', border: 'none', color: 'white', padding: '0.6rem 1.5rem', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '0.5rem', boxShadow: '0 4px 15px rgba(37, 99, 235, 0.3)', transition: 'transform 0.2s' }}
                     onMouseOver={(e) => e.currentTarget.style.transform = 'translateY(-2px)'}
                     onMouseOut={(e) => e.currentTarget.style.transform = 'translateY(0)'}
                   >
@@ -1318,7 +1307,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
                   a.href = previewPdfUrl;
                   a.download = `${form?.subject || 'Report'}_AssignAI.pdf`;
                   a.click();
-                }} style={{ background: 'linear-gradient(135deg, #10b981, #059669)', border: 'none', color: 'white', padding: '0.6rem 1.5rem', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '0.5rem', boxShadow: '0 4px 15px rgba(16, 185, 129, 0.3)', transition: 'transform 0.2s' }}
+                }} style={{ backgroundImage: 'linear-gradient(135deg, #10b981, #059669)', border: 'none', color: 'white', padding: '0.6rem 1.5rem', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '0.5rem', boxShadow: '0 4px 15px rgba(16, 185, 129, 0.3)', transition: 'transform 0.2s' }}
                   onMouseOver={(e) => e.currentTarget.style.transform = 'translateY(-2px)'}
                   onMouseOut={(e) => e.currentTarget.style.transform = 'translateY(0)'}
                 >

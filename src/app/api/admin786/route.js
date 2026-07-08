@@ -2,28 +2,29 @@ import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/utils/authMiddleware';
 import { createServerSupabaseClient } from '@/utils/supabaseServer';
 import { verifyToken } from '@/utils/token';
+import { z } from 'zod';
 
 async function verifyAdmin(request) {
   try {
     const authHeader = request.headers.get('authorization');
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      console.log('verifyAdmin failed: Missing or invalid auth header', authHeader);
+      if (process.env.NODE_ENV === 'development') console.log('verifyAdmin failed: Missing or invalid auth header', authHeader);
       return false;
     }
     
     const token = authHeader.split(' ')[1];
     const email = verifyToken(token);
     if (!email) {
-      console.log('verifyAdmin failed: verifyToken returned null for token', token);
+      if (process.env.NODE_ENV === 'development') console.log('verifyAdmin failed: verifyToken returned null for token', token);
       return false;
     }
 
     const adminEmail = process.env.ADMIN_EMAIL || 'assigndocai.team@gmail.com';
     const emailTrimmed = email.toLowerCase().trim();
     const adminEmailTrimmed = adminEmail.toLowerCase().trim();
-    const isValid = emailTrimmed === adminEmailTrimmed || emailTrimmed === '7019145837';
+    const isValid = emailTrimmed === adminEmailTrimmed;
     if (!isValid) {
-      console.log('verifyAdmin failed: email mismatch', email, adminEmail);
+      if (process.env.NODE_ENV === 'development') console.log('verifyAdmin failed: email mismatch', email, adminEmail);
     }
     return isValid;
   } catch (error) {
@@ -74,7 +75,19 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { action, email, isSuspended, reportId } = await request.json();
+    const rawBody = await request.json();
+    const schema = z.object({
+      action: z.enum(['suspend', 'delete-user', 'delete-report']),
+      email: z.string().email().optional(),
+      isSuspended: z.boolean().optional(),
+      reportId: z.string().optional()
+    });
+    
+    const parsed = schema.safeParse(rawBody);
+    if (!parsed.success) {
+      return NextResponse.json({ error: 'Invalid payload', details: parsed.error.issues }, { status: 400 });
+    }
+    const { action, email, isSuspended, reportId } = parsed.data;
     const supabase = createServerSupabaseClient();
 
     if (action === 'suspend') {

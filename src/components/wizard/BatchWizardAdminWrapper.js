@@ -51,7 +51,7 @@ export default function BatchWizardAdminWrapper({ toast, onReturn }) {
   const {
     batchStep, setBatchStep, batchMode, setBatchMode, batchStudents, setBatchStudents,
     batchLogs, setBatchLogs, batchProgress, setBatchProgress, isBatchGenerating, setIsBatchGenerating,
-    batchZipBlob, setBatchZipBlob, startBatchWizard, handleCSVUpload, downloadCSVTemplate, startBatchGeneration
+    batchZipBlob, setBatchZipBlob, startBatchWizard, handleCSVUpload, downloadCSVTemplate, startBatchGeneration, batchReports, setBatchReports, compileBatchZip
   } = useBatchGenerator({ 
     toast, 
     setView: (view) => { if (view === 'dashboard') onReturn(); }, 
@@ -98,6 +98,9 @@ export default function BatchWizardAdminWrapper({ toast, onReturn }) {
         batchProgress={batchProgress}
         batchLogs={batchLogs}
         batchZipBlob={batchZipBlob}
+        batchReports={batchReports}
+        setBatchReports={setBatchReports}
+        compileBatchZip={compileBatchZip}
       />
     </div>
   );

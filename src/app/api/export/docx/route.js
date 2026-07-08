@@ -1,14 +1,9 @@
 import { NextResponse } from 'next/server';
 export const maxDuration = 60;
 import { z } from 'zod';
-import rateLimit from '@/utils/rateLimit';
 import { requireAuth, AuthError } from '@/utils/authMiddleware';
 import { generateDocxBuffer } from '@/utils/docxGenerator';
 
-const limiter = rateLimit({
-  interval: 60 * 1000, // 1 minute
-  uniqueTokenPerInterval: 500,
-});
 
 const docxSchema = z.object({
   reportData: z.any().optional(),
@@ -23,13 +18,7 @@ const docxSchema = z.object({
 export async function POST(request) {
   try {
     const user = await requireAuth(request);
-    try {
-      const ip = request.headers.get('x-forwarded-for') || 'anonymous';
-      await limiter.check(NextResponse, 100, ip); // HIGH limit: 100 exports per minute
-    } catch {
-      return NextResponse.json({ error: "Rate limit exceeded" }, { status: 429 });
-    }
-
+    
     const rawBody = await request.json();
     const parsed = docxSchema.safeParse(rawBody);
     

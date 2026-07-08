@@ -1,14 +1,9 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-import rateLimit from '@/utils/rateLimit';
 import { z } from 'zod';
 import { generateToken } from '@/utils/token';
 import crypto from 'crypto';
 
-const limiter = rateLimit({
-  interval: 60 * 1000, // 1 minute
-  uniqueTokenPerInterval: 500,
-});
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
@@ -21,17 +16,11 @@ export async function POST(request) {
     type: z.enum(['login', 'signup']).optional()
   });
   try {
-    try {
-      const ip = request.headers.get('x-forwarded-for') || 'anonymous';
-      await limiter.check(NextResponse, 5, ip); // SECURE limit: 5 OTP verifications per minute to prevent brute-force
-    } catch {
-      return NextResponse.json({ error: "Too many attempts. Please try again later." }, { status: 429 });
-    }
-
+    
     const rawBody = await request.json();
     const parsed = verifyOtpSchema.safeParse(rawBody);
 
-    if (!parsed.success) {
+    if (!parsed.success) { console.log('ZOD ERROR:', parsed.error.issues);
       return NextResponse.json({ error: "Invalid request payload", details: parsed.error.issues }, { status: 400 });
     }
 
@@ -50,7 +39,7 @@ export async function POST(request) {
       .order('created_at', { ascending: false })
       .limit(1);
 
-    if (error || !otps || otps.length === 0) {
+    console.log('SUPABASE QUERY RESULT:', { otps, error }); if (error || !otps || otps.length === 0) {
       return NextResponse.json({ error: "Invalid or expired OTP" }, { status: 400 });
     }
 

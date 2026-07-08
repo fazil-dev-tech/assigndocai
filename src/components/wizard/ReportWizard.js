@@ -4,6 +4,7 @@ import { parseJsonSafe } from '@/utils/jsonUtils';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, Settings, FileText, Layers, CheckCircle, Plus, ArrowRight, ArrowLeft } from 'lucide-react';
+import AILoadingOverlay from './shared/AILoadingOverlay';
 import OutlineCard from './shared/OutlineCard';
 import { fetchSecure } from '@/utils/fetchSecure';
 import GenerationModeSelector from '../generation/GenerationModeSelector';
@@ -236,7 +237,8 @@ Format: [{"unit": "Sub-topic name", "text": "Detailed description of the sub-top
   };
 
   return (
-    <div className="wizard-card">
+    <div className="wizard-card" style={{ position: 'relative' }}>
+      <AILoadingOverlay isVisible={isExtracting} message="AI Enterprise Engine analyzing outline..." />
       {/* Back Button */}
       <div style={{ display: 'flex', justifyContent: 'flex-start', marginBottom: '2rem' }}>
         <button 

@@ -27,7 +27,7 @@ export async function askServerAI(prompt, maxTokens = 16384, temperature = 1.0) 
   // 1. Caching Layer Optimization
   const promptHash = crypto.createHash('md5').update(prompt + maxTokens + temperature).digest('hex');
   if (aiCache.has(promptHash)) {
-    console.log(`[AI Cache Hit] Serving from cache: ${promptHash}`);
+    if (process.env.NODE_ENV === 'development') console.log(`[AI Cache Hit] Serving from cache: ${promptHash}`);
     return aiCache.get(promptHash);
   }
 

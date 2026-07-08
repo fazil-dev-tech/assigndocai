@@ -64,7 +64,7 @@ export default function AdminReportsTable({
                     <button onClick={() => setViewingReport(r)} style={{ background: 'transparent', border: 'none', color: '#0f172a', cursor: 'pointer', padding: '5px', transition: 'transform 0.2s' }} onMouseOver={e=>e.currentTarget.style.transform='scale(1.2)'} onMouseOut={e=>e.currentTarget.style.transform='scale(1)'}>
                       <Eye size={18} />
                     </button>
-                    <button onClick={() => deleteReport(r.id)} style={{ background: 'transparent', border: 'none', color: '#e11d48', cursor: 'pointer', padding: '5px', marginLeft: '10px', transition: 'transform 0.2s' }} onMouseOver={e=>e.currentTarget.style.transform='scale(1.2)'} onMouseOut={e=>e.currentTarget.style.transform='scale(1)'}>
+                    <button onClick={() => { if (window.confirm('Are you sure you want to delete this report?')) deleteReport(r.id); }} style={{ background: 'transparent', border: 'none', color: '#e11d48', cursor: 'pointer', padding: '5px', marginLeft: '10px', transition: 'transform 0.2s' }} onMouseOver={e=>e.currentTarget.style.transform='scale(1.2)'} onMouseOut={e=>e.currentTarget.style.transform='scale(1)'}>
                       <Trash2 size={18} />
                     </button>
                   </td>
@@ -96,7 +96,7 @@ export default function AdminReportsTable({
               </div>
               <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem', borderTop: '1px solid rgba(226,232,240,1)', paddingTop: '1rem' }}>
                 <button onClick={() => setViewingReport(r)} style={{ flex: 1, padding: '8px', background: '#ffffff', border: '1px solid rgba(226,232,240,1)', color: '#0f172a', borderRadius: '8px', cursor: 'pointer', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', transition: 'background 0.2s', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }} onMouseOver={e=>e.currentTarget.style.background='rgba(241, 245, 249, 1)'} onMouseOut={e=>e.currentTarget.style.background='#ffffff'}><Eye size={16}/> Inspect</button>
-                <button onClick={() => deleteReport(r.id)} style={{ flex: 1, padding: '8px', background: 'rgba(225, 29, 72, 0.1)', border: 'none', color: '#e11d48', borderRadius: '8px', cursor: 'pointer', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', transition: 'background 0.2s' }} onMouseOver={e=>e.currentTarget.style.background='rgba(225, 29, 72, 0.2)'} onMouseOut={e=>e.currentTarget.style.background='rgba(225, 29, 72, 0.1)'}><Trash2 size={16}/> Purge</button>
+                <button onClick={() => { if (window.confirm('Are you sure you want to delete this report?')) deleteReport(r.id); }} style={{ flex: 1, padding: '8px', background: 'rgba(225, 29, 72, 0.1)', border: 'none', color: '#e11d48', borderRadius: '8px', cursor: 'pointer', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', transition: 'background 0.2s' }} onMouseOver={e=>e.currentTarget.style.background='rgba(225, 29, 72, 0.2)'} onMouseOut={e=>e.currentTarget.style.background='rgba(225, 29, 72, 0.1)'}><Trash2 size={16}/> Purge</button>
               </div>
             </motion.div>
           ))}

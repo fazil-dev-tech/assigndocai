@@ -16,7 +16,10 @@ if (!supabaseUrl || !supabaseServiceKey) {
  * DO NOT expose this to the client.
  */
 export const createServerSupabaseClient = () => {
-  return createClient(supabaseUrl || 'https://dummy.supabase.co', supabaseServiceKey || 'dummy', {
+  if (!supabaseUrl || !supabaseServiceKey) {
+    throw new Error('Supabase Server-side configuration is missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY.');
+  }
+  return createClient(supabaseUrl, supabaseServiceKey, {
     auth: {
       autoRefreshToken: false,
       persistSession: false,

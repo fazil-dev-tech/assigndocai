@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { saveAs } from 'file-saver';
+import ReportEditor from '../preview/ReportEditor';
+import AILoadingOverlay from './shared/AILoadingOverlay';
 
 export default function BatchWizard({
   batchStep,
@@ -25,10 +27,16 @@ export default function BatchWizard({
   isBatchGenerating,
   batchProgress,
   batchLogs,
-  batchZipBlob
+  batchZipBlob,
+  batchReports,
+  setBatchReports,
+  compileBatchZip
 }) {
+  const [reviewStudentIndex, setReviewStudentIndex] = useState(0);
+
   return (
     <motion.div className="page active" key="batch-wizard" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ duration: 0.5, ease: "easeOut" }} style={{ display: 'flex', flexDirection: 'column' }}>
+      <AILoadingOverlay isVisible={isBatchGenerating && batchStep < 5} message="AI Enterprise Engine generating batch..." progress={batchProgress} />
       <div className="stepper">
         <div className="stepper-line"><div className="stepper-progress" style={{ width: `${(batchStep / 4) * 100}%` }} /></div>
         {['Details', 'Questions', 'Class CSV', 'Review', 'Generate'].map((label, i) => (
@@ -259,20 +267,109 @@ export default function BatchWizard({
                 {batchLogs && batchLogs.length > 0 ? batchLogs.map((log, i) => (
                   <motion.div key={i} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} style={{ marginBottom: '0.5rem', lineHeight: 1.5 }}>
                     <span style={{ color: form.isAdmin ? '#64748b' : '#94a3b8', marginRight: '8px' }}>[{new Date().toLocaleTimeString()}]</span> 
-                    {log.includes('Error') || log.includes('Failed') ? <span style={{ color: '#ef4444' }}>{log}</span> : 
-                     log.includes('Queueing') || log.includes('Waiting') ? <span style={{ color: '#fbbf24' }}>{log}</span> : 
-                     log.includes('Complete') || log.includes('✅') ? <span style={{ color: '#10b981' }}>{log}</span> : 
-                     <span style={{ color: '#38bdf8' }}>{log}</span>}
+                    {log.includes('Error') || log.includes('Failed') ? <span style={{ color: form.isAdmin ? '#dc2626' : '#ef4444' }}>{log}</span> : 
+                     log.includes('Queueing') || log.includes('Waiting') ? <span style={{ color: form.isAdmin ? '#d97706' : '#fbbf24' }}>{log}</span> : 
+                     log.includes('Complete') || log.includes('✅') ? <span style={{ color: form.isAdmin ? '#059669' : '#10b981' }}>{log}</span> : 
+                     <span style={{ color: form.isAdmin ? '#0f172a' : '#38bdf8' }}>{log}</span>}
                   </motion.div>
                 )) : (
                   <div style={{ color: '#64748b', fontStyle: 'italic' }}>Initializing AI Batch Workers...</div>
                 )}
-                {/* Auto-scroll anchor point handled via CSS or manual effect, but smooth scroll overflow works well */}
                 <motion.div animate={{ opacity: [1, 0] }} transition={{ duration: 0.8, repeat: Infinity, ease: 'linear' }} style={{ display: 'inline-block', width: '8px', height: '15px', background: '#e11d48', marginTop: '5px' }} />
               </div>
 
             </div>
-          ) : batchZipBlob ? (
+          ) : null}
+        </div>
+      )}
+
+      {/* STEP 5: Batch Review & Edit */}
+      {batchStep === 5 && batchReports && (
+        <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.4 }} style={{ display: 'flex', flexDirection: 'column', height: form.isAdmin ? 'calc(100vh - 150px)' : '100vh', width: form.isAdmin ? '100%' : '100vw', margin: form.isAdmin ? '0' : '-2rem', padding: form.isAdmin ? '0' : '1rem', background: form.isAdmin ? 'transparent' : 'var(--bg)', borderRadius: form.isAdmin ? '24px' : '0' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', padding: form.isAdmin ? '0 1rem' : '0' }}>
+            <div>
+              <h2 style={{ margin: 0, color: form.isAdmin ? '#0f172a' : '#fff', fontWeight: 800, letterSpacing: '-0.5px' }}>Batch Verification</h2>
+              <p style={{ margin: '0.2rem 0 0', color: form.isAdmin ? '#64748b' : '#a0aec0', fontSize: '0.9rem', fontWeight: 600 }}>Reviewing {batchReports.length} AI generated documents</p>
+            </div>
+            <button className={form.isAdmin ? "admin-primary-btn" : "premium-button"} style={{ background: 'linear-gradient(135deg, #10b981, #059669)', border: 'none', display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.8rem 1.5rem', boxShadow: '0 4px 15px rgba(16,185,129,0.3)', borderRadius: '12px' }} onClick={async () => {
+              setBatchStep(6);
+              await compileBatchZip(batchReports, form);
+            }}>
+              <span style={{ fontSize: '1.2rem' }}>✨</span> Finalize & Export ZIP
+            </button>
+          </div>
+          
+          <div style={{ display: 'flex', flex: 1, overflow: 'hidden', gap: '1.5rem', background: form.isAdmin ? 'rgba(255,255,255,0.6)' : 'rgba(0,0,0,0.2)', border: form.isAdmin ? '1px solid rgba(226,232,240,1)' : '1px solid rgba(255,255,255,0.05)', borderRadius: '24px', padding: '1rem', boxShadow: form.isAdmin ? '0 10px 40px rgba(0,0,0,0.05)' : 'none', backdropFilter: 'blur(10px)' }}>
+            
+            <div style={{ width: '280px', background: form.isAdmin ? '#ffffff' : 'rgba(255,255,255,0.02)', border: form.isAdmin ? '1px solid rgba(226,232,240,1)' : '1px solid rgba(255,255,255,0.05)', borderRadius: '16px', overflowY: 'auto', padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', boxShadow: form.isAdmin ? 'inset 0 2px 10px rgba(0,0,0,0.02)' : 'none' }}>
+              <div style={{ fontSize: '0.75rem', color: form.isAdmin ? '#64748b' : '#a0aec0', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '0.5rem', paddingLeft: '0.5rem' }}>Identities ({batchReports.length})</div>
+              {batchReports.map((report, idx) => {
+                const isActive = reviewStudentIndex === idx;
+                return (
+                  <div 
+                    key={idx}
+                    onClick={() => setReviewStudentIndex(idx)}
+                    style={{
+                      padding: '0.8rem 1rem',
+                      borderRadius: '12px',
+                      cursor: 'pointer',
+                      background: isActive ? (form.isAdmin ? 'rgba(225,29,72,0.05)' : 'rgba(236,72,153,0.15)') : 'transparent',
+                      border: isActive ? (form.isAdmin ? '1px solid rgba(225,29,72,0.2)' : '1px solid transparent') : '1px solid transparent',
+                      color: isActive ? (form.isAdmin ? '#e11d48' : '#fff') : (form.isAdmin ? '#475569' : '#a0aec0'),
+                      transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '0.25rem',
+                      position: 'relative',
+                      overflow: 'hidden'
+                    }}
+                    onMouseOver={(e) => { if (!isActive) e.currentTarget.style.background = form.isAdmin ? 'rgba(241,245,249,0.8)' : 'rgba(255,255,255,0.05)' }}
+                    onMouseOut={(e) => { if (!isActive) e.currentTarget.style.background = 'transparent' }}
+                  >
+                    {isActive && form.isAdmin && <motion.div layoutId="student-active" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: '4px', background: '#e11d48', borderRadius: '4px 0 0 4px' }} />}
+                    <div style={{ fontWeight: 800, fontSize: '0.9rem', color: isActive ? (form.isAdmin ? '#0f172a' : '#fbcfe8') : (form.isAdmin ? '#334155' : '#cbd5e1'), display: 'flex', alignItems: 'center', justifyContent: 'space-between', zIndex: 1 }}>
+                      {report.student?.name || 'Unknown Student'}
+                      {isActive && !form.isAdmin && <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#ec4899' }} />}
+                    </div>
+                    <div style={{ fontSize: '0.75rem', fontWeight: 600, color: isActive ? (form.isAdmin ? '#64748b' : 'rgba(255,255,255,0.7)') : (form.isAdmin ? '#94a3b8' : 'rgba(255,255,255,0.5)'), zIndex: 1 }}>
+                      {report.student?.roll || 'No USN'}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+
+            <div style={{ flex: 1, borderRadius: '16px', overflow: 'hidden', border: form.isAdmin ? '1px solid rgba(226,232,240,1)' : '1px solid rgba(255,255,255,0.05)', background: form.isAdmin ? '#ffffff' : 'transparent', boxShadow: form.isAdmin ? '0 10px 30px rgba(0,0,0,0.03)' : 'none' }}>
+              {batchReports[reviewStudentIndex] && (
+                <ReportEditor 
+                  report={batchReports[reviewStudentIndex]} 
+                  form={form}
+                  isEditing={true}
+                  toggleEditing={() => {}}
+                  isBatchMode={true}
+                  onUpdateAnswer={(ansIdx, key, val) => {
+                    const newReports = [...batchReports];
+                    if (newReports[reviewStudentIndex]?.answers?.[ansIdx]) {
+                      newReports[reviewStudentIndex].answers[ansIdx][key] = val;
+                      setBatchReports(newReports);
+                    }
+                  }}
+                />
+              )}
+            </div>
+          </div>
+        </motion.div>
+      )}
+
+      {/* STEP 6: Downloading */}
+      {batchStep === 6 && (
+        <div className="loader-container" style={{ minHeight: '60vh', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+          <div style={{ textAlign: 'center', marginTop: '10vh' }}>
+            <h2>{batchZipBlob ? '✅ Batch Complete' : '📦 Compiling ZIP Archive...'}</h2>
+            {!batchZipBlob && <p style={{ color: '#a0aec0' }}>Applying custom formatting and synchronizing to cloud...</p>}
+          </div>
+          
+          {batchZipBlob ? (
             <div style={{ textAlign: 'center', padding: '3rem 2rem', background: 'rgba(16, 185, 129, 0.05)', border: '1px solid rgba(16, 185, 129, 0.2)', borderRadius: '24px', maxWidth: '600px', width: '100%', marginTop: '2rem' }}>
               <div style={{ fontSize: '5rem', marginBottom: '1.5rem', textShadow: '0 10px 30px rgba(16,185,129,0.3)' }}>📦</div>
               <h2 style={{ color: '#10b981', marginBottom: '0.5rem' }}>Batch Generation Complete!</h2>
@@ -283,7 +380,7 @@ export default function BatchWizard({
                   📥 Download ZIP Archive
                 </button>
 
-                <div className={`stagger-enter ${form.isAdmin ? "admin-batch-card" : "liquid-glass-card"}`} style={{ padding: '1.5rem', textAlign: 'center', width: '100%', background: 'rgba(255,255,255,0.02)' }}>
+                <div className={`stagger-enter ${form.isAdmin ? "admin-batch-card" : "liquid-glass-card"}`} style={{ padding: '1.5rem', textAlign: 'center', width: '100%', boxShadow: form.isAdmin ? '0 10px 30px rgba(225, 29, 72, 0.15)' : '0 10px 40px rgba(236, 72, 153, 0.15), inset 0 0 0 1px rgba(255,255,255,0.1)', background: form.isAdmin ? '#ffffff' : 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(20px)' }}>
                   <h4 style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', color: '#fb7185' }}>📄 Official SIT Front Page</h4>
                   <p style={{ fontSize: '0.85rem', color: form.isAdmin ? '#64748b' : '#94a3b8', marginBottom: '1.25rem' }}>Download the editable SIT Front Page template to attach to your reports.</p>
                   <a href="/SIT_Front_Page.docx" download className={form.isAdmin ? "admin-primary-btn" : "premium-button"} style={{ display: 'inline-block', textDecoration: 'none', fontSize: '0.85rem', padding: '0.6rem 1.2rem' }}>📥 Download SIT Template (DOCX)</a>

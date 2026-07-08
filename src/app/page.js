@@ -134,6 +134,7 @@ export default function Home() {
   const [isEditing, setIsEditing] = useState(false);
   const [layoutDensity, setLayoutDensity] = useState('standard'); // 'standard' or 'compact'
   const [isPolishing, setIsPolishing] = useState(false);
+  const editorRef = useRef(null);
 
   const [showAnalyzer, setShowAnalyzer] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -259,7 +260,7 @@ For example, for "operating systems memory paging", title might be "Memory Pagin
       toast('✨ Magic Fill Successful!', 'success');
       setMagicTopic('');
     } catch (err) {
-      console.error(err);
+      console.warn("AI Error: ", err.message || err);
       toast('Magic Fill failed, please try again.', 'error');
     } finally {
       setIsMagicLoading(false);
@@ -575,7 +576,7 @@ Format: [{"unit": "Component Name", "num": 1, "text": "Detailed engineering impl
         }
       }
     } catch (err) {
-      console.error(err);
+      console.warn("AI Error: ", err.message || err);
       const fallback = wizardMode === 'professional_report' ? [
         { unit: 'Introduction', num: 1, text: 'Executive Summary and Project Context', included: true },
         { unit: 'Analysis', num: 2, text: 'Theoretical Background and Main Explanation', included: true },
@@ -1285,9 +1286,10 @@ CRITICAL INSTRUCTIONS:
       }
       
       const parsed = parseJsonSafe(clean);
+      if (!parsed) throw new Error("Parsed JSON is null");
       setAnalysisResult(parsed);
     } catch (err) {
-      console.error(err);
+      console.warn("AI Error: ", err.message || err);
       toast('Failed to analyze document', 'error');
       setAnalysisResult({
         score: 78,
@@ -1339,6 +1341,7 @@ Return ONLY a valid JSON object:
       const resText = await askAI(reAnalyzePrompt);
       const clean = resText.replace(/```json/gi, '').replace(/```/g, '').trim();
       const parsed = parseJsonSafe(clean);
+      if (!parsed) throw new Error("Parsed JSON is null");
       setAnalysisResult(parsed);
     } catch (e) {
       toast('Optimization failed: ' + e.message, 'error');
