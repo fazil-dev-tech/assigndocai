@@ -11,8 +11,30 @@ export default function ReportEditor({ report, form, onUpdateForm, onUpdateAnswe
 
   if (!report || !report.answers) return null;
 
+  const theme = isBatchMode ? {
+    bg: '#ffffff',
+    sidebarBg: '#f8fafc',
+    sidebarBorder: 'rgba(0,0,0,0.05)',
+    textPrimary: '#0f172a',
+    textSecondary: '#64748b',
+    headerBorder: 'rgba(0,0,0,0.05)',
+    activeBg: 'rgba(225,29,72,0.1)',
+    activeBorder: '#e11d48',
+    activeText: '#e11d48'
+  } : {
+    bg: 'var(--bg)',
+    sidebarBg: 'rgba(0,0,0,0.4)',
+    sidebarBorder: 'rgba(255,255,255,0.1)',
+    textPrimary: '#fbcfe8',
+    textSecondary: '#a0aec0',
+    headerBorder: 'rgba(255,255,255,0.05)',
+    activeBg: 'rgba(236,72,153,0.15)',
+    activeBorder: '#ec4899',
+    activeText: '#fff'
+  };
+
   return (
-    <div style={{ display: 'flex', width: '100%', height: 'calc(100vh - 80px)', overflow: 'hidden', background: 'var(--bg)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)' }}>
+    <div style={{ display: 'flex', width: '100%', height: '100%', overflow: 'hidden', background: theme.bg, borderRadius: isBatchMode ? '0' : '12px', border: isBatchMode ? 'none' : `1px solid ${theme.sidebarBorder}` }}>
       
       {/* Sidebar Navigation */}
       <AnimatePresence>
@@ -22,14 +44,14 @@ export default function ReportEditor({ report, form, onUpdateForm, onUpdateAnswe
             animate={{ width: 300, opacity: 1 }} 
             exit={{ width: 0, opacity: 0 }}
             style={{ 
-              background: 'rgba(0,0,0,0.4)', 
-              borderRight: '1px solid rgba(255,255,255,0.1)',
+              background: theme.sidebarBg, 
+              borderRight: `1px solid ${theme.sidebarBorder}`,
               display: 'flex', flexDirection: 'column',
               overflowY: 'auto'
             }}
           >
-            <div style={{ padding: '1.5rem', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-              <h3 style={{ margin: 0, fontSize: '1rem', color: '#fbcfe8', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <div style={{ padding: '1.5rem', borderBottom: `1px solid ${theme.headerBorder}` }}>
+              <h3 style={{ margin: 0, fontSize: '1rem', color: theme.textPrimary, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <FileText size={18} /> Document Structure
               </h3>
             </div>
@@ -42,14 +64,14 @@ export default function ReportEditor({ report, form, onUpdateForm, onUpdateAnswe
                     padding: '0.8rem',
                     borderRadius: '8px',
                     cursor: 'pointer',
-                    background: activeSectionIndex === idx ? 'rgba(236,72,153,0.15)' : 'transparent',
-                    borderLeft: `3px solid ${activeSectionIndex === idx ? '#ec4899' : 'transparent'}`,
-                    color: activeSectionIndex === idx ? '#fff' : '#a0aec0',
+                    background: activeSectionIndex === idx ? theme.activeBg : 'transparent',
+                    borderLeft: `3px solid ${activeSectionIndex === idx ? theme.activeBorder : 'transparent'}`,
+                    color: activeSectionIndex === idx ? theme.activeText : theme.textSecondary,
                     transition: 'all 0.2s',
                     fontSize: '0.85rem'
                   }}
                 >
-                  <div style={{ fontWeight: 'bold', marginBottom: '0.25rem', color: activeSectionIndex === idx ? '#fbcfe8' : '#cbd5e1' }}>
+                  <div style={{ fontWeight: 'bold', marginBottom: '0.25rem', color: activeSectionIndex === idx ? theme.textPrimary : theme.textSecondary }}>
                     {ans.unit || `Section ${idx + 1}`}
                   </div>
                   <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', opacity: 0.8 }}>
@@ -68,13 +90,13 @@ export default function ReportEditor({ report, form, onUpdateForm, onUpdateAnswe
         {/* Top Toolbar */}
         <div style={{ 
           display: 'flex', justifyContent: 'space-between', alignItems: 'center', 
-          padding: '1rem 1.5rem', background: 'rgba(255,255,255,0.02)', borderBottom: '1px solid rgba(255,255,255,0.05)'
+          padding: '1rem 1.5rem', background: isBatchMode ? '#ffffff' : 'rgba(255,255,255,0.02)', borderBottom: `1px solid ${theme.headerBorder}`
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-            <button onClick={() => setSidebarOpen(!sidebarOpen)} style={{ background: 'transparent', border: 'none', color: '#a0aec0', cursor: 'pointer' }}>
+            <button onClick={() => setSidebarOpen(!sidebarOpen)} style={{ background: 'transparent', border: 'none', color: theme.textSecondary, cursor: 'pointer' }}>
               <Menu size={20} />
             </button>
-            <h2 style={{ margin: 0, fontSize: '1.2rem', color: '#fff' }}>{form.title || 'Untitled Report'}</h2>
+            <h2 style={{ margin: 0, fontSize: '1.2rem', color: isBatchMode ? '#0f172a' : '#fff' }}>{form.title || 'Untitled Report'}</h2>
           </div>
           
           <div style={{ display: 'flex', gap: '0.5rem' }}>
