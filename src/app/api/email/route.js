@@ -117,7 +117,79 @@ export async function POST(request) {
       to: recipient,
       subject: subject,
       text: message.replace(/<[^>]+>/g, '').trim(),
-      html: message.trim().startsWith('<') ? message : `<p>${message.replace(/\n/g, '<br>')}</p>`,
+      html: `
+        <!DOCTYPE html>
+        <html lang="en">
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <style>
+            @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+            body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
+            .bg-wrapper { background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #31133e 100%); background-color: #0f172a; padding: 40px 20px; min-height: 100vh; }
+            .glass-card { 
+              max-width: 550px; 
+              margin: 0 auto; 
+              background: rgba(255, 255, 255, 0.05); 
+              border: 1px solid rgba(255, 255, 255, 0.15); 
+              border-top: 1px solid rgba(255, 255, 255, 0.3);
+              border-left: 1px solid rgba(255, 255, 255, 0.3);
+              box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(255,255,255,0.02); 
+              border-radius: 24px; 
+              padding: 40px; 
+              color: #f8fafc;
+              backdrop-filter: blur(16px);
+              -webkit-backdrop-filter: blur(16px);
+            }
+            .logo { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 30px; text-align: center; background: linear-gradient(90deg, #fff, #cbd5e1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+            .logo span { color: #e11d48; -webkit-text-fill-color: #e11d48; }
+            .content-wrapper { background: rgba(0, 0, 0, 0.2); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 16px; padding: 30px; margin: 20px 0; box-shadow: inset 0 2px 10px rgba(0,0,0,0.2); }
+            .content-text { font-size: 15px; line-height: 1.7; color: #cbd5e1; margin-bottom: 0; font-weight: 300; }
+            .content-text h1, .content-text h2 { color: #ffffff; margin-top: 0; }
+            .content-text p { margin-top: 0; margin-bottom: 15px; }
+            .attachment-badge { display: inline-block; background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); padding: 8px 16px; border-radius: 50px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 20px; }
+            .footer { margin-top: 40px; font-size: 12px; color: #64748b; line-height: 1.5; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 25px; text-align: center; }
+            body, table, td, p, a, li, blockquote { -ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%; }
+          </style>
+        </head>
+        <body style="margin:0; padding:0; background-color:#0f172a;">
+          <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #0f172a; background-image: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #31133e 100%);">
+            <tr>
+              <td align="center" style="padding: 60px 20px;">
+                <table border="0" cellspacing="0" cellpadding="0" style="max-width: 550px; width: 100%; background-color: #1e293b; border-radius: 24px; box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);">
+                  <tr>
+                    <td class="glass-card" style="padding: 45px 40px;">
+                      
+                      <div class="logo" style="font-family: 'Inter', Arial, sans-serif; font-size: 28px; font-weight: 800; color: #ffffff; margin-bottom: 30px; text-align: center;">
+                        Assign<span>AI</span>
+                      </div>
+                      
+                      <div style="text-align: center;">
+                        <span class="attachment-badge" style="font-family: 'Inter', Arial, sans-serif; display: inline-block; background-color: rgba(16, 185, 129, 0.15); color: #10b981; padding: 8px 16px; border-radius: 50px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 20px;">
+                          Secure Transmission Attached
+                        </span>
+                      </div>
+
+                      <div class="content-wrapper" style="background-color: #0f172a; border-radius: 16px; padding: 30px; margin: 20px 0;">
+                        <div class="content-text" style="font-family: 'Inter', Arial, sans-serif; font-size: 15px; color: #cbd5e1; line-height: 1.7; margin: 0;">
+                          ${message.trim().startsWith('<') ? message : `<p style="margin: 0;">${message.replace(/\n/g, '<br>')}</p>`}
+                        </div>
+                      </div>
+
+                      <div class="footer" style="font-family: 'Inter', Arial, sans-serif; font-size: 12px; color: #64748b; line-height: 1.5; text-align: center;">
+                        <p style="margin: 0 0 10px 0;"><strong>System Notice:</strong> Attached documents have been synthesized by AssignAI architecture and verified for integrity.</p>
+                        <p style="margin: 0;">&copy; ${new Date().getFullYear()} AssignAI. All rights reserved.</p>
+                      </div>
+
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+        </body>
+        </html>
+      `,
       attachments: attachments
     };
 

@@ -327,7 +327,7 @@ export async function generateDocxBuffer(parsedData) {
         properties: {
           page: { margin: { top: docxMargin, right: docxMargin, bottom: docxMargin, left: docxMargin } },
         },
-        headers: {
+        headers: reportData?.docConfig?.showHeader === false ? undefined : {
           default: new Header({
             children: [
               new Table({
@@ -359,7 +359,7 @@ export async function generateDocxBuffer(parsedData) {
             ]
           })
         },
-        footers: {
+        footers: reportData?.docConfig?.showFooter === false ? undefined : {
           default: new Footer({
             children: [
               new Paragraph({ text: "", spacing: { before: 200 } }),
@@ -415,6 +415,13 @@ export async function generateDocxBuffer(parsedData) {
               new Paragraph({ text: `Academic Year: ${reportData.academicYear || '2025-26'}`, alignment: AlignmentType.CENTER }),
               new Paragraph({ pageBreakBefore: true, text: "" })
             );
+          } else if (reportData?.docConfig?.showTitle !== false && !isExamSolver) {
+            blocks.push(
+              new Paragraph({ text: reportData.title || reportData.subject || 'Assignment Report', heading: HeadingLevel.HEADING_1, alignment: AlignmentType.CENTER, spacing: { after: 400 } })
+            );
+            if (reportData?.docConfig?.titleIsCover) {
+              blocks.push(new Paragraph({ pageBreakBefore: true, text: "" }));
+            }
           }
 
           if (reportData?.includeTableOfContents && !isExamSolver) {

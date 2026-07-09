@@ -54,7 +54,9 @@ export default function BatchWizard({
   batchReports,
   setBatchReports,
   compileBatchZip,
-  isAnalyzingCSV
+  isAnalyzingCSV,
+  docConfig,
+  setDocConfig
 }) {
   const [reviewStudentIndex, setReviewStudentIndex] = useState(0);
   const terminalEndRef = useRef(null);
@@ -561,8 +563,8 @@ export default function BatchWizard({
               report={batchReports[reviewStudentIndex]} 
               form={form}
               setForm={updateForm}
-              docConfig={{}}
-              setDocConfig={() => {}}
+              docConfig={docConfig}
+              setDocConfig={setDocConfig}
               onReportChange={(updatedAnswers) => {
                 const newReports = [...batchReports];
                 newReports[reviewStudentIndex] = {
@@ -594,7 +596,7 @@ export default function BatchWizard({
                   <button 
                     onClick={async () => {
                       setBatchStep(6);
-                      await compileBatchZip(batchReports, form);
+                      await compileBatchZip(batchReports, form, docConfig);
                     }}
                     onMouseOver={(e) => e.currentTarget.style.transform = 'translateY(-1px)'}
                     onMouseOut={(e) => e.currentTarget.style.transform = 'translateY(0)'}

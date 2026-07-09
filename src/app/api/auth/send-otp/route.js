@@ -102,44 +102,114 @@ export async function POST(request) {
       text: `Hello,\n\nPlease use the following One-Time Passcode (OTP) to authenticate your session.\n\nYour Verification Code: ${code}\n\nNotice: This code will expire in 10 minutes. If you did not request this, please ignore this email.\n\nAssignAI`,
       html: `
         <!DOCTYPE html>
-        <html>
+        <html lang="en">
         <head>
           <meta charset="utf-8">
           <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <!-- Fallback font for email clients -->
           <style>
-            body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #333333; line-height: 1.6; background-color: #f9fafb; margin: 0; padding: 20px; }
-            .container { max-width: 500px; margin: 0 auto; background: #ffffff; padding: 30px; border-radius: 8px; border: 1px solid #e5e7eb; }
-            .header { border-bottom: 1px solid #e5e7eb; padding-bottom: 15px; margin-bottom: 20px; text-align: center; }
-            .header h1 { margin: 0; color: #111827; font-size: 24px; font-weight: bold; }
-            .code-box { background-color: #f3f4f6; padding: 20px; text-align: center; border-radius: 6px; margin: 25px 0; }
-            .code { font-size: 32px; font-weight: bold; color: #111827; letter-spacing: 6px; margin: 0; font-family: monospace; }
-            .magic-link { display: inline-block; background-color: #10b981; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; margin-top: 15px; }
-            .footer { margin-top: 30px; font-size: 13px; color: #6b7280; text-align: center; border-top: 1px solid #e5e7eb; padding-top: 20px; }
+            @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+            body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
+            /* VML fallback for Outlook background */
+            .bg-wrapper { background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #31133e 100%); background-color: #0f172a; padding: 40px 20px; min-height: 100vh; }
+            .glass-card { 
+              max-width: 520px; 
+              margin: 0 auto; 
+              background: rgba(255, 255, 255, 0.05); 
+              border: 1px solid rgba(255, 255, 255, 0.15); 
+              border-top: 1px solid rgba(255, 255, 255, 0.3);
+              border-left: 1px solid rgba(255, 255, 255, 0.3);
+              box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(255,255,255,0.02); 
+              border-radius: 24px; 
+              padding: 40px; 
+              color: #f8fafc;
+              text-align: center;
+              backdrop-filter: blur(16px);
+              -webkit-backdrop-filter: blur(16px);
+            }
+            .logo { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 24px; background: linear-gradient(90deg, #fff, #cbd5e1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+            .logo span { color: #e11d48; -webkit-text-fill-color: #e11d48; }
+            .content-text { font-size: 16px; line-height: 1.6; color: #cbd5e1; margin-bottom: 30px; font-weight: 300; }
+            .code-container { 
+              background: rgba(0, 0, 0, 0.2); 
+              border: 1px solid rgba(255, 255, 255, 0.08); 
+              border-radius: 16px; 
+              padding: 24px; 
+              margin: 30px 0;
+              box-shadow: inset 0 2px 10px rgba(0,0,0,0.2);
+            }
+            .code-label { font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: #94a3b8; font-weight: 600; margin-bottom: 12px; display: block; }
+            .code { font-size: 42px; font-weight: 700; color: #ffffff; letter-spacing: 8px; margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; text-shadow: 0 0 20px rgba(255,255,255,0.2); }
+            .magic-link-wrapper { margin: 35px 0; }
+            .magic-link { 
+              display: inline-block; 
+              background: linear-gradient(135deg, #e11d48 0%, #be123c 100%); 
+              color: #ffffff !important; 
+              padding: 16px 36px; 
+              text-decoration: none; 
+              border-radius: 50px; 
+              font-weight: 600; 
+              font-size: 15px; 
+              letter-spacing: 0.5px;
+              box-shadow: 0 10px 25px -5px rgba(225, 29, 72, 0.4), inset 0 1px 1px rgba(255,255,255,0.2);
+              transition: transform 0.2s, box-shadow 0.2s;
+            }
+            .magic-link:hover { transform: translateY(-2px); box-shadow: 0 15px 30px -5px rgba(225, 29, 72, 0.5); }
+            .footer { margin-top: 40px; font-size: 12px; color: #64748b; line-height: 1.5; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 25px; }
+            .divider { height: 1px; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent); margin: 30px 0; }
+            
+            /* Outlook specific fallbacks */
+            body, table, td, p, a, li, blockquote { -ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%; }
           </style>
         </head>
-        <body>
-          <div class="container">
-            <div class="header">
-              <h1>AssignAI</h1>
-            </div>
-            <p>Hello,</p>
-            <p>We received a request to sign in to your AssignAI account. Please use the verification code below to authenticate your session.</p>
-            
-            <div class="code-box">
-              <span style="font-size: 12px; color: #6b7280; text-transform: uppercase; font-weight: bold;">Your Verification Code</span>
-              <p class="code">${code}</p>
-            </div>
+        <body style="margin:0; padding:0; background-color:#0f172a;">
+          <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #0f172a; background-image: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #31133e 100%);">
+            <tr>
+              <td align="center" style="padding: 60px 20px;">
+                <!-- Glass Card -->
+                <table border="0" cellspacing="0" cellpadding="0" style="max-width: 520px; width: 100%; background-color: #1e293b; border-radius: 24px; box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);">
+                  <tr>
+                    <td class="glass-card" style="padding: 45px 40px; text-align: center;">
+                      
+                      <div class="logo" style="font-family: 'Inter', Arial, sans-serif; font-size: 28px; font-weight: 800; color: #ffffff; margin-bottom: 20px;">
+                        Assign<span>AI</span>
+                      </div>
+                      
+                      <p class="content-text" style="font-family: 'Inter', Arial, sans-serif; font-size: 16px; color: #cbd5e1; line-height: 1.6; margin: 0 0 25px 0;">
+                        Secure access requested. Please use the liquid crystal token below to authenticate your session.
+                      </p>
+                      
+                      <div class="code-container" style="background-color: #0f172a; border-radius: 16px; padding: 25px; margin: 30px 0;">
+                        <span class="code-label" style="font-family: 'Inter', Arial, sans-serif; font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: #94a3b8; display: block; margin-bottom: 10px;">Verification Code</span>
+                        <div class="code" style="font-family: monospace; font-size: 42px; font-weight: 700; color: #ffffff; letter-spacing: 8px;">
+                          ${code}
+                        </div>
+                      </div>
 
-            <div style="text-align: center;">
-              <p style="color: #6b7280; font-size: 14px; margin-bottom: 10px;">Alternatively, you can sign in directly:</p>
-              <a href="${magicLink}" class="magic-link">Sign In Instantly</a>
-            </div>
+                      <p class="content-text" style="font-family: 'Inter', Arial, sans-serif; font-size: 14px; color: #94a3b8; margin: 0;">
+                        Or bypass the token by activating the smart link:
+                      </p>
 
-            <div class="footer">
-              <p><strong>Security Notice:</strong> This code will expire in 10 minutes. If you did not request this email, please safely ignore and delete it.</p>
-              <p>&copy; ${new Date().getFullYear()} AssignAI. All rights reserved.</p>
-            </div>
-          </div>
+                      <div class="magic-link-wrapper" style="margin: 25px 0 35px 0;">
+                        <a href="${magicLink}" class="magic-link" style="font-family: 'Inter', Arial, sans-serif; display: inline-block; background-color: #e11d48; color: #ffffff; text-decoration: none; padding: 16px 36px; border-radius: 50px; font-weight: 600; font-size: 15px;">
+                          Instantly Authenticate
+                        </a>
+                      </div>
+
+                      <div class="divider" style="height: 1px; background-color: #334155; margin: 30px 0;"></div>
+
+                      <div class="footer" style="font-family: 'Inter', Arial, sans-serif; font-size: 12px; color: #64748b; line-height: 1.5;">
+                        <p style="margin: 0 0 10px 0;"><strong>Protocol Notice:</strong> This crystalline token expires in exactly 10 minutes. If you did not initialize this request, your security remains intact. Simply delete this transmission.</p>
+                        <p style="margin: 0;">&copy; ${new Date().getFullYear()} AssignAI Architecture.</p>
+                      </div>
+
+                    </td>
+                  </tr>
+                </table>
+                <!-- End Glass Card -->
+              </td>
+            </tr>
+          </table>
         </body>
         </html>
       `

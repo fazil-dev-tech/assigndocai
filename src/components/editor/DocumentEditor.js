@@ -813,31 +813,31 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginBottom: '0.75rem' }}>
           <label style={{ fontSize: '0.85rem', color: '#cbd5e1', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-            <input type="checkbox" checked={form.showHeader ?? true} onChange={(e) => setForm({ ...form, showHeader: e.target.checked })} style={{ accentColor: '#8b5cf6', width: '16px', height: '16px', cursor: 'pointer' }} />
+            <input type="checkbox" checked={docConfig?.showHeader ?? true} onChange={(e) => setDocConfig && setDocConfig({ ...docConfig, showHeader: e.target.checked })} style={{ accentColor: '#8b5cf6', width: '16px', height: '16px', cursor: 'pointer' }} />
             Show Header Document Line
           </label>
           <label style={{ fontSize: '0.85rem', color: '#cbd5e1', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-            <input type="checkbox" checked={form.showTitle ?? true} onChange={(e) => setForm({ ...form, showTitle: e.target.checked })} style={{ accentColor: '#8b5cf6', width: '16px', height: '16px', cursor: 'pointer' }} />
+            <input type="checkbox" checked={docConfig?.showTitle ?? true} onChange={(e) => setDocConfig && setDocConfig({ ...docConfig, showTitle: e.target.checked })} style={{ accentColor: '#8b5cf6', width: '16px', height: '16px', cursor: 'pointer' }} />
             Show Document Main Title
           </label>
           <label style={{ fontSize: '0.85rem', color: '#cbd5e1', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-            <input type="checkbox" checked={form.coverPage ?? false} onChange={(e) => setForm({ ...form, coverPage: e.target.checked })} style={{ accentColor: '#8b5cf6', width: '16px', height: '16px', cursor: 'pointer' }} />
+            <input type="checkbox" checked={docConfig?.titleIsCover ?? false} onChange={(e) => setDocConfig && setDocConfig({ ...docConfig, titleIsCover: e.target.checked })} style={{ accentColor: '#8b5cf6', width: '16px', height: '16px', cursor: 'pointer' }} />
             Make Title a Cover Page (Page Break after)
           </label>
         </div>
 
-        {form.showHeader !== false && (
+        {docConfig?.showHeader !== false && (
           <>
             <label style={fieldLabel}>Header Left</label>
-            <input type="text" value={form.headerLeft || ''} onChange={(e) => setForm({ ...form, headerLeft: e.target.value })} placeholder="e.g. Academic Year" style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(0,0,0,0.3)', color: '#fff', marginBottom: '0.6rem', fontSize: '0.8rem' }} />
+            <input type="text" value={docConfig?.headerLeft || ''} onChange={(e) => setDocConfig && setDocConfig({ ...docConfig, headerLeft: e.target.value })} placeholder="e.g. Academic Year" style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(0,0,0,0.3)', color: '#fff', marginBottom: '0.6rem', fontSize: '0.8rem' }} />
             <label style={fieldLabel}>Header Right</label>
-            <input type="text" value={form.headerRight || ''} onChange={(e) => setForm({ ...form, headerRight: e.target.value })} placeholder="e.g. Subject Name" style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(0,0,0,0.3)', color: '#fff', marginBottom: '0.6rem', fontSize: '0.8rem' }} />
+            <input type="text" value={docConfig?.headerRight || ''} onChange={(e) => setDocConfig && setDocConfig({ ...docConfig, headerRight: e.target.value })} placeholder="e.g. Subject Name" style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(0,0,0,0.3)', color: '#fff', marginBottom: '0.6rem', fontSize: '0.8rem' }} />
           </>
         )}
         <label style={fieldLabel}>Footer Left</label>
-        <input type="text" value={form.footerLeft || ''} onChange={(e) => setForm({ ...form, footerLeft: e.target.value })} placeholder="e.g. Dept of CSE, SIT" style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(0,0,0,0.3)', color: '#fff', marginBottom: '0.6rem', fontSize: '0.8rem' }} />
+        <input type="text" value={docConfig?.footerLeft || ''} onChange={(e) => setDocConfig && setDocConfig({ ...docConfig, footerLeft: e.target.value })} placeholder="e.g. Dept of CSE, SIT" style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(0,0,0,0.3)', color: '#fff', marginBottom: '0.6rem', fontSize: '0.8rem' }} />
         <label style={fieldLabel}>Footer Right</label>
-        <input type="text" value={form.footerRight ?? 'Page [page]'} onChange={(e) => setForm({ ...form, footerRight: e.target.value })} placeholder="e.g. Page [page]" title="Use [page] to automatically number pages in PDF exports" style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(0,0,0,0.3)', color: '#fff', marginBottom: '0.6rem', fontSize: '0.8rem' }} />
+        <input type="text" value={docConfig?.footerRight ?? 'Page [page]'} onChange={(e) => setDocConfig && setDocConfig({ ...docConfig, footerRight: e.target.value })} placeholder="e.g. Page [page]" title="Use [page] to automatically number pages in PDF exports" style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(0,0,0,0.3)', color: '#fff', marginBottom: '0.6rem', fontSize: '0.8rem' }} />
         
         <hr style={{ margin: '0.75rem 0', borderColor: 'rgba(255,255,255,0.08)' }} />
 
@@ -875,40 +875,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
         </select>
 
 
-        <hr style={{ margin: '0.75rem 0', borderColor: 'rgba(255,255,255,0.08)' }} />
 
-        {/* ═══ HEADER / FOOTER EDIT ═══ */}
-        <h3 style={sectionLabel}>Header / Footer / Title</h3>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginBottom: '0.75rem' }}>
-          <label style={{ fontSize: '0.85rem', color: '#cbd5e1', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-            <input type="checkbox" checked={form.showHeader ?? true} onChange={(e) => setForm({ ...form, showHeader: e.target.checked })} style={{ accentColor: '#8b5cf6', width: '16px', height: '16px', cursor: 'pointer' }} />
-            Show Header Document Line
-          </label>
-          <label style={{ fontSize: '0.85rem', color: '#cbd5e1', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-            <input type="checkbox" checked={form.showTitle ?? true} onChange={(e) => setForm({ ...form, showTitle: e.target.checked })} style={{ accentColor: '#8b5cf6', width: '16px', height: '16px', cursor: 'pointer' }} />
-            Show Document Main Title
-          </label>
-          <label style={{ fontSize: '0.85rem', color: '#cbd5e1', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-            <input type="checkbox" checked={form.coverPage ?? false} onChange={(e) => setForm({ ...form, coverPage: e.target.checked })} style={{ accentColor: '#8b5cf6', width: '16px', height: '16px', cursor: 'pointer' }} />
-            Make Title a Cover Page (Page Break after)
-          </label>
-        </div>
-
-        {form.showHeader !== false && (
-          <>
-            <label style={fieldLabel}>Header Left</label>
-            <input type="text" value={form.headerLeft || ''} onChange={(e) => setForm({ ...form, headerLeft: e.target.value })} placeholder="e.g. Academic Year" style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(0,0,0,0.3)', color: '#fff', marginBottom: '0.6rem', fontSize: '0.8rem' }} />
-            <label style={fieldLabel}>Header Right</label>
-            <input type="text" value={form.headerRight || ''} onChange={(e) => setForm({ ...form, headerRight: e.target.value })} placeholder="e.g. Subject Name" style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(0,0,0,0.3)', color: '#fff', marginBottom: '0.6rem', fontSize: '0.8rem' }} />
-          </>
-        )}
-        <label style={fieldLabel}>Footer Left</label>
-        <input type="text" value={form.footerLeft || ''} onChange={(e) => setForm({ ...form, footerLeft: e.target.value })} placeholder="e.g. Dept of CSE, SIT" style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(0,0,0,0.3)', color: '#fff', marginBottom: '0.6rem', fontSize: '0.8rem' }} />
-        <label style={fieldLabel}>Footer Right</label>
-        <input type="text" value={form.footerRight ?? 'Page [page]'} onChange={(e) => setForm({ ...form, footerRight: e.target.value })} placeholder="e.g. Page [page]" title="Use [page] to automatically number pages in PDF exports" style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(0,0,0,0.3)', color: '#fff', marginBottom: '0.6rem', fontSize: '0.8rem' }} />
-
-        <hr style={{ margin: '0.75rem 0', borderColor: 'rgba(255,255,255,0.08)' }} />
 
 
         {/* ═══ SPACING ═══ */}
@@ -1019,14 +986,14 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
             )}
 
             {/* Header Zone */}
-            {form.showHeader !== false && (
+            {docConfig?.showHeader !== false && (
               <div className="report-header" style={{ display: 'flex', justifyContent: 'space-between', borderBottom: `1.5px solid ${canvasTheme === 'dark' ? '#94a3b8' : '#000000'}`, paddingBottom: '10px', marginBottom: headerGap, color: canvasTheme === 'dark' ? '#cbd5e1' : '#000000', fontSize: '10pt', fontFamily: 'sans-serif' }}>
-                <span contentEditable={isEditing} suppressContentEditableWarning onBlur={(e) => setForm({ ...form, headerLeft: e.target.innerText })}>{form.headerLeft || 'AssignAI Academic Document'}</span>
-                <span contentEditable={isEditing} suppressContentEditableWarning onBlur={(e) => setForm({ ...form, headerRight: e.target.innerText })}>{form.headerRight || form.subject || 'Assignment'}</span>
+                <span contentEditable={isEditing} suppressContentEditableWarning onBlur={(e) => setDocConfig && setDocConfig({ ...docConfig, headerLeft: e.target.innerText })}>{docConfig?.headerLeft || 'AssignAI Academic Document'}</span>
+                <span contentEditable={isEditing} suppressContentEditableWarning onBlur={(e) => setDocConfig && setDocConfig({ ...docConfig, headerRight: e.target.innerText })}>{docConfig?.headerRight || form.subject || 'Assignment'}</span>
               </div>
             )}
 
-            {form.showTitle !== false && (
+            {docConfig?.showTitle !== false && (
               <h1
                 contentEditable={isEditing}
                 suppressContentEditableWarning
@@ -1034,7 +1001,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
                 onKeyDown={(e) => {
                   if (e.key === 'Backspace' && e.currentTarget.innerText.trim() === '') {
                     e.preventDefault();
-                    setForm({ ...form, showTitle: false });
+                    if (setDocConfig) setDocConfig({ ...docConfig, showTitle: false });
                   }
                 }}
                 style={{ textAlign: 'center', fontSize: '24pt', fontWeight: '900', marginBottom: '2.5rem', color: canvasTheme === 'dark' ? '#f1f5f9' : '#000000', lineHeight: 1.3, minHeight: isEditing ? '35px' : '0' }}
@@ -1044,7 +1011,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
             )}
 
             {/* If Cover Page is checked, force a page break after the title block */}
-            {form.showTitle !== false && form.coverPage && (
+            {docConfig?.showTitle !== false && docConfig?.titleIsCover && (
               <div className="visual-page-break" style={{ pageBreakAfter: 'always', breakAfter: 'page' }}></div>
             )}
 
@@ -1170,10 +1137,10 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
             })}
 
             {/* Footer Zone */}
-            {form.showFooter !== false && (
+            {docConfig?.showFooter !== false && (
               <div className="report-footer" style={{ marginTop: footerGap, display: 'flex', justifyContent: 'space-between', borderTop: `1.5px solid ${canvasTheme === 'dark' ? '#94a3b8' : '#000000'}`, paddingTop: '10px', color: canvasTheme === 'dark' ? '#cbd5e1' : '#000000', fontSize: '10pt', fontFamily: 'sans-serif' }}>
-                <span contentEditable={isEditing} suppressContentEditableWarning onBlur={(e) => setForm({ ...form, footerLeft: e.target.innerText })}>{form.footerLeft || `Dept of ${form.dept || 'Computer Science'}, ${form.inst || 'University'}`}</span>
-                <span contentEditable={isEditing} suppressContentEditableWarning onBlur={(e) => setForm({ ...form, footerRight: e.target.innerText })}>{form.footerRight || 'Page 1'}</span>
+                <span contentEditable={isEditing} suppressContentEditableWarning onBlur={(e) => setDocConfig && setDocConfig({ ...docConfig, footerLeft: e.target.innerText })}>{docConfig?.footerLeft || `Dept of ${form.dept || 'Computer Science'}, ${form.inst || 'University'}`}</span>
+                <span contentEditable={isEditing} suppressContentEditableWarning onBlur={(e) => setDocConfig && setDocConfig({ ...docConfig, footerRight: e.target.innerText })}>{docConfig?.footerRight || 'Page 1'}</span>
               </div>
             )}
           </div>

@@ -9,7 +9,7 @@ export function useBatchGenerator({ toast, setView, user, form, extractedQuestio
   const [batchLogs, setBatchLogs] = useState([]);
   const [batchReports, setBatchReports] = useState(null);
 
-  const compileBatchZip = async (reports, form) => {
+  const compileBatchZip = async (reports, form, customDocConfig = null) => {
     setIsBatchGenerating(true);
     setBatchLogs(l => [...l, '📦 Compiling final ZIP archive...']);
     try {
@@ -27,7 +27,7 @@ export function useBatchGenerator({ toast, setView, user, form, extractedQuestio
               reportData: { 
                 ...form, 
                 students: [student],
-                docConfig: form.isAdmin ? { marginSize: '13mm' } : undefined
+                docConfig: customDocConfig || (form.isAdmin ? { marginSize: '13mm' } : undefined)
               },
               answers
             })

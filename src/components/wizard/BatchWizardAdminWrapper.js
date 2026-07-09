@@ -15,6 +15,7 @@ export default function BatchWizardAdminWrapper({ toast, onReturn }) {
   
   const updateForm = (field, val) => setForm(f => ({ ...f, [field]: val }));
   
+  const [docConfig, setDocConfig] = useState({});
   const [includeImages, setIncludeImages] = useState(true);
   const [extractedQuestions, setExtractedQuestions] = useState([]);
   const [uploadedFile, setUploadedFile] = useState(null);
@@ -223,7 +224,7 @@ export default function BatchWizardAdminWrapper({ toast, onReturn }) {
     setBatchStep(6);
     setShowHistoryModal(false);
     toast(`Repackaging ZIP for ${item.title}...`, 'info');
-    await compileBatchZip(item.reports, { ...form, title: item.title, subject: item.subject });
+    await compileBatchZip(item.reports, { ...form, title: item.title, subject: item.subject }, docConfig);
   };
 
   return (
@@ -265,12 +266,12 @@ export default function BatchWizardAdminWrapper({ toast, onReturn }) {
               <button onClick={() => setShowHistoryModal(false)} style={{ position: 'absolute', top: '1.5rem', right: '1.5rem', background: 'transparent', border: 'none', cursor: 'pointer', color: '#64748b' }}>
                 <X size={24} />
               </button>
-              <div className="history-modal-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+              <div className="history-modal-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', paddingRight: '2.5rem' }}>
                 <h2 style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.5rem', margin: 0 }}>
                   <Clock size={24} color="#e11d48" /> Batch History (Local)
                 </h2>
                 {historyItems.length > 0 && (
-                  <button onClick={clearHistory} style={{ background: '#fef2f2', color: '#ef4444', border: '1px solid #fecaca', padding: '6px 12px', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 'bold', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <button onClick={clearHistory} style={{ background: '#fef2f2', color: '#ef4444', border: '1px solid #fecaca', padding: '6px 12px', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 'bold', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', whiteSpace: 'nowrap' }}>
                     <Trash2 size={16} /> Clear All
                   </button>
                 )}
@@ -315,6 +316,8 @@ export default function BatchWizardAdminWrapper({ toast, onReturn }) {
         setBatchStep={setBatchStep}
         batchMode={batchMode}
         setBatchMode={setBatchMode}
+        docConfig={docConfig}
+        setDocConfig={setDocConfig}
         includeImages={includeImages}
         setIncludeImages={setIncludeImages}
         toast={toast}

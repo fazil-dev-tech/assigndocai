@@ -1689,6 +1689,8 @@ Return ONLY a valid JSON object:
                     setBatchMode={setBatchMode}
                     form={form}
                     updateForm={updateForm}
+                    docConfig={docConfig}
+                    setDocConfig={setDocConfig}
                     includeImages={includeImages}
                     setIncludeImages={setIncludeImages}
                     setView={setView}

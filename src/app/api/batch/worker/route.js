@@ -92,7 +92,7 @@ export async function POST(req) {
         const needsDiagram = (q.text || '').toLowerCase().includes('diagram') || (q.text || '').toLowerCase().includes('architecture');
         if (needsDiagram && includeImages) {
           try {
-            const imgPrompt = `Academic diagram illustrating: ${q.text} in context of ${form.subject}. Clean white background, schematic style.`;
+            const imgPrompt = `A high-quality academic visual illustrating: ${q.text} in context of ${form.subject}. CRITICAL: DO NOT include any text, letters, words, or labels in the image. Ensure the visual style perfectly matches the subject (e.g., realistic photograph, detailed illustration, or abstract schematic depending on the context).`;
             const nvData = await callApiWithRetry('/api/nvidia/image', { prompt: imgPrompt }, 1);
             if (nvData.base64) {
               imageHtml = `<br/><br/><div style="text-align: center;"><img src="${nvData.base64}" alt="Generated Diagram" style="max-width:100%; max-height:400px; border:1px solid #ccc; margin-top:1rem; border-radius: 8px;"/></div><br/>`;
@@ -134,7 +134,7 @@ export async function POST(req) {
       let imageHtml = '';
       if (includeImages) {
         try {
-          const imgPrompt = `Academic diagram illustrating: ${student.topic || student.projectIdea} in context of ${form.subject}. Clean white background, schematic style.`;
+          const imgPrompt = `A high-quality academic visual illustrating: ${student.topic || student.projectIdea} in context of ${form.subject}. CRITICAL: DO NOT include any text, letters, words, or labels in the image. Ensure the visual style perfectly matches the subject (e.g., realistic photograph, detailed illustration, or abstract schematic depending on the context).`;
           const nvData = await callApiWithRetry('/api/nvidia/image', { prompt: imgPrompt }, 1);
           if (nvData.base64) {
             imageHtml = `<br/><br/><div style="text-align: center;"><img src="${nvData.base64}" alt="Generated Diagram" style="max-width:100%; max-height:400px; border:1px solid #ccc; margin-top:1rem; border-radius: 8px;"/></div><br/>`;
