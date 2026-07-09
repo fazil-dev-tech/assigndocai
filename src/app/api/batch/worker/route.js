@@ -62,7 +62,8 @@ export async function POST(req) {
             professor: form.professor,
             level: form.level,
             tone: form.tone,
-            guidelines: form.guidelines
+            guidelines: form.guidelines,
+            includeImages: includeImages
           });
           if (resData.success && resData.data) {
             rawHTML = resData.data;
@@ -87,6 +88,22 @@ export async function POST(req) {
           // Do not overwrite global status, let the worker continue and increment completed.
         }
 
+        let imageHtml = '';
+        const needsDiagram = (q.text || '').toLowerCase().includes('diagram') || (q.text || '').toLowerCase().includes('architecture');
+        if (needsDiagram && includeImages) {
+          try {
+            const imgPrompt = `Academic diagram illustrating: ${q.text} in context of ${form.subject}. Clean white background, schematic style.`;
+            const nvData = await callApiWithRetry('/api/nvidia/image', { prompt: imgPrompt }, 1);
+            if (nvData.base64) {
+              imageHtml = `<br/><br/><div style="text-align: center;"><img src="${nvData.base64}" alt="Generated Diagram" style="max-width:100%; max-height:400px; border:1px solid #ccc; margin-top:1rem; border-radius: 8px;"/></div><br/>`;
+            }
+          } catch (e) {
+            console.error('Batch Worker Image Gen Error:', e);
+          }
+        }
+        
+        finalHtml = finalHtml + imageHtml;
+
         answers.push({ ...q, num: j + 1, answerHTML: finalHtml, wizardMode: 'question_paper' });
       }
     } else {
@@ -105,7 +122,8 @@ export async function POST(req) {
           professor: form.professor,
           level: form.level,
           tone: form.tone,
-          guidelines: form.guidelines
+          guidelines: form.guidelines,
+          includeImages: includeImages
         });
         if (resData.success && resData.data) rawHTML = resData.data;
       } catch(e) {
@@ -113,6 +131,21 @@ export async function POST(req) {
         // Do not overwrite global status, let the worker continue.
       }
       
+      let imageHtml = '';
+      if (includeImages) {
+        try {
+          const imgPrompt = `Academic diagram illustrating: ${student.topic || student.projectIdea} in context of ${form.subject}. Clean white background, schematic style.`;
+          const nvData = await callApiWithRetry('/api/nvidia/image', { prompt: imgPrompt }, 1);
+          if (nvData.base64) {
+            imageHtml = `<br/><br/><div style="text-align: center;"><img src="${nvData.base64}" alt="Generated Diagram" style="max-width:100%; max-height:400px; border:1px solid #ccc; margin-top:1rem; border-radius: 8px;"/></div><br/>`;
+          }
+        } catch (e) {
+          console.error('Batch Worker Image Gen Error:', e);
+        }
+      }
+      
+      rawHTML = rawHTML + imageHtml;
+
       answers.push({
         num: 1,
         text: batchMode === 'professional_report' ? student.topic : student.projectIdea,

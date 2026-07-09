@@ -1694,6 +1694,7 @@ Return ONLY a valid JSON object:
                     setView={setView}
                     toast={toast}
                     handleFile={handleFile}
+                    isExtracting={isExtracting}
                     extractedQuestions={extractedQuestions}
                     setExtractedQuestions={setExtractedQuestions}
                     uploadedFile={uploadedFile}

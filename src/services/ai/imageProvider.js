@@ -7,7 +7,7 @@
  * Falls back to procedural SVG diagrams if the API fails.
  */
 
-const NVIDIA_IMAGE_URL = 'https://ai.api.nvidia.com/v1/genai/stabilityai/stable-diffusion-xl';
+const NVIDIA_IMAGE_URL = 'https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux.2-klein-4b';
 const TIMEOUT_MS = 45000; // 45 second timeout for image generation
 
 /**
@@ -34,11 +34,11 @@ export async function generateImage(prompt) {
         'Accept': 'application/json',
       },
       body: JSON.stringify({
-        text_prompts: [{ text: prompt, weight: 1 }],
-        cfg_scale: 7,
-        sampler: 'K_DPM_2_ANCESTRAL',
+        prompt: prompt,
+        width: 1024,
+        height: 1024,
         seed: Math.floor(Math.random() * 10000),
-        steps: 30,
+        steps: 4,
       }),
       signal: controller.signal,
     });

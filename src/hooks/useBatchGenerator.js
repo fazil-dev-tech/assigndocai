@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import JSZip from 'jszip';
+import localforage from 'localforage';
 
 export function useBatchGenerator({ toast, setView, user, form, extractedQuestions, includeImages, fetchSecure }) {
   const [batchStep, setBatchStep] = useState(0);
@@ -51,8 +52,8 @@ export function useBatchGenerator({ toast, setView, user, form, extractedQuestio
         }
       }
 
-      // Ephemeral Admin LocalStorage History System (Max 5 batches to avoid 5MB quota exhaustion)
-      if (form.isAdmin && batchReports.length > 0) {
+      // IndexedDB Admin History System (Virtually unlimited capacity)
+      if (form.isAdmin && reports && reports.length > 0) {
         try {
           const historyRecord = {
             id: `batch_${Date.now()}`,
@@ -61,13 +62,13 @@ export function useBatchGenerator({ toast, setView, user, form, extractedQuestio
             subject: form.subject || 'N/A',
             mode: batchMode,
             studentsCount: reports.length,
-            reports // Store full payload so we can reload it instantly
+            reports // Store full payload securely in IndexedDB
           };
-          const existingHistory = JSON.parse(localStorage.getItem('admin_batch_history') || '[]');
-          const newHistory = [historyRecord, ...existingHistory].slice(0, 5); // Keep last 5 batches
-          localStorage.setItem('admin_batch_history', JSON.stringify(newHistory));
+          const existingHistory = (await localforage.getItem('admin_batch_history')) || [];
+          const newHistory = [historyRecord, ...existingHistory].slice(0, 50); // Keep last 50 batches easily
+          await localforage.setItem('admin_batch_history', newHistory);
         } catch (storageErr) {
-          console.error("Local storage batch history failed (likely QuotaExceededError):", storageErr);
+          console.error("IndexedDB batch history failed:", storageErr);
         }
       }
 
@@ -214,7 +215,12 @@ export function useBatchGenerator({ toast, setView, user, form, extractedQuestio
 
     setIsBatchGenerating(true);
     setBatchStep(4);
-    setBatchLogs(["🚀 Queueing High-Concurrency Batch Job..."]);
+    setBatchLogs([
+      `⚡ SYSTEM: V2 Neural Engine Initialized`,
+      `🎯 TARGET: ${activeStudents.length} Students`,
+      `⚙️ MODE: ${batchMode.replace('_', ' ').toUpperCase()}`,
+      `🚀 Queueing High-Concurrency Batch Job...`
+    ]);
 
     try {
       const res = await fetchSecure('/api/batch/queue', {

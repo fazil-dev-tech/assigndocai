@@ -68,18 +68,16 @@ export async function generateText(prompt, options = {}) {
       { model: 'meta/llama-3.1-8b-instruct', apiKey: apiKey2, label: 'Llama-8B (Typesetter)', maxTokens: Math.min(maxTokens, 4096) }
     ];
   } else if (options.enableThinking) {
-    // Ultra Think uses DeepSeek R1 on NIM
+    // Ultra Think falls back to 8B due to NVIDIA NIM 70B timeouts
     tiers = [
-      { model: 'deepseek-ai/deepseek-r1', apiKey: apiKey1, label: 'DeepSeek-R1 (Ultra Think)', maxTokens: maxTokens },
-      { model: 'meta/llama-3.1-70b-instruct', apiKey: apiKey1, label: 'Llama-70B', maxTokens: maxTokens },
-      { model: 'meta/llama-3.1-8b-instruct', apiKey: apiKey2, label: 'Llama-8B', maxTokens: Math.min(maxTokens, 4096) }
+      { model: 'meta/llama-3.1-8b-instruct', apiKey: apiKey1, label: 'Llama-8B (Ultra Think Fallback)', maxTokens: maxTokens },
+      { model: 'meta/llama-3.1-8b-instruct', apiKey: apiKey2, label: 'Llama-8B (Secondary)', maxTokens: maxTokens }
     ];
   } else {
-    // Researcher uses Primary Key and 70B model with full cascade
+    // Researcher uses 8B model due to NVIDIA NIM 70B timeouts
     tiers = [
-      { model: 'meta/llama-3.1-70b-instruct', apiKey: apiKey1, label: 'Llama-70B', maxTokens: maxTokens },
-      { model: 'meta/llama-3.1-8b-instruct', apiKey: apiKey2, label: 'Llama-8B', maxTokens: Math.min(maxTokens, 4096) },
-      { model: 'google/gemma-4-31b-it', apiKey: apiKey1, label: 'Gemma-31B', maxTokens: Math.min(maxTokens, 8192) }
+      { model: 'meta/llama-3.1-8b-instruct', apiKey: apiKey1, label: 'Llama-8B', maxTokens: maxTokens },
+      { model: 'meta/llama-3.1-8b-instruct', apiKey: apiKey2, label: 'Llama-8B (Secondary)', maxTokens: maxTokens }
     ];
   }
 

@@ -7,7 +7,7 @@ import DOMPurify from 'dompurify';
 
 const sanitizeHtml = (html) => typeof window !== 'undefined' ? DOMPurify.sanitize(html) : html;
 
-export default function DocumentEditor({ form, setForm, docConfig, setDocConfig, report, onBack, onDownloadPdf, onDownloadDocx, onPrintPreview, onSendEmail, emailTo, setEmailTo, emailSending, onAnalyzeQuality, onOptimize, isOptimizing, onReportChange }) {
+export default function DocumentEditor({ form, setForm, docConfig, setDocConfig, report, onBack, onDownloadPdf, onDownloadDocx, onPrintPreview, onSendEmail, emailTo, setEmailTo, emailSending, onAnalyzeQuality, onOptimize, isOptimizing, onReportChange, customHeaderActions }) {
   const [localReport, setLocalReport] = useState(report?.answers || []);
   const [isEditing, setIsEditing] = useState(false);
   const [showAI, setShowAI] = useState(false);
@@ -19,7 +19,8 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
     if (onReportChange) {
       onReportChange(localReport);
     }
-  }, [localReport, onReportChange]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [localReport]);
 
   // Sync edits to state so TOC and PDF grab latest
   const updateSection = (index, field, value) => {
@@ -558,8 +559,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
               <span style={{ fontSize: '1rem', lineHeight: 1 }}>←</span> Dashboard
             </button>
           )}
-          
-
+          {customHeaderActions && customHeaderActions}
         </div>
 
         {/* ═══ RICH-TEXT TOOLBAR (visible when editing) ═══ */}

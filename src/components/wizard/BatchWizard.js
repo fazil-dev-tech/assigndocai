@@ -5,6 +5,27 @@ import DocumentEditor from '../editor/DocumentEditor';
 import AILoadingOverlay from './shared/AILoadingOverlay';
 import { fetchSecure } from '@/utils/fetchSecure';
 
+const LogEntry = React.memo(({ log }) => {
+  const [time] = useState(() => {
+    const d = new Date();
+    const hrs = d.getHours().toString().padStart(2, '0');
+    const mins = d.getMinutes().toString().padStart(2, '0');
+    const secs = d.getSeconds().toString().padStart(2, '0');
+    const ms = d.getMilliseconds().toString().padStart(3, '0');
+    return `${hrs}:${mins}:${secs}.${ms}`;
+  });
+  return (
+    <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} style={{ marginBottom: '0.75rem', lineHeight: 1.6 }}>
+      <span style={{ color: '#94a3b8', marginRight: '12px' }}>[{time}]</span> 
+      {log.includes('Error') || log.includes('Failed') ? <span style={{ color: '#ef4444', fontWeight: 'bold' }}>{log}</span> : 
+       log.includes('Queueing') || log.includes('Waiting') || log.includes('SYSTEM') || log.includes('TARGET') || log.includes('MODE') ? <span style={{ color: '#d97706' }}>{log}</span> : 
+       log.includes('Complete') || log.includes('✅') || log.includes('🎉') ? <span style={{ color: '#10b981', fontWeight: 'bold' }}>{log}</span> : 
+       <span>{log}</span>}
+    </motion.div>
+  );
+});
+LogEntry.displayName = 'LogEntry';
+
 export default function BatchWizard({
   batchStep,
   setBatchStep,
@@ -17,6 +38,7 @@ export default function BatchWizard({
   setView,
   toast,
   handleFile,
+  isExtracting,
   extractedQuestions,
   setExtractedQuestions,
   uploadedFile,
@@ -113,6 +135,71 @@ export default function BatchWizard({
         .batch-checkbox {
           accent-color: #e11d48 !important;
         }
+        
+        /* Mobile responsive layout for Batch Editor (Step 5) */
+        @media (max-width: 768px) {
+          .batch-editor-layout {
+            flex-direction: column !important;
+            gap: 0.75rem !important;
+            padding: 0.5rem !important;
+            border-radius: 16px !important;
+            height: calc(100vh - 150px) !important; 
+          }
+          .batch-identities-sidebar {
+            width: 100% !important;
+            height: 90px !important;
+            flex-direction: row !important;
+            overflow-x: auto !important;
+            overflow-y: hidden !important;
+            padding: 0.5rem !important;
+            align-items: center;
+            border-radius: 12px !important;
+          }
+          .batch-identities-title {
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            margin: 0 !important;
+            padding: 0 0.5rem 0 0 !important;
+            font-size: 0.7rem !important;
+            text-align: center;
+          }
+          .batch-identity-card {
+            width: 150px !important;
+            min-width: 150px !important;
+            height: 100% !important;
+            justify-content: center !important;
+            padding: 0.5rem !important;
+          }
+          .stepper {
+            flex-wrap: wrap !important;
+            justify-content: center !important;
+            gap: 1rem !important;
+            padding: 1rem !important;
+          }
+          .step-label {
+            display: none !important; /* Hide labels on mobile to save space */
+          }
+          .responsive-pad {
+            padding: 1.5rem !important;
+            margin: 1rem auto !important;
+            width: calc(100% - 2rem) !important;
+          }
+          .mobile-stack {
+            flex-direction: column !important;
+          }
+          .grid-mobile-stack {
+            grid-template-columns: 1fr !important;
+          }
+          .header-footer-grid {
+            grid-template-columns: 1fr !important;
+          }
+          .mobile-actions {
+            flex-direction: column !important;
+          }
+          .mobile-actions button {
+            width: 100% !important;
+          }
+        }
       `}</style>
       
       {/* Crimson Stepper */}
@@ -179,7 +266,7 @@ export default function BatchWizard({
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1.5rem' }}>
+          <div className="grid-mobile-stack" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1.5rem' }}>
             <div style={{ gridColumn: '1 / -1' }}>
               <label style={labelStyle}>Batch Mode</label>
               <select className="batch-input" style={inputStyle} value={batchMode} onChange={e => setBatchMode(e.target.value)}>
@@ -234,6 +321,48 @@ export default function BatchWizard({
               <label style={labelStyle}>Formatting Guidelines / Custom Instructions (Optional)</label>
               <input className="batch-input" style={inputStyle} placeholder="e.g. APA format, write exactly 5 paragraphs, use British English" value={form.guidelines || ''} onChange={e => updateForm('guidelines', e.target.value)} />
             </div>
+
+            <div style={{ gridColumn: '1 / -1', background: 'rgba(0,0,0,0.02)', padding: '1.5rem', borderRadius: '16px', border: '1px solid rgba(0,0,0,0.05)', marginTop: '1rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                <h4 style={{ margin: 0, color: theme.crimsonDark, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <span>📑</span> Headers & Footers
+                </h4>
+                <button 
+                  onClick={(e) => {
+                    const year = new Date().getFullYear();
+                    const nextYear = (year + 1).toString().slice(-2);
+                    updateForm('headerLeft', form.course ? `${form.course} | AY ${year}-${nextYear}` : `AY ${year}-${nextYear}`);
+                    updateForm('headerRight', form.title ? (form.title.length > 30 ? form.title.substring(0, 30) + '...' : form.title) : form.subject || '');
+                    updateForm('footerLeft', `Dept of ${form.dept || 'CS'}, ${form.inst || 'SIT'}`);
+                    updateForm('footerRight', 'Page ');
+                    if (typeof toast === 'function') toast('✨ Academic headers & footers suggested!', 'success');
+                  }}
+                  style={{ background: theme.crimsonPrimary, color: '#fff', border: 'none', padding: '0.4rem 1rem', borderRadius: '8px', fontSize: '0.8rem', fontWeight: 'bold', cursor: 'pointer', transition: 'all 0.2s', boxShadow: '0 4px 10px rgba(225, 29, 72, 0.3)' }}
+                  onMouseOver={e => e.currentTarget.style.transform = 'translateY(-2px)'}
+                  onMouseOut={e => e.currentTarget.style.transform = 'translateY(0)'}
+                >
+                  ✨ Auto-Suggest
+                </button>
+              </div>
+              <div className="header-footer-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                <div>
+                  <label style={{...labelStyle, fontSize: '0.75rem'}}>Header Left</label>
+                  <input className="batch-input" style={inputStyle} placeholder="e.g. CS101 - AY 2024-25" value={form.headerLeft || ''} onChange={e => updateForm('headerLeft', e.target.value)} />
+                </div>
+                <div>
+                  <label style={{...labelStyle, fontSize: '0.75rem'}}>Header Right</label>
+                  <input className="batch-input" style={inputStyle} placeholder="e.g. Assignment 1" value={form.headerRight || ''} onChange={e => updateForm('headerRight', e.target.value)} />
+                </div>
+                <div>
+                  <label style={{...labelStyle, fontSize: '0.75rem'}}>Footer Left</label>
+                  <input className="batch-input" style={inputStyle} placeholder="e.g. Internal Use Only" value={form.footerLeft || ''} onChange={e => updateForm('footerLeft', e.target.value)} />
+                </div>
+                <div>
+                  <label style={{...labelStyle, fontSize: '0.75rem'}}>Footer Right</label>
+                  <input className="batch-input" style={inputStyle} placeholder="e.g. Page number" value={form.footerRight || ''} onChange={e => updateForm('footerRight', e.target.value)} />
+                </div>
+              </div>
+            </div>
           </div>
 
           <div style={{ marginTop: '2rem', display: 'flex', alignItems: 'center', gap: '0.75rem', background: theme.crimsonLight, padding: '1rem 1.5rem', borderRadius: '12px', border: theme.borderCrimson }}>
@@ -258,10 +387,20 @@ export default function BatchWizard({
         <div className="stagger-enter responsive-card responsive-pad" style={{ maxWidth: '700px', margin: '2rem auto', width: '100%', padding: '3rem', background: theme.bgGlass, backdropFilter: 'blur(20px)', borderRadius: '24px', border: theme.borderCrimson, boxShadow: theme.shadowBase }}>
           <h2 style={{ marginBottom: '1.5rem', color: theme.crimsonPrimary, fontWeight: '900' }}>Upload Question Paper</h2>
           <div style={{ padding: '3rem 2rem', border: `2px dashed ${theme.crimsonPrimary}`, borderRadius: '16px', background: 'rgba(225,29,72,0.03)', textAlign: 'center', position: 'relative' }}>
-            <input type="file" accept=".pdf,.txt,.png,.jpg" onChange={handleFile} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }} />
-            <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>📄</div>
-            <h3 style={{ color: theme.textDark, margin: 0 }}>Drop PDF / Image Here</h3>
-            <p style={{ color: theme.textMuted, fontSize: '0.9rem', marginTop: '0.5rem' }}>AI Vision will automatically extract all questions.</p>
+            {isExtracting ? (
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem' }}>
+                <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1.5, ease: "linear" }} style={{ width: '48px', height: '48px', borderRadius: '50%', border: `4px solid ${theme.crimsonLight}`, borderTopColor: theme.crimsonPrimary }} />
+                <h3 style={{ color: theme.crimsonPrimary, margin: 0 }}>AI Vision is Extracting...</h3>
+                <p style={{ color: theme.textMuted, fontSize: '0.9rem', margin: 0 }}>Reading document contents, please wait.</p>
+              </div>
+            ) : (
+              <>
+                <input type="file" accept=".pdf,.txt,.png,.jpg" onChange={handleFile} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }} />
+                <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>📄</div>
+                <h3 style={{ color: theme.textDark, margin: 0 }}>Drop PDF / Image Here</h3>
+                <p style={{ color: theme.textMuted, fontSize: '0.9rem', marginTop: '0.5rem' }}>AI Vision will automatically extract all questions.</p>
+              </>
+            )}
           </div>
           {extractedQuestions.length > 0 && (
             <div style={{ marginTop: '2rem' }}>
@@ -317,7 +456,7 @@ export default function BatchWizard({
           <p style={{ color: theme.textMuted, marginBottom: '2rem' }}>Choose which identities to generate reports for in this batch.</p>
 
           <div style={{ background: '#fff', border: '1px solid rgba(0,0,0,0.1)', borderRadius: '16px', maxHeight: '400px', overflowY: 'auto', padding: '1rem', boxShadow: 'inset 0 2px 10px rgba(0,0,0,0.02)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1rem', borderBottom: '1px solid rgba(0,0,0,0.05)', paddingBottom: '0.75rem' }}>
+            <div className="mobile-actions" style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1rem', borderBottom: '1px solid rgba(0,0,0,0.05)', paddingBottom: '0.75rem' }}>
               <label style={{ display: 'flex', gap: '1rem', alignItems: 'center', cursor: 'pointer', fontWeight: 'bold', color: theme.textDark }}>
                 <input type="checkbox" className="batch-checkbox" checked={batchStudents.every(s => s.selected !== false)} onChange={(e) => { const val = e.target.checked; setBatchStudents(batchStudents.map(s => ({ ...s, selected: val }))); }} style={{ width: '18px', height: '18px' }} />
                 <span>Select All ({batchStudents.length})</span>
@@ -381,12 +520,15 @@ export default function BatchWizard({
                   </motion.div>
                   <p style={{ color: theme.textMuted, margin: '0.25rem 0 0 0', fontWeight: '600' }}>V2 Ultra-Thin Engine Active</p>
                 </div>
-                <div style={{ background: '#fff', border: theme.borderCrimson, padding: '0.75rem 1.5rem', borderRadius: '999px', display: 'flex', alignItems: 'center', gap: '0.75rem', boxShadow: '0 4px 15px rgba(225,29,72,0.1)' }}>
-                  <motion.div animate={{ scale: [1, 1.2, 1] }} transition={{ duration: 1, repeat: Infinity }} style={{ width: '10px', height: '10px', borderRadius: '50%', background: theme.crimsonPrimary, boxShadow: `0 0 10px ${theme.crimsonPrimary}` }} />
-                  <span style={{ fontSize: '1.5rem', fontWeight: '900', color: theme.crimsonDark, fontFamily: 'monospace' }}>
-                    {Math.round(batchProgress)}%
-                  </span>
+                
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <motion.div 
+                    animate={{ rotate: 360 }} 
+                    transition={{ repeat: Infinity, duration: 1, ease: 'linear' }} 
+                    style={{ width: '28px', height: '28px', borderRadius: '50%', border: '4px solid rgba(225,29,72,0.2)', borderTopColor: theme.crimsonPrimary }} 
+                  />
                 </div>
+
               </div>
 
               {/* Ultra-Thin Terminal */}
@@ -398,13 +540,7 @@ export default function BatchWizard({
                   <span style={{ marginLeft: '12px', color: theme.textMuted, fontSize: '0.8rem', fontWeight: 'bold' }}>ULTRA-THIN TERMINAL // V2</span>
                 </div>
                 {batchLogs && batchLogs.length > 0 ? batchLogs.map((log, i) => (
-                  <motion.div key={i} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} style={{ marginBottom: '0.75rem', lineHeight: 1.6 }}>
-                    <span style={{ color: theme.textMuted, marginRight: '12px' }}>[{new Date().toLocaleTimeString()}]</span> 
-                    {log.includes('Error') || log.includes('Failed') ? <span style={{ color: '#ef4444', fontWeight: 'bold' }}>{log}</span> : 
-                     log.includes('Queueing') || log.includes('Waiting') ? <span style={{ color: '#d97706' }}>{log}</span> : 
-                     log.includes('Complete') || log.includes('✅') || log.includes('🎉') ? <span style={{ color: '#10b981', fontWeight: 'bold' }}>{log}</span> : 
-                     <span>{log}</span>}
-                  </motion.div>
+                  <LogEntry key={i} log={log} />
                 )) : (
                   <div style={{ color: theme.textMuted, fontStyle: 'italic' }}>Allocating Edge Workers...</div>
                 )}
@@ -418,81 +554,58 @@ export default function BatchWizard({
 
       {/* STEP 5: Batch Review & Edit */}
       {batchStep === 5 && batchReports && (
-        <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.4 }} style={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 120px)', width: '100%', background: 'transparent' }}>
-          <div className="mobile-stack" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-            <div>
-              <h2 style={{ margin: 0, color: theme.crimsonDark, fontWeight: 900, letterSpacing: '-0.5px' }}>Identity Verification</h2>
-              <p style={{ margin: '0.25rem 0 0', color: theme.textMuted, fontWeight: 600 }}>Reviewing {batchReports.length} high-fidelity reports</p>
-            </div>
-            <button style={{ ...buttonStyle, display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.8rem 2rem', fontSize: '1.1rem' }} onClick={async () => {
-              setBatchStep(6);
-              await compileBatchZip(batchReports, form);
-            }}>
-              <span>📦</span> Finalize & Package
-            </button>
-          </div>
-          
-          <div className="mobile-sidebar-stack" style={{ display: 'flex', flex: 1, overflow: 'hidden', gap: '1.5rem', background: theme.bgGlass, border: theme.borderCrimson, borderRadius: '24px', padding: '1rem', boxShadow: theme.shadowBase, backdropFilter: 'blur(20px)' }}>
-            
-            {/* Sidebar */}
-            <div style={{ width: '300px', background: '#fff', border: '1px solid rgba(0,0,0,0.05)', borderRadius: '16px', overflowY: 'auto', padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', boxShadow: 'inset 0 2px 10px rgba(0,0,0,0.02)' }}>
-              <div style={{ fontSize: '0.8rem', color: theme.textMuted, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '1rem', paddingLeft: '0.5rem' }}>Identities ({batchReports.length})</div>
-              {batchReports.map((report, idx) => {
-                const isActive = reviewStudentIndex === idx;
-                return (
-                  <div 
-                    key={idx}
-                    onClick={() => setReviewStudentIndex(idx)}
-                    style={{
-                      padding: '1rem',
-                      borderRadius: '12px',
-                      cursor: 'pointer',
-                      background: isActive ? theme.crimsonLight : 'transparent',
-                      border: isActive ? `1px solid ${theme.crimsonPrimary}` : '1px solid transparent',
-                      transition: 'all 0.2s',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '0.35rem',
-                      position: 'relative',
-                      overflow: 'hidden'
-                    }}
-                    onMouseOver={(e) => { if (!isActive) e.currentTarget.style.background = 'rgba(0,0,0,0.02)' }}
-                    onMouseOut={(e) => { if (!isActive) e.currentTarget.style.background = 'transparent' }}
-                  >
-                    {isActive && <motion.div layoutId="student-active" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: '4px', background: theme.crimsonPrimary }} />}
-                    <div style={{ fontWeight: 800, fontSize: '0.95rem', color: isActive ? theme.crimsonDark : theme.textDark, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      {report.student?.name || 'Unknown'}
+        <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.4 }} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999, background: '#f8fafc', display: 'flex', flexDirection: 'column' }}>
+          {batchReports[reviewStudentIndex] && (
+            <DocumentEditor 
+              key={reviewStudentIndex}
+              report={batchReports[reviewStudentIndex]} 
+              form={form}
+              setForm={updateForm}
+              docConfig={{}}
+              setDocConfig={() => {}}
+              onReportChange={(updatedAnswers) => {
+                const newReports = [...batchReports];
+                newReports[reviewStudentIndex] = {
+                  ...newReports[reviewStudentIndex],
+                  answers: updatedAnswers
+                };
+                setBatchReports(newReports);
+              }}
+              customHeaderActions={
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                  <div style={{ background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '20px', display: 'flex', alignItems: 'center', padding: '2px 14px 2px 2px' }}>
+                    <div style={{ background: theme.crimsonPrimary, color: 'white', borderRadius: '50%', width: '24px', height: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.7rem', fontWeight: 'bold', marginRight: '8px' }}>
+                      {reviewStudentIndex + 1}/{batchReports.length}
                     </div>
-                    <div style={{ fontSize: '0.8rem', fontWeight: 600, color: isActive ? theme.crimsonPrimary : theme.textMuted }}>
-                      {report.student?.roll || 'No USN'}
-                    </div>
+                    <select 
+                      value={reviewStudentIndex} 
+                      onChange={(e) => setReviewStudentIndex(Number(e.target.value))}
+                      style={{ background: 'transparent', color: '#fff', border: 'none', outline: 'none', padding: '6px 0', fontSize: '0.85rem', fontWeight: '600', cursor: 'pointer', appearance: 'none', maxWidth: '200px', textOverflow: 'ellipsis' }}
+                    >
+                      {batchReports.map((report, idx) => (
+                        <option key={idx} value={idx} style={{ color: '#000' }}>
+                          {report.student?.name || `Student ${idx + 1}`}
+                        </option>
+                      ))}
+                    </select>
+                    <span style={{ color: 'rgba(255,255,255,0.5)', pointerEvents: 'none', fontSize: '0.7rem', marginLeft: '4px' }}>▼</span>
                   </div>
-                )
-              })}
-            </div>
-
-            {/* Editor Area */}
-            <div style={{ flex: 1, borderRadius: '16px', overflow: 'hidden', border: '1px solid rgba(0,0,0,0.05)', background: '#fff', boxShadow: 'inset 0 2px 15px rgba(0,0,0,0.02)' }}>
-              {batchReports[reviewStudentIndex] && (
-                <DocumentEditor 
-                  key={reviewStudentIndex}
-                  report={batchReports[reviewStudentIndex]} 
-                  form={form}
-                  setForm={() => {}}
-                  docConfig={{}}
-                  setDocConfig={() => {}}
-                  onReportChange={(updatedAnswers) => {
-                    const newReports = [...batchReports];
-                    newReports[reviewStudentIndex] = {
-                      ...newReports[reviewStudentIndex],
-                      answers: updatedAnswers
-                    };
-                    setBatchReports(newReports);
-                  }}
-                />
-              )}
-            </div>
-          </div>
+                  
+                  <button 
+                    onClick={async () => {
+                      setBatchStep(6);
+                      await compileBatchZip(batchReports, form);
+                    }}
+                    onMouseOver={(e) => e.currentTarget.style.transform = 'translateY(-1px)'}
+                    onMouseOut={(e) => e.currentTarget.style.transform = 'translateY(0)'}
+                    style={{ background: 'linear-gradient(135deg, #10b981, #059669)', border: 'none', color: '#fff', padding: '6px 14px', borderRadius: '20px', fontSize: '0.85rem', fontWeight: 'bold', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', boxShadow: '0 4px 15px rgba(16, 185, 129, 0.4)', transition: 'transform 0.2s' }}
+                  >
+                    <span>📦</span> Package
+                  </button>
+                </div>
+              }
+            />
+          )}
         </motion.div>
       )}
 

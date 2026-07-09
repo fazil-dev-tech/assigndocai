@@ -81,7 +81,7 @@ Requirements:
 3. Include exactly 5 structured chapters: <h2>1. Introduction</h2>, <h2>2. Background & Literature</h2>, <h2>3. Methodology & Implementation</h2>, <h2>4. Analysis & Results</h2>, <h2>5. Conclusion & Future Scope</h2>.
 4. Inside each chapter, write highly detailed paragraphs using <p> tags. Use <b> for emphasis.
 5. CRITICAL: You MUST properly close EVERY HTML tag.
-6. DO NOT use markdown. DO NOT output \`\`\`html. Output ONLY the raw HTML string.`;
+6. DO NOT use markdown. DO NOT output \`\`\`html. Output ONLY the raw HTML string.${imageInstruction}`;
     }
     else if (mode === 'project_assignment') {
       prompt = `You are a Senior Systems Architect assigning a custom project architecture documentation.
@@ -102,7 +102,7 @@ Requirements:
 3. Include 5 distinct structural components: <h2>1. System Overview</h2>, <h2>2. Frontend/UI Architecture</h2>, <h2>3. Backend/API Microservices</h2>, <h2>4. Database & Storage Layer</h2>, <h2>5. Deployment & Security Strategy</h2>.
 4. Write highly detailed paragraphs using <p> tags. Use <ul> and <li> for lists of technologies.
 5. CRITICAL: You MUST properly close EVERY HTML tag.
-6. DO NOT use markdown. DO NOT output \`\`\`html. Output ONLY the raw HTML string.`;
+6. DO NOT use markdown. DO NOT output \`\`\`html. Output ONLY the raw HTML string.${imageInstruction}`;
     }
 
     if (stream) {
