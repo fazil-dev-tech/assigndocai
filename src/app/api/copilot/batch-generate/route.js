@@ -21,7 +21,11 @@ const limiter = rateLimit({ interval: 60000, uniqueTokenPerInterval: 500 });
 export async function POST(request) {
   try {
     const user = await requireAuth(request);
-    await limiter.check(NextResponse, 5, user.id); // Max 5 batch jobs per minute per user
+    
+    // Admins need absolute unthrottled access to generate massive batches
+    if (user.email !== process.env.ADMIN_EMAIL) {
+      await limiter.check(NextResponse, 5, user.id || user.email); // Max 5 batch jobs per minute per standard user
+    }
 
     const body = await request.json();
     const parsed = BatchAnswerSchema.safeParse(body);
