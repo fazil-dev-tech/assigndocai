@@ -30,7 +30,7 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Invalid payload' }, { status: 400 });
     }
 
-    const CONCURRENCY_LIMIT = 3;
+    const CONCURRENCY_LIMIT = 2;
 
     const stream = new ReadableStream({
       async start(controller) {
@@ -78,7 +78,9 @@ export async function POST(request) {
                           accumulatedText += content;
                           onChunk(accumulatedText);
                         }
-                      } catch (e) {}
+                      } catch (e) {
+                         console.error("v2-batch stream JSON parse error", e);
+                      }
                     }
                   }
                 }
@@ -96,7 +98,9 @@ export async function POST(request) {
                           accumulatedText += content;
                           onChunk(accumulatedText);
                         }
-                      } catch (e) {}
+                      } catch (e) {
+                         console.error("v2-batch stream JSON parse error", e);
+                      }
                     }
                   }
                 }
@@ -104,6 +108,9 @@ export async function POST(request) {
               }
             }
             const res = await generateText(prompt, { maxTokens: 16384, temperature: 0.7, enableThinking: true, role: options.role || 'researcher' });
+            if (!res.success && res.error) {
+              throw new Error(`AI Provider Error: ${res.error}`);
+            }
             return res.text;
           };
 
@@ -129,6 +136,9 @@ export async function POST(request) {
             
             if (form.customInstructions) {
               contentPrompt += `\nUSER SPECIFIC MAGIC INSTRUCTIONS (CRITICAL PRIORITY):\n${form.customInstructions}\n`;
+            }
+            if (form.students && form.students.length > 0) {
+              contentPrompt += `\nCRITICAL CONTEXT: The author/student of this document is ${form.students[0].name} (Roll: ${form.students[0].roll || 'N/A'}). Ensure their perspective or name is appropriately reflected if context demands it.\n`;
             }
 
             let attempts = 0;

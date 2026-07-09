@@ -20,7 +20,8 @@ export async function POST(request) {
     const rawBody = await request.json();
     const parsed = verifyOtpSchema.safeParse(rawBody);
 
-    if (!parsed.success) { console.log('ZOD ERROR:', parsed.error.issues);
+    if (!parsed.success) { 
+      console.error('[AUTH ERROR] OTP format validation failed');
       return NextResponse.json({ error: "Invalid request payload", details: parsed.error.issues }, { status: 400 });
     }
 
@@ -39,7 +40,8 @@ export async function POST(request) {
       .order('created_at', { ascending: false })
       .limit(1);
 
-    console.log('SUPABASE QUERY RESULT:', { otps, error }); if (error || !otps || otps.length === 0) {
+    if (error || !otps || otps.length === 0) {
+      if (error) console.error('[AUTH ERROR] Database OTP query failed');
       return NextResponse.json({ error: "Invalid or expired OTP" }, { status: 400 });
     }
 

@@ -56,7 +56,9 @@ export async function fetchSecure(url, options = {}, retries = 0) {
                 errorMsg = errText.substring(0, 100);
               }
             }
-          } catch(err2) {}
+          } catch(err2) {
+             console.error("fetchSecure string parse fallback failed", err2);
+          }
         }
         const httpError = new Error(errorMsg);
         httpError.status = response.status;

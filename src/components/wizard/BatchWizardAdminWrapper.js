@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useBatchGenerator } from '@/hooks/useBatchGenerator';
 import BatchWizard from './BatchWizard';
+import { fetchSecure } from '@/utils/fetchSecure';
 
 export default function BatchWizardAdminWrapper({ toast, onReturn }) {
   const [form, setForm] = useState({
@@ -60,9 +61,9 @@ export default function BatchWizardAdminWrapper({ toast, onReturn }) {
     extractedQuestions, 
     includeImages, 
     fetchSecure: async (url, options = {}) => {
-      // Mock fetchSecure since admin uses standard fetch with admin token
+      // Inject the admin token into the REAL fetchSecure
       const token = localStorage.getItem('assignai_admin_token') || '';
-      return fetch(url, {
+      return fetchSecure(url, {
         ...options,
         headers: {
           ...options?.headers,

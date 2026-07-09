@@ -462,7 +462,7 @@ Format: [{"unit": "API Endpoints Specification", "text": "List of core endpoints
                   whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
                   onClick={() => {
                     if (!form.title) {
-                      typeof toast === 'function' ? toast('Project Title required', 'error') : alert('Title required');
+                      typeof toast === 'function' ? toast('Project Title required', 'error') : console.error('Title required');
                       return;
                     }
                     setStep(2);

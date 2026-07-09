@@ -179,7 +179,6 @@ export default function Home() {
     } else {
       setIsSplashActive(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   /* ── THEME ── */
@@ -196,7 +195,6 @@ export default function Home() {
     const id = Date.now() + Math.random().toString(36).substring(2, 9);
     setToasts(t => [...t, { id, msg, type }]);
     setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 6000);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
 
@@ -1577,7 +1575,7 @@ Return ONLY a valid JSON object:
                           streamPreview={streamPreviews}
                           isComplete={genProgress === 100 && !generating}
                           onFinish={() => setView('editor')}
-                          onPreview={() => {}}
+                          onPreview={() => setView('editor')}
                           onEdit={() => setView('editor')}
                         />
                         {genProgress === 100 && !generating && (

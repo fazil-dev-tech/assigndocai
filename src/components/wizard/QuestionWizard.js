@@ -347,7 +347,7 @@ ${rawText.substring(0, 8000)}`;
                 onClick={async (e) => {
                   const btn = e.currentTarget;
                   const input = document.getElementById('magicFillInput').value || form.title || form.subject;
-                  if (!input) return typeof toast === 'function' ? toast('Please enter a Title, Subject, or Idea first', 'error') : alert('Enter an idea');
+                  if (!input) return typeof toast === 'function' ? toast('Please enter a Title, Subject, or Idea first', 'error') : console.error('Enter an idea');
                   const originalText = btn.innerText;
                   btn.innerText = 'Ultra Thinking...';
                   btn.style.opacity = 0.7;

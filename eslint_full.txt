@@ -1,0 +1,14 @@
+﻿
+C:\Users\moham\OneDrive\Desktop\AIASSIGN SOURCE CODE\src\app\admin786\page.js
+   95:7  warning  Unused eslint-disable directive (no problems were reported)
+  172:3  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+
+C:\Users\moham\OneDrive\Desktop\AIASSIGN SOURCE CODE\src\app\page.js
+  345:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+
+C:\Users\moham\OneDrive\Desktop\AIASSIGN SOURCE CODE\src\components\landing\LandingShared.js
+  50:3  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+
+Γ£û 4 problems (0 errors, 4 warnings)
+  0 errors and 4 warnings potentially fixable with the `--fix` option.
+

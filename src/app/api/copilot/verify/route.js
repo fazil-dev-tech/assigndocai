@@ -24,7 +24,7 @@ CRITICAL INSTRUCTIONS:
 Draft HTML to Verify:
 ${draftHtml}`;
 
-    const result = await generateText(prompt, { maxTokens: 4000 });
+    const result = await generateText(prompt, { maxTokens: 4000, enableThinking: true });
     
     if (!result.success) {
       throw new Error(result.error || 'Verification AI failed');

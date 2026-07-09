@@ -27,6 +27,16 @@ export function parseJsonSafe(rawText, fallback = null) {
     // Attempt to clean trailing commas which often break standard JSON.parse
     clean = clean.replace(/,\s*([\}\]])/g, '$1');
 
+    // Attempt to fix unescaped inner quotes inside string values (common AI mistake)
+    // Removed aggressive regex that corrupted valid JSON keys
+    // clean = clean.replace(/([a-zA-Z0-9\s.,!?;])"([a-zA-Z0-9\s.,!?;])/g, "$1'$2");
+
+    // Attempt to fix missing commas between array elements or string elements
+    // Attempt to fix missing commas between array elements
+    clean = clean.replace(/}\s*{/g, '},{');
+    clean = clean.replace(/]\s*\[/g, '],[');
+    // Removed risky quote replacement that corrupts empty strings
+
     return JSON.parse(clean);
   } catch (err) {
     console.warn("parseJsonSafe failed to parse AI response. Falling back. Error:", err);

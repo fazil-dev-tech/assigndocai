@@ -90,34 +90,69 @@ export function useBatchGenerator({ toast, setView, user, form, extractedQuestio
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = (ev) => {
+    reader.onload = async (ev) => {
       const text = ev.target.result;
-      const lines = text.split('\n').filter(l => l.trim().length > 0);
-      const students = lines.map((l, i) => {
-        const parts = l.split(',');
-        if (batchMode === 'professional_report') {
-          return {
-            id: i, // Added ID for selection tracking
-            selected: true, // Default to selected
-            name: parts[0]?.trim() || `Student ${i + 1}`,
-            roll: parts[1]?.trim() || '',
-            topic: parts[2]?.trim() || form.subject,
-            instructions: parts[3]?.trim() || ''
-          };
-        } else if (batchMode === 'project_assignment') {
-          return {
+      
+      toast("🤖 AI is analyzing and mapping your data...", "info");
+      
+      try {
+        const res = await fetchSecure('/api/copilot/analyze-csv', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ rawText: text, batchMode })
+        });
+        
+        const data = await res.json();
+        
+        if (res.ok && data.success && data.students && data.students.length > 0) {
+          const students = data.students.map((s, i) => ({
+            ...s,
             id: i,
             selected: true,
-            name: parts[0]?.trim() || `Student ${i + 1}`,
-            roll: parts[1]?.trim() || '',
-            projectIdea: parts[2]?.trim() || `${form.subject} Project`
-          };
+            name: s.name || `Student ${i + 1}`,
+            roll: s.roll || '',
+            topic: s.topic || form.subject,
+            projectIdea: s.projectIdea || `${form.subject} Project`
+          }));
+          setBatchStudents(students);
+          setBatchStep(3.5); // New step for bulk selection
+          toast("✅ AI perfectly mapped your students!", "success");
+          return;
         } else {
-          return { id: i, selected: true, name: parts[0]?.trim() || `Student ${i + 1}`, roll: parts[1]?.trim() || '' };
+          throw new Error(data.error || "AI failed to parse");
         }
-      });
-      setBatchStudents(students);
-      setBatchStep(3.5); // New step for bulk selection
+      } catch (err) {
+        console.warn("AI CSV Parser failed, falling back to regex parser.", err);
+        toast("⚠️ AI parsing failed. Falling back to standard parser.", "warning");
+        
+        // Legacy regex fallback
+        const lines = text.split('\n').filter(l => l.trim().length > 0);
+        const students = lines.map((l, i) => {
+          const parts = l.split(',');
+          if (batchMode === 'professional_report') {
+            return {
+              id: i,
+              selected: true,
+              name: parts[0]?.trim() || `Student ${i + 1}`,
+              roll: parts[1]?.trim() || '',
+              topic: parts[2]?.trim() || form.subject,
+              instructions: parts[3]?.trim() || ''
+            };
+          } else if (batchMode === 'project_assignment') {
+            return {
+              id: i,
+              selected: true,
+              name: parts[0]?.trim() || `Student ${i + 1}`,
+              roll: parts[1]?.trim() || '',
+              projectIdea: parts[2]?.trim() || `${form.subject} Project`
+            };
+          } else {
+            return { id: i, selected: true, name: parts[0]?.trim() || `Student ${i + 1}`, roll: parts[1]?.trim() || '' };
+          }
+        });
+        setBatchStudents(students);
+        setBatchStep(3.5);
+      }
     };
     reader.readAsText(file);
   };
@@ -220,16 +255,20 @@ export function useBatchGenerator({ toast, setView, user, form, extractedQuestio
 
               // Extract results and transition to review step
               const parsedReports = [];
-              for (const resultStr of allResults) {
-                if (!resultStr) continue;
+              for (const resultRaw of allResults) {
+                if (!resultRaw) continue;
                 try { 
-                  const result = JSON.parse(resultStr); 
+                  const result = typeof resultRaw === 'string' ? JSON.parse(resultRaw) : resultRaw; 
                   if (result.student && result.answers) parsedReports.push(result);
-                } catch (e) { continue; }
+                } catch (e) { 
+                  console.error('[BatchGenerator] Polling fetch failed:', e);
+                  continue; 
+                }
               }
               
               setBatchReports(parsedReports);
               setIsBatchGenerating(false);
+              setBatchStep(5);
               // Return early to transition to step 5
             }
           }
@@ -280,8 +319,9 @@ export function useBatchGenerator({ toast, setView, user, form, extractedQuestio
                   });
                   const vData = await vRes.json();
                   if (vData.verifiedHtml) finalHtml = vData.verifiedHtml;
-                } catch(e) {}
-                
+                } catch(e) {
+                   console.error("Batch Verification Fallback failed", e);
+                }
                 answers.push({ ...q, num: j + 1, answerHTML: finalHtml, wizardMode: 'question_paper' });
               }
             } else {
@@ -313,6 +353,7 @@ export function useBatchGenerator({ toast, setView, user, form, extractedQuestio
           setBatchProgress(100);
           setBatchReports(parsedReports);
           setIsBatchGenerating(false);
+          setBatchStep(5);
           setBatchLogs(l => [...l, `✅ All Local Generations Complete! Review Reports before finalizing.`]);
         } catch (localErr) {
           setBatchLogs(l => [...l, `❌ Local Fallback Error: ${localErr.message}`]);
@@ -333,6 +374,8 @@ export function useBatchGenerator({ toast, setView, user, form, extractedQuestio
     startBatchWizard,
     handleCSVUpload,
     downloadCSVTemplate,
-    startBatchGeneration
+    startBatchGeneration,
+    batchReports, setBatchReports,
+    compileBatchZip
   };
 }

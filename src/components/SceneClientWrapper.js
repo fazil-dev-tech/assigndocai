@@ -43,7 +43,9 @@ export default function SceneClientWrapper() {
       try {
         const stored = localStorage.getItem('assignai_user');
         if (stored) userData = JSON.parse(stored);
-      } catch (e) {}
+      } catch (e) {
+        console.error('[SceneClientWrapper] localStorage parsing failed:', e);
+      }
 
       return {
         online_at: new Date().toISOString(), 

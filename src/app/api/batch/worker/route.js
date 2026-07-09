@@ -93,8 +93,8 @@ export async function POST(req) {
       });
     }
 
-    // Save student answers to Redis
-    await redis.set(`batch_job:${jobId}:student:${student.roll || student.id}`, { student, answers });
+    // Save student answers to Redis with a 2-hour expiry
+    await redis.set(`batch_job:${jobId}:student:${student.roll || student.id}`, { student, answers }, { ex: 7200 });
     
     // Increment completed counter
     await redis.hincrby(`batch_job:${jobId}:meta`, 'completed', 1);
@@ -103,7 +103,7 @@ export async function POST(req) {
     const meta = await redis.hgetall(`batch_job:${jobId}:meta`);
     if (meta && meta.completed >= meta.total) {
       await redis.hset(`batch_job:${jobId}:meta`, { status: 'completed' });
-      // Set an expiry on the metadata and results (e.g., 2 hours)
+      // Set an expiry on the metadata (e.g., 2 hours)
       await redis.expire(`batch_job:${jobId}:meta`, 7200);
     }
 

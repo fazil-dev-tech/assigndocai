@@ -73,7 +73,7 @@ Requirements:
     }
 
     if (stream) {
-      const streamResp = await generateTextStream(prompt, { maxTokens: 4000, temperature: 0.7 });
+      const streamResp = await generateTextStream(prompt, { maxTokens: 4000, temperature: 0.7, enableThinking: true });
 
       if (streamResp.stream) {
         return new Response(streamResp.stream, {
@@ -87,7 +87,10 @@ Requirements:
     }
 
     // Fallback if streaming failed
-    const nonStreamResp = await generateText(prompt, { maxTokens: 4000 });
+    const nonStreamResp = await generateText(prompt, { maxTokens: 4000, enableThinking: true });
+    if (!nonStreamResp.success) {
+      throw new Error(`AI Provider Error: ${nonStreamResp.error || 'All AI providers failed.'}`);
+    }
     const cleanedRaw = String(nonStreamResp.text || '').replace(/```html/gi, '').replace(/```/g, '').trim();
 
     if (cleanedRaw.length <= 50) {

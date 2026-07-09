@@ -48,6 +48,10 @@ export function useUltraThinGenerator({
                 const jsonStr = trimmed.substring(5).trim();
                 if (jsonStr === '[DONE]') continue;
                 const json = parseJsonSafe(jsonStr);
+                if (!json) {
+                  console.warn('[useUltraThinGenerator] Skipping unparseable SSE line:', jsonStr);
+                  continue;
+                }
 
                 switch (json.type) {
                   case 'log':

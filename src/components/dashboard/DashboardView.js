@@ -286,7 +286,7 @@ export default function DashboardView({
                         a.click();
                       } catch (err) {
                         console.error('Download failed:', err);
-                        alert('Failed to download PDF. Please open the document to download.');
+                        typeof toast === 'function' ? toast('Failed to download PDF. Please open the document.', 'error') : console.error('Failed to download PDF.');
                       }
                     }}
                     style={{ background: 'transparent', border: 'none', color: '#10b981', cursor: 'pointer', padding: '0.25rem', display: 'flex', alignItems: 'center', borderRadius: '4px' }}

@@ -67,6 +67,13 @@ export async function generateText(prompt, options = {}) {
     tiers = [
       { model: 'meta/llama-3.1-8b-instruct', apiKey: apiKey2, label: 'Llama-8B (Typesetter)', maxTokens: Math.min(maxTokens, 4096) }
     ];
+  } else if (options.enableThinking) {
+    // Ultra Think uses DeepSeek R1 on NIM
+    tiers = [
+      { model: 'deepseek-ai/deepseek-r1', apiKey: apiKey1, label: 'DeepSeek-R1 (Ultra Think)', maxTokens: maxTokens },
+      { model: 'meta/llama-3.1-70b-instruct', apiKey: apiKey1, label: 'Llama-70B', maxTokens: maxTokens },
+      { model: 'meta/llama-3.1-8b-instruct', apiKey: apiKey2, label: 'Llama-8B', maxTokens: Math.min(maxTokens, 4096) }
+    ];
   } else {
     // Researcher uses Primary Key and 70B model with full cascade
     tiers = [
@@ -133,11 +140,20 @@ export async function generateTextStream(prompt, options = {}) {
     };
   }
 
-  const tiers = [
-    { model: 'meta/llama-3.1-70b-instruct', apiKey: apiKey1, label: 'Llama-70B', maxTokens: maxTokens },
-    { model: 'meta/llama-3.1-8b-instruct', apiKey: apiKey2, label: 'Llama-8B', maxTokens: Math.min(maxTokens, 4096) },
-    { model: 'google/gemma-4-31b-it', apiKey: apiKey1, label: 'Gemma-31B', maxTokens: Math.min(maxTokens, 8192) }
-  ];
+  let tiers = [];
+  if (options.enableThinking) {
+    tiers = [
+      { model: 'deepseek-ai/deepseek-r1', apiKey: apiKey1, label: 'DeepSeek-R1 (Ultra Think)', maxTokens: maxTokens },
+      { model: 'meta/llama-3.1-70b-instruct', apiKey: apiKey1, label: 'Llama-70B', maxTokens: maxTokens },
+      { model: 'meta/llama-3.1-8b-instruct', apiKey: apiKey2, label: 'Llama-8B', maxTokens: Math.min(maxTokens, 4096) }
+    ];
+  } else {
+    tiers = [
+      { model: 'meta/llama-3.1-70b-instruct', apiKey: apiKey1, label: 'Llama-70B', maxTokens: maxTokens },
+      { model: 'meta/llama-3.1-8b-instruct', apiKey: apiKey2, label: 'Llama-8B', maxTokens: Math.min(maxTokens, 4096) },
+      { model: 'google/gemma-4-31b-it', apiKey: apiKey1, label: 'Gemma-31B', maxTokens: Math.min(maxTokens, 8192) }
+    ];
+  }
 
   for (let i = 0; i < tiers.length; i++) {
     const tier = tiers[i];

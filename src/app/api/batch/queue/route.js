@@ -25,6 +25,8 @@ export async function POST(req) {
       completed: 0,
       status: 'processing'
     });
+    // Set expiry immediately to prevent memory bloat if workers crash
+    await redis.expire(`batch_job:${jobId}:meta`, 7200);
 
     const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000');
     const url = `${baseUrl}/api/batch/worker`;
@@ -43,8 +45,8 @@ export async function POST(req) {
       await Promise.all(publishPromises);
     } else {
       // Fallback for local testing without QStash token
-      // Throttle local batch generation to 2 concurrent streams to avoid overwhelming Vercel/NVIDIA
-      const CONCURRENCY_LIMIT = 2;
+      // Maximize concurrency as per user request (no rate limits)
+      const CONCURRENCY_LIMIT = 50;
       let i = 0;
       
       const runWorkers = async () => {

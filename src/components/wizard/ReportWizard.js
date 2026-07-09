@@ -329,7 +329,7 @@ Format: [{"unit": "Sub-topic name", "text": "Detailed description of the sub-top
                     onClick={async (e) => {
                       const btn = e.currentTarget;
                       const input = document.getElementById('magicFillInput').value;
-                      if (!input) return typeof toast === 'function' ? toast('Please enter an idea first', 'error') : alert('Enter an idea');
+                      if (!input) return typeof toast === 'function' ? toast('Please enter an idea first', 'error') : console.error('Enter an idea');
                       const originalText = btn.innerHTML;
                       btn.innerHTML = '<span class="spinner" style="display:inline-block; width:16px; height:16px; border:2px solid #fff; border-top-color:transparent; border-radius:50%; animation:spin 1s linear infinite; margin-right:8px;"></span> Ultra Thinking...';
                       btn.style.opacity = 0.8;
