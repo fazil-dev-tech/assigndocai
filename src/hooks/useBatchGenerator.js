@@ -202,7 +202,7 @@ export function useBatchGenerator({ toast, setView, user, form, extractedQuestio
           activeStudents,
           extractedQuestions,
           includeImages,
-          token: localStorage.getItem('assignai_token')
+          token: form.isAdmin ? localStorage.getItem('assignai_admin_token') : localStorage.getItem('assignai_token')
         })
       });
       const data = await res.json();
