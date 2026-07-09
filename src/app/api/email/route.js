@@ -160,10 +160,17 @@ export async function POST(request) {
                   <tr>
                     <td class="glass-card" style="padding: 45px 40px;">
                       
-                      <div class="logo" style="font-family: 'Inter', Arial, sans-serif; font-size: 28px; font-weight: 800; color: #ffffff; margin-bottom: 30px; text-align: center;">
+                      <div class="logo" style="font-family: 'Inter', Arial, sans-serif; font-size: 28px; font-weight: 800; color: #ffffff; margin-bottom: 25px; text-align: center;">
                         Assign<span>AI</span>
                       </div>
                       
+                      <div style="text-align: center; margin-bottom: 25px;">
+                        <h2 style="font-family: 'Inter', Arial, sans-serif; color: #ffffff; margin-top: 0; margin-bottom: 10px; font-size: 22px; font-weight: 600;">Hello,</h2>
+                        <p style="font-family: 'Inter', Arial, sans-serif; color: #94a3b8; font-size: 15px; margin: 0; line-height: 1.6;">
+                          Thank you for utilizing AssignAI's enterprise generative architecture. Your requested documents have been successfully synthesized, formatted, and compiled for review.
+                        </p>
+                      </div>
+
                       <div style="text-align: center;">
                         <span class="attachment-badge" style="font-family: 'Inter', Arial, sans-serif; display: inline-block; background-color: rgba(16, 185, 129, 0.15); color: #10b981; padding: 8px 16px; border-radius: 50px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 20px;">
                           Secure Transmission Attached
