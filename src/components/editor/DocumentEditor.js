@@ -58,7 +58,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
   }, []);
 
   // Disclaimer
-  const [showDisclaimer, setShowDisclaimer] = useState(true);
+  const [showDisclaimer, setShowDisclaimer] = useState(false);
 
   // Page Setup State
   const [fontFamily, setFontFamily] = useState('Inter');
