@@ -3703,3 +3703,17 @@ select:focus-visible {
     font-size: 1.8rem !important;
   }
 }
+
+/* --- Editor Sidebar Text Contrast Fix --- */
+.editor-sidebar h3 {
+  color: #94a3b8 !important;
+}
+.editor-sidebar label {
+  color: #cbd5e1 !important;
+}
+.editor-sidebar span {
+  color: inherit;
+}
+.editor-sidebar .premium-input {
+  color: #fff !important;
+}
