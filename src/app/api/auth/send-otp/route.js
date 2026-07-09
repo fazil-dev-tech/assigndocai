@@ -110,8 +110,7 @@ export async function POST(request) {
           <style>
             @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
             body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
-            /* VML fallback for Outlook background */
-            .bg-wrapper { background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #31133e 100%); background-color: #0f172a; padding: 40px 20px; min-height: 100vh; }
+            .bg-wrapper { background-color: #0f172a; padding: 40px 20px; min-height: 100vh; }
             .glass-card { 
               max-width: 520px; 
               margin: 0 auto; 
@@ -119,16 +118,14 @@ export async function POST(request) {
               border: 1px solid rgba(255, 255, 255, 0.15); 
               border-top: 1px solid rgba(255, 255, 255, 0.3);
               border-left: 1px solid rgba(255, 255, 255, 0.3);
-              box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(255,255,255,0.02); 
+              box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5); 
               border-radius: 24px; 
               padding: 40px; 
               color: #f8fafc;
               text-align: center;
-              backdrop-filter: blur(16px);
-              -webkit-backdrop-filter: blur(16px);
             }
-            .logo { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 24px; background: linear-gradient(90deg, #fff, #cbd5e1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-            .logo span { color: #e11d48; -webkit-text-fill-color: #e11d48; }
+            .logo { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 24px; color: #ffffff; }
+            .logo span { color: #e11d48; }
             .content-text { font-size: 16px; line-height: 1.6; color: #cbd5e1; margin-bottom: 30px; font-weight: 300; }
             .code-container { 
               background: rgba(0, 0, 0, 0.2); 
@@ -136,43 +133,27 @@ export async function POST(request) {
               border-radius: 16px; 
               padding: 24px; 
               margin: 30px 0;
-              box-shadow: inset 0 2px 10px rgba(0,0,0,0.2);
             }
-            .code-label { font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: #94a3b8; font-weight: 600; margin-bottom: 12px; display: block; }
-            .code { font-size: 42px; font-weight: 700; color: #ffffff; letter-spacing: 8px; margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; text-shadow: 0 0 20px rgba(255,255,255,0.2); }
-            .magic-link-wrapper { margin: 35px 0; }
-            .magic-link { 
-              display: inline-block; 
-              background: linear-gradient(135deg, #e11d48 0%, #be123c 100%); 
-              color: #ffffff !important; 
-              padding: 16px 36px; 
-              text-decoration: none; 
-              border-radius: 50px; 
-              font-weight: 600; 
-              font-size: 15px; 
-              letter-spacing: 0.5px;
-              box-shadow: 0 10px 25px -5px rgba(225, 29, 72, 0.4), inset 0 1px 1px rgba(255,255,255,0.2);
-              transition: transform 0.2s, box-shadow 0.2s;
-            }
-            .magic-link:hover { transform: translateY(-2px); box-shadow: 0 15px 30px -5px rgba(225, 29, 72, 0.5); }
+            .code { font-family: 'Courier New', Courier, monospace; font-size: 36px; font-weight: 700; color: #ffffff; letter-spacing: 4px; margin: 0; }
+            .btn { display: inline-block; background-color: #e11d48; color: #ffffff; text-decoration: none; padding: 14px 28px; border-radius: 50px; font-weight: 600; font-size: 15px; margin-top: 10px; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(225, 29, 72, 0.4); border: 1px solid rgba(255, 255, 255, 0.1); }
             .footer { margin-top: 40px; font-size: 12px; color: #64748b; line-height: 1.5; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 25px; }
-            .divider { height: 1px; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent); margin: 30px 0; }
-            
-            /* Outlook specific fallbacks */
             body, table, td, p, a, li, blockquote { -ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%; }
+            @media only screen and (max-width: 600px) {
+              .glass-card { padding: 25px 20px !important; }
+              .code-container { padding: 20px !important; }
+              .code { font-size: 30px !important; }
+            }
           </style>
         </head>
         <body style="margin:0; padding:0; background-color:#0f172a;">
-          <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #0f172a; background-image: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #31133e 100%);">
+          <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #0f172a;">
             <tr>
-              <td align="center" style="padding: 60px 20px;">
-                <!-- Glass Card -->
+              <td align="center" style="padding: 40px 15px;">
                 <table border="0" cellspacing="0" cellpadding="0" style="max-width: 520px; width: 100%; background-color: #1e293b; border-radius: 24px; box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);">
                   <tr>
-                    <td class="glass-card" style="padding: 45px 40px; text-align: center;">
-                      
-                      <div class="logo" style="font-family: 'Inter', Arial, sans-serif; font-size: 28px; font-weight: 800; color: #ffffff; margin-bottom: 20px;">
-                        Assign<span>AI</span>
+                    <td class="glass-card" style="padding: 40px;">
+                      <div class="logo" style="font-family: 'Inter', Arial, sans-serif; font-size: 28px; font-weight: 800; color: #ffffff; margin-bottom: 24px;">
+                        Assign<span style="color: #e11d48;">AI</span>
                       </div>
                       
                       <p class="content-text" style="font-family: 'Inter', Arial, sans-serif; font-size: 16px; color: #cbd5e1; line-height: 1.6; margin: 0 0 25px 0;">
