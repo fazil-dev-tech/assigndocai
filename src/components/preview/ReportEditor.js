@@ -129,18 +129,16 @@ export default function ReportEditor({ report, form, onUpdateForm, onUpdateAnswe
         </div>
 
         {/* Content Area */}
-        <div style={{ flex: 1, overflowY: 'auto', padding: isBatchMode ? '0 2rem 2rem 2rem' : '2rem', display: 'flex', justifyContent: 'center', background: isBatchMode ? '#ffffff' : '#e2e8f0' }}>
+        <div style={{ flex: 1, overflowY: 'auto', padding: '2rem', display: 'flex', justifyContent: 'center', background: '#e2e8f0' }}>
           
           {/* A4 Paper Wrapper */}
           <div id="report-preview-content" style={{
             background: '#fff',
             width: '100%',
-            maxWidth: isBatchMode ? '100%' : '800px', // Full format in batch mode, A4 in single mode
-            minHeight: isBatchMode ? '100%' : '1056px',
-            padding: isBatchMode ? '1.5rem' : '2.5rem',
-            boxShadow: isBatchMode ? 'none' : '0 10px 25px rgba(0,0,0,0.1)',
-            border: isBatchMode ? '1px solid rgba(0,0,0,0.03)' : 'none',
-            borderRadius: isBatchMode ? '12px' : '0',
+            maxWidth: '800px', // A4 approximate
+            minHeight: '1056px',
+            padding: '2.5rem',
+            boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
             color: '#000',
             fontFamily: form.fontFamily || '"Times New Roman", serif'
           }}>
