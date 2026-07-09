@@ -47,7 +47,7 @@ export const MagneticButton = ({ children, onClick, primary = true, style: extra
   }, []);
   const handleLeave = useCallback(() => {
     if (ref.current) ref.current.style.transform = 'translate(0, 0) scale(1)';
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+   
   }, []);
   return (
     <button

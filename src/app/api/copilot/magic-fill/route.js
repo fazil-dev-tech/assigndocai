@@ -21,23 +21,37 @@ The user has provided a rough topic for a university report/project:
 1. Analyze the core concept of the topic.
 2. Elevate the concept into a highly professional, academic, and modern context.
 3. Determine the most prestigious sounding title.
-4. Categorize it into the exact academic Subject, Course, and Department.
+4. Categorize it into the exact academic Subject, Course, Department, and pick a top-tier Institution (e.g. Stanford University).
+5. Invent a plausible Professor/Instructor name.
+6. Determine the most appropriate Academic Level (High School, Undergraduate, Graduate, or PhD / Research).
+7. Suggest the best Report Tone (Academic, Analytical, Persuasive, or Descriptive).
+8. Provide a realistic set of Formatting Guidelines (e.g. APA formatting, strict empirical analysis, min 5 citations).
 
 Return ONLY a raw JSON object with the following keys. Do NOT wrap it in markdown block quotes (\`\`\`json).
 - title (a formal, highly professional title)
 - subject (the overarching academic subject, e.g., "Advanced Computer Science")
 - course (the specific degree program, e.g., "MSc Artificial Intelligence")
 - dept (the university department, e.g., "Department of Computational Intelligence")
+- inst (Institution name)
+- professor (Instructor name)
+- level (Academic level)
+- tone (Report tone)
+- guidelines (Formatting guidelines)
 
 Format:
 {
   "title": "...",
   "subject": "...",
   "course": "...",
-  "dept": "..."
+  "dept": "...",
+  "inst": "...",
+  "professor": "...",
+  "level": "...",
+  "tone": "...",
+  "guidelines": "..."
 }`;
 
-    let responseText = await askServerAI(prompt, 500, 0.3);
+    let responseText = await askServerAI(prompt, 800, 0.4);
     
     // Clean markdown if present
     responseText = responseText.replace(/```json/gi, '').replace(/```/g, '').trim();
@@ -47,16 +61,21 @@ Format:
       metadata = parseJsonSafe(responseText);
     } catch (e) {
       console.warn('Failed to parse magic-fill JSON, running regex fallback:', e);
-      const titleMatch = responseText.match(/"title"\s*:\s*"([^"]+)"/);
-      const subjectMatch = responseText.match(/"subject"\s*:\s*"([^"]+)"/);
-      const courseMatch = responseText.match(/"course"\s*:\s*"([^"]+)"/);
-      const deptMatch = responseText.match(/"dept"\s*:\s*"([^"]+)"/);
+      const extract = (key) => {
+        const match = responseText.match(new RegExp(`"${key}"\\s*:\\s*"([^"]+)"`));
+        return match ? match[1] : undefined;
+      };
 
       metadata = {
-        title: titleMatch ? titleMatch[1] : topic,
-        subject: subjectMatch ? subjectMatch[1] : 'Advanced Studies',
-        course: courseMatch ? courseMatch[1] : 'Graduate Program',
-        dept: deptMatch ? deptMatch[1] : 'Academic Department'
+        title: extract('title') || topic,
+        subject: extract('subject') || 'Advanced Studies',
+        course: extract('course') || 'Graduate Program',
+        dept: extract('dept') || 'Academic Department',
+        inst: extract('inst') || 'Global University',
+        professor: extract('professor') || 'Dr. Expert',
+        level: extract('level') || 'Undergraduate',
+        tone: extract('tone') || 'Academic',
+        guidelines: extract('guidelines') || ''
       };
     }
 

@@ -92,7 +92,7 @@ export default function FuturisticAdminPortal() {
       }
       // eslint-disable-next-line
       setParsedAdminAnswers(answers);
-      // eslint-disable-next-line
+       
       setAdminEditorForm({
         subject: viewingReport.course_name?.split(' |')[0] || viewingReport.assignment_title || 'Report',
         title: viewingReport.assignment_title || 'Untitled Report',
@@ -169,7 +169,7 @@ export default function FuturisticAdminPortal() {
       window.removeEventListener('keydown', handleInteraction);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+   
   }, []);
 
   const fetchAdminData = async () => {

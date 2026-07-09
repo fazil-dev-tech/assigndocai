@@ -28,18 +28,37 @@ export async function POST(req) {
       return res.json();
     };
 
+    const callApiWithRetry = async (path, body, retries = 3) => {
+      let attempt = 0;
+      while (attempt < retries) {
+        try {
+          return await callInternalApi(path, body);
+        } catch (e) {
+          attempt++;
+          console.error(`API Call failed (Attempt ${attempt}/${retries}): ${path}`, e.message || e);
+          if (attempt >= retries) throw e;
+          await new Promise(res => setTimeout(res, Math.pow(2, attempt) * 1000));
+        }
+      }
+    };
+
     if (batchMode === 'question_paper') {
       for (let j = 0; j < extractedQuestions.length; j++) {
         const q = extractedQuestions[j];
         let rawHTML = '<p><em>Failed to generate</em></p>';
         
         try {
-          const resData = await callInternalApi('/api/copilot/batch-generate', {
+          const resData = await callApiWithRetry('/api/copilot/batch-generate', {
             mode: 'question_paper',
             studentName: student.name,
             studentRoll: student.roll,
             subject: form.subject,
-            questionText: q.text
+            questionText: q.text,
+            inst: form.inst,
+            professor: form.professor,
+            level: form.level,
+            tone: form.tone,
+            guidelines: form.guidelines
           });
           if (resData.success && resData.data) {
             rawHTML = resData.data;
@@ -70,14 +89,19 @@ export async function POST(req) {
       // Professional Report / Project Assignment
       let rawHTML = '<p><em>Failed to generate</em></p>';
       try {
-        const resData = await callInternalApi('/api/copilot/batch-generate', {
+        const resData = await callApiWithRetry('/api/copilot/batch-generate', {
           mode: batchMode,
           studentName: student.name,
           studentRoll: student.roll,
           subject: form.subject,
           topic: student.topic,
           instructions: student.instructions,
-          projectIdea: student.projectIdea
+          projectIdea: student.projectIdea,
+          inst: form.inst,
+          professor: form.professor,
+          level: form.level,
+          tone: form.tone,
+          guidelines: form.guidelines
         });
         if (resData.success && resData.data) rawHTML = resData.data;
       } catch(e) {

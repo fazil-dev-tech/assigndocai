@@ -157,6 +157,11 @@ export default function BatchWizard({
                     updateForm('subject', data.metadata.subject || form.subject);
                     updateForm('course', data.metadata.course || form.course);
                     updateForm('dept', data.metadata.dept || form.dept);
+                    updateForm('inst', data.metadata.inst || form.inst);
+                    updateForm('professor', data.metadata.professor || form.professor);
+                    updateForm('level', data.metadata.level || form.level || 'Undergraduate');
+                    updateForm('tone', data.metadata.tone || form.tone || 'Academic');
+                    updateForm('guidelines', data.metadata.guidelines || form.guidelines);
                     if (typeof toast === 'function') toast('Inputs magically enhanced!', 'success');
                   }
                 } catch (err) {
@@ -196,11 +201,37 @@ export default function BatchWizard({
             </div>
             <div>
               <label style={labelStyle}>Department</label>
-              <input className="batch-input" style={inputStyle} placeholder="e.g. ISE, CSE, Mechanical" value={form.dept} onChange={e => updateForm('dept', e.target.value)} />
+              <input className="batch-input" style={inputStyle} placeholder="e.g. ISE, CSE, Mechanical" value={form.dept || ''} onChange={e => updateForm('dept', e.target.value)} />
             </div>
             <div>
               <label style={labelStyle}>Institution</label>
-              <input className="batch-input" style={inputStyle} value={form.inst} onChange={e => updateForm('inst', e.target.value)} />
+              <input className="batch-input" style={inputStyle} placeholder="e.g. Stanford University" value={form.inst || ''} onChange={e => updateForm('inst', e.target.value)} />
+            </div>
+            <div>
+              <label style={labelStyle}>Instructor / Professor</label>
+              <input className="batch-input" style={inputStyle} placeholder="e.g. Dr. Alan Turing" value={form.professor || ''} onChange={e => updateForm('professor', e.target.value)} />
+            </div>
+            <div>
+              <label style={labelStyle}>Academic Level</label>
+              <select className="batch-input" style={inputStyle} value={form.level || 'Undergraduate'} onChange={e => updateForm('level', e.target.value)}>
+                <option value="High School">High School</option>
+                <option value="Undergraduate">Undergraduate (B.Tech/BSc)</option>
+                <option value="Graduate">Graduate (M.Tech/MSc)</option>
+                <option value="PhD / Research">PhD / Research</option>
+              </select>
+            </div>
+            <div>
+              <label style={labelStyle}>Report Tone</label>
+              <select className="batch-input" style={inputStyle} value={form.tone || 'Academic'} onChange={e => updateForm('tone', e.target.value)}>
+                <option value="Academic">Formal & Academic</option>
+                <option value="Analytical">Analytical & Data-Driven</option>
+                <option value="Persuasive">Persuasive & Argumentative</option>
+                <option value="Descriptive">Descriptive & Explanatory</option>
+              </select>
+            </div>
+            <div style={{ gridColumn: '1 / -1' }}>
+              <label style={labelStyle}>Formatting Guidelines / Custom Instructions (Optional)</label>
+              <input className="batch-input" style={inputStyle} placeholder="e.g. APA format, write exactly 5 paragraphs, use British English" value={form.guidelines || ''} onChange={e => updateForm('guidelines', e.target.value)} />
             </div>
           </div>
 

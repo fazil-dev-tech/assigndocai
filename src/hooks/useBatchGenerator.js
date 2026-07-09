@@ -51,6 +51,26 @@ export function useBatchGenerator({ toast, setView, user, form, extractedQuestio
         }
       }
 
+      // Ephemeral Admin LocalStorage History System (Max 5 batches to avoid 5MB quota exhaustion)
+      if (form.isAdmin && batchReports.length > 0) {
+        try {
+          const historyRecord = {
+            id: `batch_${Date.now()}`,
+            timestamp: new Date().toISOString(),
+            title: form.title || 'Untitled Batch',
+            subject: form.subject || 'N/A',
+            mode: batchMode,
+            studentsCount: batchReports.length,
+            reports: batchReports // Store full payload so we can reload it instantly
+          };
+          const existingHistory = JSON.parse(localStorage.getItem('admin_batch_history') || '[]');
+          const newHistory = [historyRecord, ...existingHistory].slice(0, 5); // Keep last 5 batches
+          localStorage.setItem('admin_batch_history', JSON.stringify(newHistory));
+        } catch (storageErr) {
+          console.error("Local storage batch history failed (likely QuotaExceededError):", storageErr);
+        }
+      }
+
       const zipBlob = await zip.generateAsync({ type: "blob" });
       setBatchZipBlob(zipBlob);
       setBatchLogs(l => [...l, `💾 Ready to download!`]);
