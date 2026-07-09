@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireAuth } from '@/utils/authMiddleware';
+import { generateToken } from '@/utils/token';
 import { Redis } from '@upstash/redis';
 import { Client } from '@upstash/qstash';
 
@@ -10,8 +11,12 @@ const qstash = process.env.QSTASH_TOKEN ? new Client({ token: process.env.QSTASH
 
 export async function POST(req) {
   try {
-    await requireAuth(req);
+    const user = await requireAuth(req);
     const { batchMode, form, activeStudents, extractedQuestions, includeImages, token } = await req.json();
+
+    // Create an internal auth token to bypass the missing cookies in server-to-server fetch
+    const internalToken = generateToken(user.email || 'system@assignai.local');
+
 
     if (!activeStudents || activeStudents.length === 0) {
       return NextResponse.json({ success: false, error: 'No students provided' }, { status: 400 });
@@ -36,7 +41,7 @@ export async function POST(req) {
     if (qstash && !isLocalhost) {
       const publishPromises = activeStudents.map(student => {
         const payload = {
-          jobId, batchMode, form, student, extractedQuestions, includeImages, token
+          jobId, batchMode, form, student, extractedQuestions, includeImages, token: internalToken
         };
         return qstash.publishJSON({
           url, body: payload, retries: 3, timeout: 300
@@ -53,7 +58,7 @@ export async function POST(req) {
         const executeNext = async () => {
           if (i >= activeStudents.length) return;
           const student = activeStudents[i++];
-          const payload = { jobId, batchMode, form, student, extractedQuestions, includeImages, token };
+          const payload = { jobId, batchMode, form, student, extractedQuestions, includeImages, token: internalToken };
           try {
             await fetch(url, {
               method: 'POST',

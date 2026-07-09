@@ -56,7 +56,7 @@ export default function BatchWizardAdminWrapper({ toast, onReturn }) {
   const {
     batchStep, setBatchStep, batchMode, setBatchMode, batchStudents, setBatchStudents,
     batchLogs, setBatchLogs, batchProgress, setBatchProgress, isBatchGenerating, setIsBatchGenerating,
-    batchZipBlob, setBatchZipBlob, startBatchWizard, handleCSVUpload, downloadCSVTemplate, startBatchGeneration, batchReports, setBatchReports, compileBatchZip
+    batchZipBlob, setBatchZipBlob, startBatchWizard, handleCSVUpload, downloadCSVTemplate, startBatchGeneration, batchReports, setBatchReports, compileBatchZip, isAnalyzingCSV
   } = useBatchGenerator({ 
     toast, 
     setView: (view) => { if (view === 'dashboard') onReturn(); }, 
@@ -145,15 +145,16 @@ export default function BatchWizardAdminWrapper({ toast, onReturn }) {
       </AnimatePresence>
 
       <BatchWizard 
+        view="batch-wizard"
+        setView={(view) => { if (view === 'dashboard') onReturn(); }}
+        form={form}
+        updateForm={updateForm}
         batchStep={batchStep}
         setBatchStep={setBatchStep}
         batchMode={batchMode}
         setBatchMode={setBatchMode}
-        form={form}
-        updateForm={updateForm}
         includeImages={includeImages}
         setIncludeImages={setIncludeImages}
-        setView={(view) => { if (view === 'dashboard') onReturn(); }}
         toast={toast}
         handleFile={handleFile}
         extractedQuestions={extractedQuestions}
@@ -171,6 +172,7 @@ export default function BatchWizardAdminWrapper({ toast, onReturn }) {
         batchReports={batchReports}
         setBatchReports={setBatchReports}
         compileBatchZip={compileBatchZip}
+        isAnalyzingCSV={isAnalyzingCSV}
       />
     </div>
   );

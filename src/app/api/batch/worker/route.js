@@ -24,7 +24,11 @@ export async function POST(req) {
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token || ''}` },
         body: JSON.stringify(body)
       });
-      if (!res.ok) throw new Error(`Internal API failed: ${path}`);
+      if (!res.ok) {
+        const errText = await res.text();
+        console.error(`Internal API failed: ${path} | Status: ${res.status} | Response: ${errText}`);
+        throw new Error(`API ${res.status}: ${errText.substring(0, 100)}`);
+      }
       return res.json();
     };
 
@@ -65,7 +69,7 @@ export async function POST(req) {
           }
         } catch (e) {
           console.error(`AI Generation error for question ${j + 1}:`, e);
-          // Do not throw; let rawHTML fallback to '<p><em>Failed to generate</em></p>'
+          rawHTML = `<p><em style="color:red">Failed to generate: ${e.message}</em></p>`;
         }
 
         let finalHtml = rawHTML;

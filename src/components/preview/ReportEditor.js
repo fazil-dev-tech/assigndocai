@@ -88,7 +88,7 @@ export default function ReportEditor({ report, form, onUpdateForm, onUpdateAnswe
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', position: 'relative' }}>
         
         {/* Top Toolbar */}
-        <div style={{ 
+        <div className="admin-topbar" style={{ 
           display: 'flex', justifyContent: 'space-between', alignItems: 'center', 
           padding: '1rem 1.5rem', background: isBatchMode ? '#ffffff' : 'rgba(255,255,255,0.02)', borderBottom: `1px solid ${theme.headerBorder}`
         }}>
@@ -99,7 +99,7 @@ export default function ReportEditor({ report, form, onUpdateForm, onUpdateAnswe
             <h2 style={{ margin: 0, fontSize: '1.2rem', color: isBatchMode ? '#0f172a' : '#fff' }}>{form.title || 'Untitled Report'}</h2>
           </div>
           
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <div className="editor-toolbar" style={{ display: 'flex', gap: '0.5rem' }}>
             <button 
               className={`btn ${isEditing ? 'btn-primary' : 'btn-secondary'}`} 
               onClick={toggleEditing}
@@ -132,7 +132,7 @@ export default function ReportEditor({ report, form, onUpdateForm, onUpdateAnswe
         <div style={{ flex: 1, overflowY: 'auto', padding: '2rem', display: 'flex', justifyContent: 'center', background: '#e2e8f0' }}>
           
           {/* A4 Paper Wrapper */}
-          <div id="report-preview-content" style={{
+          <div id="report-preview-content" className="responsive-pad" style={{
             background: '#fff',
             width: '100%',
             maxWidth: '800px', // A4 approximate

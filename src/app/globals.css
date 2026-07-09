@@ -3678,4 +3678,28 @@ select:focus-visible {
     width: 100% !important;
     max-width: 100% !important;
   }
+
+  /* NEW: Custom Responsive Utilities */
+  .responsive-pad {
+    padding: 1.5rem !important;
+  }
+  .responsive-card {
+    margin: 1rem auto !important;
+    padding: 1.5rem !important;
+    border-radius: 16px !important;
+  }
+  .mobile-stack {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 1rem !important;
+  }
+  .mobile-stack > button {
+    width: 100% !important;
+  }
+  .responsive-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .mobile-text {
+    font-size: 1.8rem !important;
+  }
 }

@@ -7,12 +7,19 @@ import DOMPurify from 'dompurify';
 
 const sanitizeHtml = (html) => typeof window !== 'undefined' ? DOMPurify.sanitize(html) : html;
 
-export default function DocumentEditor({ form, setForm, docConfig, setDocConfig, report, onBack, onDownloadPdf, onDownloadDocx, onPrintPreview, onSendEmail, emailTo, setEmailTo, emailSending, onAnalyzeQuality, onOptimize, isOptimizing }) {
+export default function DocumentEditor({ form, setForm, docConfig, setDocConfig, report, onBack, onDownloadPdf, onDownloadDocx, onPrintPreview, onSendEmail, emailTo, setEmailTo, emailSending, onAnalyzeQuality, onOptimize, isOptimizing, onReportChange }) {
   const [localReport, setLocalReport] = useState(report?.answers || []);
   const [isEditing, setIsEditing] = useState(false);
   const [showAI, setShowAI] = useState(false);
   const [selectedSectionIndex, setSelectedSectionIndex] = useState(null);
   const [showHeadings, setShowHeadings] = useState(true);
+
+  // Sync edits to parent
+  useEffect(() => {
+    if (onReportChange) {
+      onReportChange(localReport);
+    }
+  }, [localReport, onReportChange]);
 
   // Sync edits to state so TOC and PDF grab latest
   const updateSection = (index, field, value) => {
@@ -429,7 +436,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
       </AnimatePresence>
 
       <style>{`
-        .editor-layout { display: flex; flex-direction: row; height: 100vh; width: 100%; overflow: hidden; background: transparent; position: relative; }
+        .editor-layout { display: flex; flex-direction: row; height: 100%; width: 100%; overflow: hidden; background: transparent; position: relative; }
         .editor-sidebar { width: 310px; background: rgba(15, 23, 42, 0.82); backdrop-filter: blur(20px); border-right: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; padding: 1.25rem; overflow-y: auto; color: #f8fafc; box-shadow: 4px 0 25px rgba(0,0,0,0.5); z-index: 50; transition: margin-left 0.4s cubic-bezier(0.16, 1, 0.3, 1), transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); flex-shrink: 0; }
         .editor-sidebar.collapsed { margin-left: -310px; }
         .editor-canvas-container { flex: 1; overflow: auto; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: clamp(1rem, 5vw, 4rem) clamp(0.2rem, 1vw, 0.5rem); position: relative; box-sizing: border-box; }
@@ -541,14 +548,16 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
       {/* ─── LEFT SIDEBAR (Controls & Tools) ─── */}
       <div className={`editor-sidebar ${showSidebar ? 'open' : ''} ${isSidebarCollapsed ? 'collapsed' : ''}`}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '8px' }}>
-          <button 
-            className="premium-button" 
-            onClick={onBack} 
-            onMouseOver={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.1)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.2)'; }}
-            onMouseOut={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)'; }}
-            style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', fontSize: '0.85rem', padding: '6px 14px', borderRadius: '20px', transition: 'all 0.2s', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '500', cursor: 'pointer' }}>
-            <span style={{ fontSize: '1rem', lineHeight: 1 }}>←</span> Dashboard
-          </button>
+          {onBack && (
+            <button 
+              className="premium-button" 
+              onClick={onBack} 
+              onMouseOver={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.1)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.2)'; }}
+              onMouseOut={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)'; }}
+              style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', fontSize: '0.85rem', padding: '6px 14px', borderRadius: '20px', transition: 'all 0.2s', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '500', cursor: 'pointer' }}>
+              <span style={{ fontSize: '1rem', lineHeight: 1 }}>←</span> Dashboard
+            </button>
+          )}
           
 
         </div>

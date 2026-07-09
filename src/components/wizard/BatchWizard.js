@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { saveAs } from 'file-saver';
-import ReportEditor from '../preview/ReportEditor';
+import DocumentEditor from '../editor/DocumentEditor';
 import AILoadingOverlay from './shared/AILoadingOverlay';
 import { fetchSecure } from '@/utils/fetchSecure';
 
@@ -31,7 +31,8 @@ export default function BatchWizard({
   batchZipBlob,
   batchReports,
   setBatchReports,
-  compileBatchZip
+  compileBatchZip,
+  isAnalyzingCSV
 }) {
   const [reviewStudentIndex, setReviewStudentIndex] = useState(0);
   const terminalEndRef = useRef(null);
@@ -131,12 +132,12 @@ export default function BatchWizard({
 
       {/* STEP 0: Details */}
       {batchStep === 0 && (
-        <div className="stagger-enter" style={{ maxWidth: '700px', margin: '2rem auto', width: '100%', padding: '3rem', background: theme.bgGlass, backdropFilter: 'blur(20px)', borderRadius: '24px', border: theme.borderCrimson, boxShadow: theme.shadowBase }}>
+        <div className="stagger-enter responsive-card responsive-pad" style={{ maxWidth: '700px', margin: '2rem auto', width: '100%', padding: '3rem', background: theme.bgGlass, backdropFilter: 'blur(20px)', borderRadius: '24px', border: theme.borderCrimson, boxShadow: theme.shadowBase }}>
           <h2 style={{ marginBottom: '1.5rem', color: theme.crimsonPrimary, fontWeight: '900', letterSpacing: '-0.5px' }}>Batch Architecture Details</h2>
           
           <div style={{ background: theme.crimsonLight, padding: '1.5rem', borderRadius: '16px', marginBottom: '2.5rem', border: theme.borderCrimson }}>
             <label style={{...labelStyle, color: theme.crimsonDark, marginBottom: '0.75rem'}}>🪄 Enhance Inputs (Magic Fill)</label>
-            <div style={{ display: 'flex', gap: '1rem' }}>
+            <div className="mobile-stack" style={{ display: 'flex', gap: '1rem' }}>
               <input id="magicFillInputBatch" className="batch-input" placeholder="Enter a rough idea (e.g. 'Cloud computing evolution')" style={{...inputStyle, flex: 1, background: '#fff'}} />
               <button onClick={async (e) => {
                 const btn = e.currentTarget;
@@ -242,7 +243,7 @@ export default function BatchWizard({
             </label>
           </div>
 
-          <div style={{ marginTop: '2.5rem', display: 'flex', justifyContent: 'space-between' }}>
+          <div className="mobile-stack" style={{ marginTop: '2.5rem', display: 'flex', justifyContent: 'space-between' }}>
             <button style={buttonBackStyle} onClick={() => setView('dashboard')}>← Dashboard</button>
             <button style={buttonStyle} onClick={() => {
               if (!form.title || !form.subject) return toast('Title & Subject required', 'error');
@@ -254,7 +255,7 @@ export default function BatchWizard({
 
       {/* STEP 1: Questions Upload */}
       {batchStep === 1 && (
-        <div className="stagger-enter" style={{ maxWidth: '700px', margin: '2rem auto', width: '100%', padding: '3rem', background: theme.bgGlass, backdropFilter: 'blur(20px)', borderRadius: '24px', border: theme.borderCrimson, boxShadow: theme.shadowBase }}>
+        <div className="stagger-enter responsive-card responsive-pad" style={{ maxWidth: '700px', margin: '2rem auto', width: '100%', padding: '3rem', background: theme.bgGlass, backdropFilter: 'blur(20px)', borderRadius: '24px', border: theme.borderCrimson, boxShadow: theme.shadowBase }}>
           <h2 style={{ marginBottom: '1.5rem', color: theme.crimsonPrimary, fontWeight: '900' }}>Upload Question Paper</h2>
           <div style={{ padding: '3rem 2rem', border: `2px dashed ${theme.crimsonPrimary}`, borderRadius: '16px', background: 'rgba(225,29,72,0.03)', textAlign: 'center', position: 'relative' }}>
             <input type="file" accept=".pdf,.txt,.png,.jpg" onChange={handleFile} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }} />
@@ -275,7 +276,7 @@ export default function BatchWizard({
               </div>
             </div>
           )}
-          <div style={{ marginTop: '2.5rem', display: 'flex', justifyContent: 'space-between' }}>
+          <div className="mobile-stack" style={{ marginTop: '2.5rem', display: 'flex', justifyContent: 'space-between' }}>
             <button style={buttonBackStyle} onClick={() => setBatchStep(0)}>← Back</button>
             <button style={buttonStyle} onClick={() => { if (extractedQuestions.length === 0) return toast(uploadedFile ? 'No text extracted. Try another file.' : 'Upload file first', 'error'); setBatchStep(2); }}>Next Step →</button>
           </div>
@@ -284,7 +285,7 @@ export default function BatchWizard({
 
       {/* STEP 2: CSV Upload */}
       {batchStep === 2 && (
-        <div className="stagger-enter" style={{ maxWidth: '700px', margin: '2rem auto', width: '100%', padding: '3rem', background: theme.bgGlass, backdropFilter: 'blur(20px)', borderRadius: '24px', border: theme.borderCrimson, boxShadow: theme.shadowBase }}>
+        <div className="stagger-enter responsive-card responsive-pad" style={{ maxWidth: '700px', margin: '2rem auto', width: '100%', padding: '3rem', background: theme.bgGlass, backdropFilter: 'blur(20px)', borderRadius: '24px', border: theme.borderCrimson, boxShadow: theme.shadowBase }}>
           <h2 style={{ marginBottom: '0.5rem', color: theme.crimsonPrimary, fontWeight: '900' }}>Upload Class List (CSV)</h2>
           <p style={{ color: theme.textMuted, marginBottom: '2rem', lineHeight: 1.6, fontSize: '0.95rem' }}>
             {batchMode === 'question_paper' && "Format: Name, USN (e.g., John Doe, 1SI21IS001)"}
@@ -292,11 +293,17 @@ export default function BatchWizard({
             {batchMode === 'project_assignment' && "Format: Name, USN, Project Idea (e.g., John, 001, E-Commerce Platform)"}
           </p>
           <div style={{ padding: '3rem 2rem', border: `2px dashed ${theme.crimsonPrimary}`, borderRadius: '16px', background: 'rgba(225,29,72,0.03)', textAlign: 'center', position: 'relative' }}>
-            <input type="file" accept=".csv,.txt" onChange={handleCSVUpload} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }} />
-            <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>👥</div>
-            <h3 style={{ color: theme.textDark, margin: 0 }}>Drop CSV Roster Here</h3>
+            <input type="file" accept=".csv,.txt" onChange={handleCSVUpload} disabled={isAnalyzingCSV} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', opacity: 0, cursor: isAnalyzingCSV ? 'not-allowed' : 'pointer' }} />
+            {isAnalyzingCSV ? (
+              <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 2, ease: "linear" }} style={{ fontSize: '3rem', marginBottom: '1rem', display: 'inline-block' }}>⚙️</motion.div>
+            ) : (
+              <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>👥</div>
+            )}
+            <h3 style={{ color: theme.textDark, margin: 0 }}>
+              {isAnalyzingCSV ? "AI is analyzing roster..." : "Drop CSV Roster Here"}
+            </h3>
           </div>
-          <div style={{ marginTop: '2.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div className="mobile-stack" style={{ marginTop: '2.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <button style={buttonBackStyle} onClick={() => setBatchStep(batchMode === 'question_paper' ? 1 : 0)}>← Back</button>
             <button onClick={downloadCSVTemplate} style={{ border: `1px solid ${theme.crimsonPrimary}`, color: theme.crimsonPrimary, background: 'transparent', padding: '0.75rem 1.5rem', borderRadius: '12px', fontWeight: 'bold', cursor: 'pointer', transition: 'all 0.2s' }}>📥 Download Template</button>
           </div>
@@ -305,7 +312,7 @@ export default function BatchWizard({
 
       {/* STEP 3.5: Bulk Selection */}
       {batchStep === 3.5 && (
-        <div className="stagger-enter" style={{ maxWidth: '800px', margin: '2rem auto', width: '100%', padding: '3rem', background: theme.bgGlass, backdropFilter: 'blur(20px)', borderRadius: '24px', border: theme.borderCrimson, boxShadow: theme.shadowBase }}>
+        <div className="stagger-enter responsive-card responsive-pad" style={{ maxWidth: '800px', margin: '2rem auto', width: '100%', padding: '3rem', background: theme.bgGlass, backdropFilter: 'blur(20px)', borderRadius: '24px', border: theme.borderCrimson, boxShadow: theme.shadowBase }}>
           <h2 style={{ marginBottom: '0.5rem', color: theme.crimsonPrimary, fontWeight: '900' }}>Select Target Students</h2>
           <p style={{ color: theme.textMuted, marginBottom: '2rem' }}>Choose which identities to generate reports for in this batch.</p>
 
@@ -329,7 +336,7 @@ export default function BatchWizard({
             ))}
           </div>
 
-          <div style={{ marginTop: '2.5rem', display: 'flex', justifyContent: 'space-between' }}>
+          <div className="mobile-stack" style={{ marginTop: '2.5rem', display: 'flex', justifyContent: 'space-between' }}>
             <button style={buttonBackStyle} onClick={() => setBatchStep(2)}>← Back</button>
             <button style={buttonStyle} onClick={() => setBatchStep(3)}>Next: Review →</button>
           </div>
@@ -338,9 +345,9 @@ export default function BatchWizard({
 
       {/* STEP 3: Review */}
       {batchStep === 3 && (
-        <div className="stagger-enter" style={{ maxWidth: '700px', margin: '2rem auto', width: '100%', padding: '3rem', background: theme.bgGlass, backdropFilter: 'blur(20px)', borderRadius: '24px', border: theme.borderCrimson, boxShadow: theme.shadowBase }}>
+        <div className="stagger-enter responsive-card responsive-pad" style={{ maxWidth: '700px', margin: '2rem auto', width: '100%', padding: '3rem', background: theme.bgGlass, backdropFilter: 'blur(20px)', borderRadius: '24px', border: theme.borderCrimson, boxShadow: theme.shadowBase }}>
           <h2 style={{ marginBottom: '1.5rem', color: theme.crimsonPrimary, fontWeight: '900' }}>Ready for Batch Generation</h2>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', marginBottom: '2.5rem' }}>
+          <div className="responsive-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', marginBottom: '2.5rem' }}>
             <div style={{ background: '#fff', padding: '1.5rem', borderRadius: '16px', border: '1px solid rgba(0,0,0,0.05)' }}><span style={{ color: theme.textMuted, fontSize: '0.75rem', fontWeight: 'bold', letterSpacing: '1px' }}>SUBJECT</span><br /><strong style={{ color: theme.textDark, fontSize: '1.1rem' }}>{form.subject}</strong></div>
             <div style={{ background: '#fff', padding: '1.5rem', borderRadius: '16px', border: '1px solid rgba(0,0,0,0.05)' }}><span style={{ color: theme.textMuted, fontSize: '0.75rem', fontWeight: 'bold', letterSpacing: '1px' }}>STUDENTS</span><br /><strong style={{ color: theme.crimsonPrimary, fontSize: '1.1rem' }}>{batchStudents.filter(s => s.selected !== false).length} Identities</strong></div>
             {batchMode === 'question_paper' && (
@@ -355,7 +362,7 @@ export default function BatchWizard({
             </p>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <div className="mobile-stack" style={{ display: 'flex', justifyContent: 'space-between' }}>
             <button style={buttonBackStyle} onClick={() => setBatchStep(3.5)}>← Back</button>
             <button style={{ ...buttonStyle, padding: '1rem 2rem', fontSize: '1.1rem' }} onClick={startBatchGeneration}>🚀 Initialize Batch Workers</button>
           </div>
@@ -367,7 +374,7 @@ export default function BatchWizard({
         <div style={{ minHeight: '60vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>
           {isBatchGenerating && (
             <div style={{ width: '100%', maxWidth: '800px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', padding: '0 1rem' }}>
+              <div className="mobile-stack" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', padding: '0 1rem' }}>
                 <div>
                   <motion.div animate={{ opacity: [0.7, 1, 0.7] }} transition={{ duration: 1.5, repeat: Infinity }}>
                     <h2 style={{ color: theme.crimsonPrimary, fontWeight: '900', margin: 0 }}>Processing Batch...</h2>
@@ -412,7 +419,7 @@ export default function BatchWizard({
       {/* STEP 5: Batch Review & Edit */}
       {batchStep === 5 && batchReports && (
         <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.4 }} style={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 120px)', width: '100%', background: 'transparent' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+          <div className="mobile-stack" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
             <div>
               <h2 style={{ margin: 0, color: theme.crimsonDark, fontWeight: 900, letterSpacing: '-0.5px' }}>Identity Verification</h2>
               <p style={{ margin: '0.25rem 0 0', color: theme.textMuted, fontWeight: 600 }}>Reviewing {batchReports.length} high-fidelity reports</p>
@@ -425,7 +432,7 @@ export default function BatchWizard({
             </button>
           </div>
           
-          <div style={{ display: 'flex', flex: 1, overflow: 'hidden', gap: '1.5rem', background: theme.bgGlass, border: theme.borderCrimson, borderRadius: '24px', padding: '1rem', boxShadow: theme.shadowBase, backdropFilter: 'blur(20px)' }}>
+          <div className="mobile-sidebar-stack" style={{ display: 'flex', flex: 1, overflow: 'hidden', gap: '1.5rem', background: theme.bgGlass, border: theme.borderCrimson, borderRadius: '24px', padding: '1rem', boxShadow: theme.shadowBase, backdropFilter: 'blur(20px)' }}>
             
             {/* Sidebar */}
             <div style={{ width: '300px', background: '#fff', border: '1px solid rgba(0,0,0,0.05)', borderRadius: '16px', overflowY: 'auto', padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', boxShadow: 'inset 0 2px 10px rgba(0,0,0,0.02)' }}>
@@ -467,18 +474,20 @@ export default function BatchWizard({
             {/* Editor Area */}
             <div style={{ flex: 1, borderRadius: '16px', overflow: 'hidden', border: '1px solid rgba(0,0,0,0.05)', background: '#fff', boxShadow: 'inset 0 2px 15px rgba(0,0,0,0.02)' }}>
               {batchReports[reviewStudentIndex] && (
-                <ReportEditor 
+                <DocumentEditor 
+                  key={reviewStudentIndex}
                   report={batchReports[reviewStudentIndex]} 
                   form={form}
-                  isEditing={true}
-                  toggleEditing={() => {}}
-                  isBatchMode={true}
-                  onUpdateAnswer={(ansIdx, key, val) => {
+                  setForm={() => {}}
+                  docConfig={{}}
+                  setDocConfig={() => {}}
+                  onReportChange={(updatedAnswers) => {
                     const newReports = [...batchReports];
-                    if (newReports[reviewStudentIndex]?.answers?.[ansIdx]) {
-                      newReports[reviewStudentIndex].answers[ansIdx][key] = val;
-                      setBatchReports(newReports);
-                    }
+                    newReports[reviewStudentIndex] = {
+                      ...newReports[reviewStudentIndex],
+                      answers: updatedAnswers
+                    };
+                    setBatchReports(newReports);
                   }}
                 />
               )}

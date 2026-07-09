@@ -60,8 +60,8 @@ export function useBatchGenerator({ toast, setView, user, form, extractedQuestio
             title: form.title || 'Untitled Batch',
             subject: form.subject || 'N/A',
             mode: batchMode,
-            studentsCount: batchReports.length,
-            reports: batchReports // Store full payload so we can reload it instantly
+            studentsCount: reports.length,
+            reports // Store full payload so we can reload it instantly
           };
           const existingHistory = JSON.parse(localStorage.getItem('admin_batch_history') || '[]');
           const newHistory = [historyRecord, ...existingHistory].slice(0, 5); // Keep last 5 batches
@@ -84,6 +84,7 @@ export function useBatchGenerator({ toast, setView, user, form, extractedQuestio
   const [batchProgress, setBatchProgress] = useState(0);
   const [isBatchGenerating, setIsBatchGenerating] = useState(false);
   const [batchZipBlob, setBatchZipBlob] = useState(null);
+  const [isAnalyzingCSV, setIsAnalyzingCSV] = useState(false);
 
   const startBatchWizard = () => { 
     setView('batch-wizard'); 
@@ -113,6 +114,7 @@ export function useBatchGenerator({ toast, setView, user, form, extractedQuestio
     reader.onload = async (ev) => {
       const text = ev.target.result;
       
+      setIsAnalyzingCSV(true);
       toast("🤖 AI is analyzing and mapping your data...", "info");
       
       try {
@@ -172,6 +174,8 @@ export function useBatchGenerator({ toast, setView, user, form, extractedQuestio
         });
         setBatchStudents(students);
         setBatchStep(3.5);
+      } finally {
+        setIsAnalyzingCSV(false);
       }
     };
     reader.readAsText(file);
@@ -396,6 +400,7 @@ export function useBatchGenerator({ toast, setView, user, form, extractedQuestio
     downloadCSVTemplate,
     startBatchGeneration,
     batchReports, setBatchReports,
-    compileBatchZip
+    compileBatchZip,
+    isAnalyzingCSV
   };
 }
