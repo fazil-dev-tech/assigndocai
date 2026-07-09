@@ -124,69 +124,48 @@ export async function POST(request) {
           <meta charset="utf-8">
           <meta name="viewport" content="width=device-width, initial-scale=1.0">
           <style>
-            @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
-            body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
-            .bg-wrapper { background-color: #0f172a; padding: 40px 20px; min-height: 100vh; }
-            .glass-card { 
-              max-width: 550px; 
-              margin: 0 auto; 
-              background: rgba(255, 255, 255, 0.05); 
-              border: 1px solid rgba(255, 255, 255, 0.15); 
-              border-top: 1px solid rgba(255, 255, 255, 0.3);
-              border-left: 1px solid rgba(255, 255, 255, 0.3);
-              box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5); 
-              border-radius: 24px; 
-              padding: 40px; 
-              color: #f8fafc;
-            }
-            .logo { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 30px; text-align: center; color: #ffffff; }
-            .logo span { color: #e11d48; }
-            .content-wrapper { background: rgba(0, 0, 0, 0.2); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 16px; padding: 30px; margin: 20px 0; }
-            .content-text { font-size: 15px; line-height: 1.7; color: #cbd5e1; margin-bottom: 0; font-weight: 300; }
-            .content-text h1, .content-text h2 { color: #ffffff; margin-top: 0; }
-            .content-text p { margin-top: 0; margin-bottom: 15px; }
-            .attachment-badge { display: inline-block; background: rgba(225, 29, 72, 0.15); color: #e11d48; border: 1px solid rgba(225, 29, 72, 0.3); padding: 8px 16px; border-radius: 50px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 20px; }
-            .footer { margin-top: 40px; font-size: 12px; color: #64748b; line-height: 1.5; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 25px; text-align: center; }
-            body, table, td, p, a, li, blockquote { -ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%; }
-            @media only screen and (max-width: 600px) {
-              .glass-card { padding: 25px 20px !important; }
-              .content-wrapper { padding: 20px !important; }
-            }
+            @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
+            body { font-family: 'Inter', -apple-system, sans-serif; margin: 0; padding: 0; background-color: #050505; -webkit-font-smoothing: antialiased; }
+            .glass-card { padding: 30px; background-color: #121214; border: 1px solid #27272a; border-radius: 16px; box-shadow: 0 20px 40px rgba(0,0,0,0.8); }
+            @media only screen and (max-width: 600px) { .glass-card { padding: 25px 20px !important; } }
           </style>
         </head>
-        <body style="margin:0; padding:0; background-color:#0f172a;">
-          <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #0f172a;">
+        <body style="margin:0; padding:0; background-color:#050505;">
+          <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #050505;">
             <tr>
-              <td align="center" style="padding: 40px 15px;">
-                <table border="0" cellspacing="0" cellpadding="0" style="max-width: 550px; width: 100%; background-color: #1e293b; border-radius: 24px; box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);">
+              <td align="center" style="padding: 30px 15px;">
+                <table border="0" cellspacing="0" cellpadding="0" style="max-width: 520px; width: 100%;">
                   <tr>
-                    <td class="glass-card" style="padding: 40px;">
+                    <td class="glass-card" style="padding: 30px; background-color: #121214; border: 1px solid #27272a; border-radius: 16px;">
                       
-                      <div class="logo" style="font-family: 'Inter', Arial, sans-serif; font-size: 28px; font-weight: 800; color: #ffffff; margin-bottom: 25px; text-align: center;">
+                      <!-- Logo -->
+                      <div style="font-family: 'Inter', sans-serif; font-size: 26px; font-weight: 800; color: #ffffff; text-align: center; margin-bottom: 20px;">
                         Assign<span style="color: #e11d48;">AI</span>
                       </div>
                       
+                      <!-- Header -->
                       <div style="text-align: center; margin-bottom: 25px;">
-                        <h2 style="font-family: 'Inter', Arial, sans-serif; color: #ffffff; margin-top: 0; margin-bottom: 10px; font-size: 22px; font-weight: 600;">Hello,</h2>
-                        <p style="font-family: 'Inter', Arial, sans-serif; color: #cbd5e1; font-size: 15px; margin: 0; line-height: 1.6;">
-                          Thank you for utilizing AssignAI's enterprise generative architecture. Your requested documents have been successfully synthesized, formatted, and compiled for review.
-                        </p>
+                        <h2 style="font-family: 'Inter', sans-serif; font-size: 18px; font-weight: 600; color: #ffffff; margin: 0 0 6px 0;">Transmission Ready</h2>
+                        <p style="font-family: 'Inter', sans-serif; font-size: 14px; color: #a1a1aa; margin: 0; line-height: 1.5;">Your requested documents have been successfully synthesized and formatted for review.</p>
                       </div>
 
-                      <div style="text-align: center;">
-                        <span class="attachment-badge" style="font-family: 'Inter', Arial, sans-serif; display: inline-block; background-color: rgba(225, 29, 72, 0.15); color: #e11d48; padding: 8px 16px; border-radius: 50px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 20px; border: 1px solid rgba(225, 29, 72, 0.3);">
+                      <!-- Action Badge -->
+                      <div style="text-align: center; margin-bottom: 25px;">
+                        <span style="font-family: 'Inter', sans-serif; display: inline-block; background-color: #e11d48; color: #ffffff; padding: 10px 22px; border-radius: 50px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; border: 1px solid #f43f5e;">
                           Secure Transmission Attached
                         </span>
                       </div>
 
-                      <div class="content-wrapper" style="background-color: #0f172a; border-radius: 16px; padding: 30px; margin: 20px 0;">
-                        <div class="content-text" style="font-family: 'Inter', Arial, sans-serif; font-size: 15px; color: #cbd5e1; line-height: 1.7; margin: 0;">
+                      <!-- Content Box -->
+                      <div style="background-color: #09090b; border: 1px solid #27272a; border-radius: 12px; padding: 20px; margin-bottom: 25px;">
+                        <div style="font-family: 'Inter', sans-serif; font-size: 14px; color: #d4d4d8; line-height: 1.6; margin: 0;">
                           ${message.trim().startsWith('<') ? message : `<p style="margin: 0;">${message.replace(/\n/g, '<br>')}</p>`}
                         </div>
                       </div>
 
-                      <div class="footer" style="font-family: 'Inter', Arial, sans-serif; font-size: 12px; color: #64748b; line-height: 1.5; text-align: center;">
-                        <p style="margin: 0 0 10px 0;"><strong>System Notice:</strong> Attached documents have been synthesized by AssignAI architecture and verified for integrity.</p>
+                      <!-- Footer -->
+                      <div style="font-family: 'Inter', sans-serif; font-size: 11px; color: #52525b; text-align: center; border-top: 1px solid #27272a; padding-top: 20px;">
+                        <p style="margin: 0 0 4px 0;"><strong>System Notice:</strong> Synthesized by AssignAI and verified for integrity.</p>
                         <p style="margin: 0;">&copy; ${new Date().getFullYear()} AssignAI. All rights reserved.</p>
                       </div>
 
