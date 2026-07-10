@@ -324,10 +324,10 @@ export async function generatePdfBuffer(parsedData) {
       console.warn("Puppeteer content load timed out or failed, proceeding with PDF generation anyway...");
     }
 
-    const hLeft = purify.sanitize((headerLeft || 'Academic year - 2025-26')).replace(/\[page\]/gi, '<span class="pageNumber"></span>');
-    const hRight = purify.sanitize((headerRight || subject || '')).replace(/\[page\]/gi, '<span class="pageNumber"></span>');
-    const fLeft = purify.sanitize((footerLeft || `Dept of ${dept || 'Computer Science'}, ${inst || 'University'}`)).replace(/\[page\]/gi, '<span class="pageNumber"></span>');
-    const fRight = purify.sanitize((footerRight || `Page <span class="pageNumber"></span>`)).replace(/\[page\]/gi, '<span class="pageNumber"></span>');
+    const hLeft = (headerLeft || 'Academic year - 2025-26').replace(/\[page\]/gi, '<span class="pageNumber"></span>');
+    const hRight = (headerRight || subject || '').replace(/\[page\]/gi, '<span class="pageNumber"></span>');
+    const fLeft = (footerLeft || `Dept of ${dept || 'Computer Science'}, ${inst || 'University'}`).replace(/\[page\]/gi, '<span class="pageNumber"></span>');
+    const fRight = (footerRight || `Page <span class="pageNumber"></span>`).replace(/\[page\]/gi, '<span class="pageNumber"></span>');
 
     const headerTemplate = `
       <div style="width: 100%; font-size: ${headerFontSize}pt; font-family: ${fontStack}; padding: ${headerPaddingTop}mm ${mr}mm 5px ${ml}mm; display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1.5px solid ${accentColor}; box-sizing: border-box;">
