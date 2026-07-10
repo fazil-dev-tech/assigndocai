@@ -1290,7 +1290,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
             exit={{ opacity: 0, scale: 0.95 }}
             style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%', background: 'rgba(15, 23, 42, 0.95)', backdropFilter: 'blur(10px)', zIndex: 99999, display: 'flex', flexDirection: 'column' }}
           >
-            <div style={{ padding: '1rem 2rem', background: '#0f172a', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #334155', boxShadow: '0 4px 20px rgba(0,0,0,0.5)' }}>
+            <div className="print-preview-header" style={{ padding: '1rem 2rem', background: '#0f172a', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #334155', boxShadow: '0 4px 20px rgba(0,0,0,0.5)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
                 <button
                   onClick={() => setPreviewPdfUrl(null)}
@@ -1325,7 +1325,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
                 </button>
               </div>
             </div>
-            <div style={{ flex: 1, padding: '2rem', display: 'flex', justifyContent: 'center', background: '#1e293b', overflow: 'hidden' }}>
+            <div className="print-preview-body" style={{ flex: 1, padding: '2rem', display: 'flex', justifyContent: 'center', background: '#1e293b', overflow: 'hidden' }}>
               <iframe
                 src={previewPdfUrl}
                 style={{ width: '100%', maxWidth: '1200px', height: '100%', border: 'none', background: '#fff', borderRadius: '12px', boxShadow: '0 10px 40px rgba(0,0,0,0.5)' }}

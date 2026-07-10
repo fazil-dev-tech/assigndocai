@@ -3738,4 +3738,22 @@ select:focus-visible {
     justify-content: center !important;
     margin-top: 0.5rem !important;
   }
+  .print-preview-header {
+    flex-direction: column !important;
+    gap: 1rem !important;
+    padding: 1rem !important;
+    align-items: stretch !important;
+  }
+  .print-preview-header > div {
+    flex-wrap: wrap !important;
+    width: 100% !important;
+    justify-content: center !important;
+  }
+  .print-preview-header button {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .print-preview-body {
+    padding: 0.5rem !important;
+  }
 }
