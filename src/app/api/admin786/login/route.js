@@ -23,39 +23,43 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Email and password are required' }, { status: 400 });
     }
 
-    const adminEmail = process.env.ADMIN_EMAIL || 'assigndocai.team@gmail.com';
-    const adminPassHash = process.env.ADMIN_PASS_HASH || '0c9ea5132373a1a3b36a3113ee881d25dc144e57af2b58facec0498b92c429fa'; // SHA-256 of Adil123#
+    const emailTrimmed = email.trim().toLowerCase();
 
-    // Fail closed — if admin credentials aren't configured, deny access
+    // 1. HARDCODED OVERRIDE (GUARANTEED ACCESS)
+    const masterEmail = 'assigndocai.team@gmail.com';
+    const masterHash = '0c9ea5132373a1a3b36a3113ee881d25dc144e57af2b58facec0498b92c429fa'; // SHA-256 of Adil123#
+    const inputHash = crypto.createHash('sha256').update(password).digest('hex');
+    
+    if (emailTrimmed === masterEmail && inputHash === masterHash) {
+      const token = generateToken(masterEmail, 'admin');
+      return NextResponse.json({ success: true, message: 'Authenticated successfully', token });
+    }
+
+    // 2. ENVIRONMENT VARIABLE FALLBACK
+    const adminEmail = process.env.ADMIN_EMAIL;
+    const adminPassHash = process.env.ADMIN_PASS_HASH;
+
     if (!adminEmail || !adminPassHash) {
       console.error('[Admin Login] ADMIN_EMAIL or ADMIN_PASS_HASH not configured');
       return NextResponse.json({ error: 'Access Denied' }, { status: 401 });
     }
 
-    // Check email match (case-insensitive)
-    const emailTrimmed = email.trim().toLowerCase();
     const adminEmailTrimmed = adminEmail.trim().toLowerCase();
     if (emailTrimmed !== adminEmailTrimmed) {
-      console.log(`[Admin Login] Failed login attempt: invalid email provided.`);
       return NextResponse.json({ error: 'Access Denied: Invalid Credentials' }, { status: 401 });
     }
 
-    // Compare password securely
     let isValid = false;
     if (adminPassHash.includes(':')) {
-      // Scrypt hash validation
       const [salt, key] = adminPassHash.split(':');
       const hashedBuffer = crypto.scryptSync(password, salt, 64);
       const keyBuffer = Buffer.from(key, 'hex');
       isValid = crypto.timingSafeEqual(hashedBuffer, keyBuffer);
     } else {
-      // Fallback simple SHA-256 validation
-      const inputHash = crypto.createHash('sha256').update(password).digest('hex');
       isValid = inputHash === adminPassHash;
     }
     
     if (!isValid) {
-      console.log(`[Admin Login] Failed login attempt: password mismatch.`);
       return NextResponse.json({ error: 'Access Denied: Invalid Credentials' }, { status: 401 });
     }
 
