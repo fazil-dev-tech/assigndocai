@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+export const maxDuration = 300;
 import { NextResponse } from 'next/server';
 import { requireAuth } from '@/utils/authMiddleware';
 import { askServerAI } from '@/utils/aiServer';
@@ -38,3 +40,4 @@ Return ONLY the summary text, formatted professionally in markdown.`;
     return NextResponse.json({ error: 'Failed to generate summary' }, { status: 500 });
   }
 }
+

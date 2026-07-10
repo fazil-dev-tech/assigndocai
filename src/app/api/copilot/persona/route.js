@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+export const maxDuration = 300;
 import { NextResponse } from 'next/server';
 import { askServerAI } from '@/utils/aiServer';
 import { requireAuth, AuthError } from '@/utils/authMiddleware';
@@ -46,3 +48,4 @@ Output the 3 personas separated by a "|||" delimiter. Do not number them. Do not
     return NextResponse.json({ error: error.message || 'Failed to generate personas' }, { status: 500 });
   }
 }
+

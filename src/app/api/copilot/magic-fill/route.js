@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+export const maxDuration = 300;
 import { NextResponse } from 'next/server';
 import { parseJsonSafe } from '@/utils/jsonUtils';
 import { requireAuth } from '@/utils/authMiddleware';
@@ -85,3 +87,4 @@ Format:
     return NextResponse.json({ error: 'Failed to generate metadata' }, { status: 500 });
   }
 }
+

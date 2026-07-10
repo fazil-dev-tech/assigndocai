@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+export const maxDuration = 300;
 import { NextResponse } from 'next/server';
 import { askServerAI } from '@/utils/aiServer';
 import rateLimit from '@/utils/rateLimit';
@@ -88,3 +90,4 @@ Do not use markdown blocks. Do not add intro or outro text.`;
     return NextResponse.json({ error: 'Failed to generate outline' }, { status: 500 });
   }
 }
+

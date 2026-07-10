@@ -1412,7 +1412,7 @@ Return ONLY a valid JSON object:
                 <span className="text-gradient">AssignAI</span>
                 <span className="badge badge-success" style={{ marginLeft: '0.5rem', fontSize: '0.6rem' }}>PRO</span>
               </div>
-              <div id="editor-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginLeft: '1.5rem', flex: 1, overflowX: 'auto', paddingRight: '1rem' }}></div>
+              <div id="editor-header-actions" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginLeft: '1.5rem', flex: 1, paddingRight: '1rem' }}></div>
               <div className="topbar-actions">
                 <button className="btn btn-icon btn-secondary" onClick={toggleTheme} title="Toggle theme">{theme === 'dark' ? '☀️' : '🌙'}</button>
                 {user && (
@@ -1438,7 +1438,8 @@ Return ONLY a valid JSON object:
                               position: 'absolute',
                               top: '140%',
                               right: 0,
-                              width: '320px',
+                              width: '90vw',
+                              maxWidth: '320px',
                               background: 'rgba(20, 15, 30, 0.95)',
                               backdropFilter: 'blur(10px)',
                               border: '1px solid rgba(139, 92, 246, 0.5)',

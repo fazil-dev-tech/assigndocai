@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+export const maxDuration = 300;
 import { NextResponse } from 'next/server';
 import { requireAuth } from '@/utils/authMiddleware';
 import { askServerAI } from '@/utils/aiServer';
@@ -29,3 +31,4 @@ Return ONLY the translated text.`;
     return NextResponse.json({ error: 'Failed to translate text' }, { status: 500 });
   }
 }
+

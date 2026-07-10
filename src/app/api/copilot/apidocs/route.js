@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+export const maxDuration = 300;
 import { NextResponse } from 'next/server';
 import { requireAuth } from '@/utils/authMiddleware';
 import { askServerAI } from '@/utils/aiServer';
@@ -34,3 +36,4 @@ Format the response strictly in Markdown, using clean tables and code blocks for
     return NextResponse.json({ error: 'Failed to generate API docs' }, { status: 500 });
   }
 }
+

@@ -15,12 +15,12 @@ const LogEntry = React.memo(({ log }) => {
     return `${hrs}:${mins}:${secs}.${ms}`;
   });
   return (
-    <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} style={{ marginBottom: '0.75rem', lineHeight: 1.6 }}>
-      <span style={{ color: '#94a3b8', marginRight: '12px' }}>[{time}]</span> 
-      {log.includes('Error') || log.includes('Failed') ? <span style={{ color: '#ef4444', fontWeight: 'bold' }}>{log}</span> : 
-       log.includes('Queueing') || log.includes('Waiting') || log.includes('SYSTEM') || log.includes('TARGET') || log.includes('MODE') ? <span style={{ color: '#d97706' }}>{log}</span> : 
-       log.includes('Complete') || log.includes('✅') || log.includes('🎉') ? <span style={{ color: '#10b981', fontWeight: 'bold' }}>{log}</span> : 
-       <span>{log}</span>}
+    <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} style={{ marginBottom: '0.75rem', lineHeight: 1.6, display: 'flex', gap: '12px' }}>
+      <span style={{ color: '#94a3b8', flexShrink: 0 }}>[{time}]</span> 
+      {log.includes('Error') || log.includes('Failed') ? <span style={{ color: '#ef4444', fontWeight: 'bold', overflowWrap: 'break-word', whiteSpace: 'pre-wrap', flex: 1 }}>{log}</span> : 
+       log.includes('Queueing') || log.includes('Waiting') || log.includes('SYSTEM') || log.includes('TARGET') || log.includes('MODE') ? <span style={{ color: '#d97706', overflowWrap: 'break-word', whiteSpace: 'pre-wrap', flex: 1 }}>{log}</span> : 
+       log.includes('Complete') || log.includes('✅') || log.includes('🎉') ? <span style={{ color: '#10b981', fontWeight: 'bold', overflowWrap: 'break-word', whiteSpace: 'pre-wrap', flex: 1 }}>{log}</span> : 
+       <span style={{ overflowWrap: 'break-word', whiteSpace: 'pre-wrap', flex: 1 }}>{log}</span>}
     </motion.div>
   );
 });

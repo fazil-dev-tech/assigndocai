@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+export const maxDuration = 300;
 import { NextResponse } from 'next/server';
 import { requireAuth } from '@/utils/authMiddleware';
 import { generateText } from '@/services/ai/providerRouter';
@@ -39,3 +41,4 @@ ${draftHtml}`;
     return NextResponse.json({ error: 'Failed to verify content' }, { status: 500 });
   }
 }
+

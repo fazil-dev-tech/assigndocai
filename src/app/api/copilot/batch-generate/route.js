@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+export const maxDuration = 300;
 import { NextResponse } from 'next/server';
 import { requireAuth, AuthError } from '@/utils/authMiddleware';
 import { generateTextStream, generateText } from '@/services/ai/providerRouter';
@@ -140,3 +142,4 @@ Requirements:
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
 }
+

@@ -283,7 +283,7 @@ export default function GenerationTerminal({ progress, logs, streamPreview, isCo
                     style={{ marginBottom: '12px', color, display: 'flex', gap: '12px' }}
                   >
                     <span style={{ color: '#475569', userSelect: 'none' }}>[{timestamp}]</span>
-                    <span style={{ textShadow: isSuccess ? '0 0 10px rgba(52, 211, 153, 0.3)' : (isError ? '0 0 10px rgba(239, 68, 68, 0.3)' : 'none') }}>{text}</span>
+                    <span style={{ textShadow: isSuccess ? '0 0 10px rgba(52, 211, 153, 0.3)' : (isError ? '0 0 10px rgba(239, 68, 68, 0.3)' : 'none'), overflowWrap: 'break-word', whiteSpace: 'pre-wrap', flex: 1 }}>{text}</span>
                   </motion.div>
                 );
               })}

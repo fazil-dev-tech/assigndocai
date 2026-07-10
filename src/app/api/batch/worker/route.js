@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server';
 import { Redis } from '@upstash/redis';
+import { verifySignatureAppRouter } from '@upstash/qstash/nextjs';
 
 export const maxDuration = 300; // Allow maximum serverless execution time for AI operations
 
 const redis = Redis.fromEnv();
 
-export async function POST(req) {
+async function handler(req) {
   try {
     const payload = await req.json();
     const { jobId, batchMode, form, student, extractedQuestions, includeImages, token } = payload;
@@ -174,3 +175,5 @@ export async function POST(req) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
 }
+
+export const POST = verifySignatureAppRouter(handler);

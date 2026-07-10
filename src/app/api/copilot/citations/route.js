@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+export const maxDuration = 300;
 import { NextResponse } from 'next/server';
 import { requireAuth } from '@/utils/authMiddleware';
 import { askServerAI } from '@/utils/aiServer';
@@ -27,3 +29,4 @@ Format as a clean markdown list. Do not use markdown code blocks.`;
     return NextResponse.json({ error: 'Failed to generate citations' }, { status: 500 });
   }
 }
+

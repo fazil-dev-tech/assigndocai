@@ -78,7 +78,7 @@ export async function generatePdfBuffer(parsedData) {
 
     try {
       browser = await puppeteer.launch({
-        args: isLocal ? ['--no-sandbox', '--disable-setuid-sandbox'] : chromium.args,
+        args: isLocal ? ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'] : [...chromium.args, '--disable-dev-shm-usage', '--disable-gpu'],
         defaultViewport: chromium.defaultViewport,
         executablePath,
         headless: isLocal ? true : chromium.headless,

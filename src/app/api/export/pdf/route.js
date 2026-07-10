@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-export const maxDuration = 60;
+export const dynamic = 'force-dynamic';
+export const maxDuration = 300;
 import puppeteer from 'puppeteer-core';
 import chromium from '@sparticuz/chromium-min';
 import { z } from 'zod';

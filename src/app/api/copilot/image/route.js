@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+export const maxDuration = 300;
 import { NextResponse } from 'next/server';
 import { askServerAI } from '@/utils/aiServer';
 import { requireAuth, AuthError } from '@/utils/authMiddleware';
@@ -54,3 +56,4 @@ Do NOT wrap the SVG in markdown code blocks like \`\`\`svg. Output ONLY the raw 
     return NextResponse.json({ error: 'Image generation failed: ' + error.message }, { status: 500 });
   }
 }
+

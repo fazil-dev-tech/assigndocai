@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+export const maxDuration = 300;
 import { NextResponse } from 'next/server';
 import { requireAuth } from '@/utils/authMiddleware';
 import { askServerAI } from '@/utils/aiServer';
@@ -44,3 +46,4 @@ Return ONLY the rewritten text, formatted in markdown.`;
     return NextResponse.json({ error: 'Failed to rewrite text' }, { status: 500 });
   }
 }
+

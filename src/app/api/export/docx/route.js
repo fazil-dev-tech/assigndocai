@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-export const maxDuration = 60;
+export const dynamic = 'force-dynamic';
+export const maxDuration = 300;
 import { z } from 'zod';
 import { requireAuth, AuthError } from '@/utils/authMiddleware';
 import { generateDocxBuffer } from '@/utils/docxGenerator';

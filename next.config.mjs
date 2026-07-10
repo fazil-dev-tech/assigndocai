@@ -5,6 +5,9 @@ const nextConfig = {
   allowedDevOrigins: ['172.20.10.3'],
   serverExternalPackages: ['@sparticuz/chromium-min', 'puppeteer-core', 'jsdom'],
   transpilePackages: ['three', '@react-three/fiber', '@react-three/drei'],
+  experimental: {
+    optimizePackageImports: ['lucide-react', 'recharts', 'framer-motion']
+  },
   async headers() {
     return [
       {

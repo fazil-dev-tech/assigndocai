@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+export const maxDuration = 300;
 import { NextResponse } from 'next/server';
 import { requireAuth } from '@/utils/authMiddleware';
 import { askServerAI } from '@/utils/aiServer';
@@ -43,3 +45,4 @@ Format your response in simple, clean markdown (no code blocks). Use headings fo
     return NextResponse.json({ error: 'Failed to generate analysis' }, { status: 500 });
   }
 }
+

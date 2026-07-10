@@ -81,6 +81,12 @@ export const metadata = {
   },
   verification: {
     google: 'your-google-site-verification-code', // Ready for Google Search Console
+  },
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "AssignAI"
   }
 };
 

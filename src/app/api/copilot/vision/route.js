@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+export const maxDuration = 300;
 import { NextResponse } from 'next/server';
 import { requireAuth, AuthError } from '@/utils/authMiddleware';
 import { askServerAI } from '@/utils/aiServer';
@@ -40,3 +42,4 @@ Text: ${text.substring(0, 5000)}`;
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
+

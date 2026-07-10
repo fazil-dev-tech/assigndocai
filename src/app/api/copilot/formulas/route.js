@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+export const maxDuration = 300;
 import { NextResponse } from 'next/server';
 import { requireAuth } from '@/utils/authMiddleware';
 import { askServerAI } from '@/utils/aiServer';
@@ -30,3 +32,4 @@ Format the formulas beautifully using LaTeX math enclosed in standard markdown. 
     return NextResponse.json({ error: 'Failed to generate formulas' }, { status: 500 });
   }
 }
+

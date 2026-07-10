@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+export const maxDuration = 300;
 import { NextResponse } from 'next/server';
 import { askServerAI } from '@/utils/aiServer';
 import { requireAuth, AuthError } from '@/utils/authMiddleware';
@@ -51,3 +53,4 @@ Output the comma-separated list now:`;
     return NextResponse.json({ error: error.message || 'Failed to generate stack' }, { status: 500 });
   }
 }
+
