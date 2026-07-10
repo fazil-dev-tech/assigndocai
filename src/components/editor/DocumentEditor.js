@@ -1061,6 +1061,14 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
                 margin-bottom: ${paragraphSpacingAfter} !important;
                 text-indent: ${paragraphIndent} !important;
               }
+              
+              /* Force text to wrap inside the document so it never overflows the A4 page horizontally */
+              #export-content, #export-content * {
+                word-wrap: break-word !important;
+                overflow-wrap: break-word !important;
+                white-space: pre-wrap !important;
+                max-width: 100%;
+              }
             `}</style>
 
             {/* Report Sections */}
