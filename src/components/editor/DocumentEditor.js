@@ -458,12 +458,14 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
         @media (max-width: 768px) {
           .editor-sidebar { position: fixed; left: 0; top: 0; height: 100vh; transform: translateX(-100%); width: 300px; max-width: 85vw; z-index: 200; }
           .editor-sidebar.open { transform: translateX(0); box-shadow: 8px 0 40px rgba(0,0,0,0.7); }
-          .editor-canvas-container { padding: 0.75rem; align-items: flex-start; overflow-x: hidden; }
-          .dark-wrapper { padding: 0.75rem !important; margin: 0 auto; min-width: unset; transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1); transform-origin: top center; }
+          .editor-canvas-container { padding: 0.75rem; align-items: flex-start; overflow-x: auto; }
+          .dark-wrapper { padding: 0.75rem !important; margin: 0 auto; min-width: unset; transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1); transform-origin: top left; }
           .section-action-bar button { padding: 8px 12px !important; font-size: 1.2rem !important; }
           .sidebar-toggle-btn { display: none !important; }
           .toolbar-row { gap: 2px; padding: 4px; }
           .toolbar-row button { min-width: 28px; padding: 5px 6px; font-size: 12px; }
+          .premium-email-input { width: 100px !important; }
+          .premium-email-container { flex-wrap: wrap; justify-content: center; }
         }
         @media (max-width: 768px) and (orientation: landscape) {
           .editor-sidebar { width: 310px; max-width: 45vw; }
@@ -499,8 +501,8 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
 
       {/* Header Buttons Portal */}
       {headerTarget && createPortal(
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', flexWrap: 'wrap', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             <button className="premium-btn premium-btn-pdf" onClick={onDownloadPdf}>
               <span>📕</span> <span className="hide-on-mobile">PDF</span>
             </button>
@@ -512,7 +514,7 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
             </button>
           </div>
           
-          <div className="premium-email-container">
+          <div className="premium-email-container" style={{ flexWrap: 'wrap' }}>
             <input className="premium-email-input" type="email" placeholder="Email..." value={emailTo || ''} onChange={(e) => setEmailTo(e.target.value)} />
             <button className="premium-btn-send" onClick={() => onSendEmail(localReport, docConfig)} disabled={emailSending}>
               {emailSending ? '...' : '📧 Send'}
