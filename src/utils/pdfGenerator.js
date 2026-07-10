@@ -64,7 +64,7 @@ export async function generatePdfBuffer(parsedData) {
   try {
     const isLocal = process.env.NODE_ENV === 'development' || process.platform === 'win32';
     
-    const chromiumPack = 'https://github.com/Sparticuz/chromium/releases/download/v149.0.0/chromium-v149.0.0-pack.tar';
+    const chromiumPack = 'https://github.com/Sparticuz/chromium/releases/download/v149.0.0/chromium-v149.0.0-pack.x64.tar';
     const executablePath = isLocal 
         ? process.env.CHROME_EXECUTABLE_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
         : await chromium.executablePath(chromiumPack);
