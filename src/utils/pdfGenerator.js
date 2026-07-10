@@ -1,15 +1,10 @@
 import puppeteer from 'puppeteer-core';
 import chromium from '@sparticuz/chromium-min';
-import DOMPurify from 'dompurify';
-import { JSDOM } from 'jsdom';
 
 export async function generatePdfBuffer(parsedData) {
   let { htmlContent, subject, dept, inst, headerLeft, headerRight, footerLeft, footerRight, fontFamily, docConfig, wizardMode, lineSpacing } = parsedData;
 
   // Server-side safety cleanup: strip any AI envelope tags or confidence headers
-    // Omni-Engineer Mandatory SSRF/XSS Sanitization for Puppeteer
-    const window = new JSDOM('').window;
-    const purify = DOMPurify(window);
   if (htmlContent) {
     htmlContent = htmlContent
       .replace(/\[?START_REPORT\]?/gi, '')
@@ -18,8 +13,6 @@ export async function generatePdfBuffer(parsedData) {
       .replace(/(?:\*\*|<strong>)?Confidence\s+Score:\s*\d+%\s*(?:\*\*|<\/strong>)?/gi, '')
       .replace(/<think>[\s\S]*?<\/think>/gi, '')
       .trim();
-
-    htmlContent = purify.sanitize(htmlContent);
   }
 
   // Default margins if not provided
