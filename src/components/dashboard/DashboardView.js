@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FileText, Plus, Clock, Trash2, Download, Edit3 } from 'lucide-react';
 import { createClient } from '@/utils/supabase/client';
+import { fetchSecure } from '@/utils/fetchSecure';
 
 export default function DashboardView({ 
   user, 
@@ -27,15 +28,10 @@ export default function DashboardView({
     setIsSubmittingBatch(true);
     setBatchSubmitStatus(null);
     try {
-      const supabase = createClient();
-      const session = await supabase.auth.getSession();
-      const token = session?.data?.session?.access_token;
-      
-      const response = await fetch('/api/email', {
+      await fetchSecure('/api/email', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({
           recipient: 'assigndocai.team@gmail.com',
@@ -44,18 +40,16 @@ export default function DashboardView({
           attachmentType: 'none'
         })
       });
-      if (response.ok) {
-        setBatchSubmitStatus('success');
-        setTimeout(() => {
-          setShowBatchContactModal(false);
-          setBatchSubmitStatus(null);
-          setBatchContactNumber('');
-        }, 2000);
-      } else {
-        setBatchSubmitStatus('error');
-      }
+      
+      setBatchSubmitStatus('success');
+      setTimeout(() => {
+        setShowBatchContactModal(false);
+        setBatchSubmitStatus(null);
+        setBatchContactNumber('');
+      }, 2000);
     } catch (err) {
-      setBatchSubmitStatus('error');
+      console.error(err);
+      setBatchSubmitStatus(err.message || 'Failed to send request.');
     } finally {
       setIsSubmittingBatch(false);
     }
@@ -412,9 +406,9 @@ export default function DashboardView({
                         <span style={{ fontSize: '1rem' }}>✓</span> Request sent successfully!
                       </motion.div>
                     )}
-                    {batchSubmitStatus === 'error' && (
+                    {batchSubmitStatus && batchSubmitStatus !== 'success' && (
                       <motion.div initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} style={{ color: '#ef4444', fontSize: '0.9rem', marginTop: '0.75rem', display: 'flex', alignItems: 'center', gap: '6px', background: 'rgba(239, 68, 68, 0.1)', padding: '8px 12px', borderRadius: '8px', border: '1px solid rgba(239, 68, 68, 0.2)' }}>
-                        <span style={{ fontSize: '1rem' }}>⚠️</span> Failed to send request.
+                        <span style={{ fontSize: '1rem' }}>⚠️</span> {batchSubmitStatus}
                       </motion.div>
                     )}
                   </div>
