@@ -24,7 +24,7 @@ export async function POST(request) {
     }
 
     const adminEmail = process.env.ADMIN_EMAIL || 'assigndocai.team@gmail.com';
-    const adminPassHash = process.env.ADMIN_PASS_HASH || '989572818daaaf6a795cb686e6000a262e64d7adf1a75cacab516c328eed7c59'; // SHA-256 of pass-Adil123#
+    const adminPassHash = process.env.ADMIN_PASS_HASH || '0c9ea5132373a1a3b36a3113ee881d25dc144e57af2b58facec0498b92c429fa'; // SHA-256 of Adil123#
 
     // Fail closed — if admin credentials aren't configured, deny access
     if (!adminEmail || !adminPassHash) {
