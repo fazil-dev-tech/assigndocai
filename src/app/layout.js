@@ -35,9 +35,9 @@ export const metadata = {
     default: "AssignAI | The Future of Academic Reports",
     template: "%s | AssignAI"
   },
-  description: "Instantly generate professional, AI-powered academic reports with pixel-perfect university formatting. Powered by NVIDIA NIM and our Multi-Agent Neural Engine.",
-  keywords: ["assignment generator", "academic report", "AI report writer", "university assignment", "SIT VTU", "NVIDIA Llama 3", "student tools", "education AI", "research generator"],
-  authors: [{ name: 'AssignAI Engineering', url: 'https://assignai.vercel.app' }],
+  description: "Instantly generate professional, AI-powered academic reports, extract text from question papers, and create assignment outlines with pixel-perfect formatting.",
+  keywords: ["assignment generator", "academic report", "AI report writer", "university assignment", "SIT VTU", "extract text from question papers", "AI assignment writer", "AI study copilot", "education AI", "research generator"],
+  authors: [{ name: 'AssignAI Engineering', url: 'https://assigndocai.qzz.io' }],
   creator: 'AssignAI',
   publisher: 'AssignAI Education',
   formatDetection: {
@@ -48,7 +48,7 @@ export const metadata = {
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    url: 'https://assignai.vercel.app',
+    url: 'https://assigndocai.qzz.io',
     title: 'AssignAI | The Future of Academic Reports',
     description: 'Instantly generate fact-checked, professionally typeset academic reports using bleeding-edge Neural Engine technology.',
     siteName: 'AssignAI',
@@ -79,9 +79,6 @@ export const metadata = {
       'max-snippet': -1,
     },
   },
-  verification: {
-    google: 'your-google-site-verification-code', // Ready for Google Search Console
-  },
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
@@ -106,7 +103,7 @@ export default function RootLayout({ children }) {
               "@context": "https://schema.org",
               "@type": "WebApplication",
               "name": "AssignAI",
-              "url": "https://assignai.vercel.app",
+              "url": "https://assigndocai.qzz.io",
               "applicationCategory": "EducationalApplication",
               "operatingSystem": "Web",
               "description": "AI-powered academic report generator with multi-agent neural engine, pixel-perfect university formatting, and instant PDF/DOCX export.",
@@ -118,7 +115,7 @@ export default function RootLayout({ children }) {
               "author": {
                 "@type": "Organization",
                 "name": "AssignAI Engineering",
-                "url": "https://assignai.vercel.app"
+                "url": "https://assigndocai.qzz.io"
               },
               "aggregateRating": {
                 "@type": "AggregateRating",
