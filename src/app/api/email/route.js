@@ -113,12 +113,15 @@ export async function POST(request) {
       }
     });
 
+    const plainTextMessage = message ? message.replace(/<[^>]+>/g, '').trim() : "";
+    const textFallback = `Your Document is Ready\n\nWe have successfully generated your requested document. Please find it attached to this email.\n\n${plainTextMessage}\n\nThis document was generated automatically by AssignAI.`;
+
     const mailOptions = {
       from: `"AssignAI" <${process.env.SMTP_USER}>`,
       replyTo: process.env.EMAIL_USER || process.env.SMTP_USER,
       to: recipient,
-      subject: subject,
-      text: message.replace(/<[^>]+>/g, '').trim(),
+      subject: subject || "Your Generated Document from AssignAI",
+      text: textFallback,
       html: `
         <!DOCTYPE html>
         <html lang="en">
@@ -127,47 +130,49 @@ export async function POST(request) {
           <meta name="viewport" content="width=device-width, initial-scale=1.0">
           <style>
             @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
-            body { font-family: 'Inter', -apple-system, sans-serif; margin: 0; padding: 0; background-color: #050505; -webkit-font-smoothing: antialiased; }
-            .glass-card { padding: 30px; background-color: #121214; border: 1px solid #27272a; border-radius: 16px; box-shadow: 0 20px 40px rgba(0,0,0,0.8); }
+            body { font-family: 'Inter', -apple-system, sans-serif; margin: 0; padding: 0; background-color: #f9fafb; -webkit-font-smoothing: antialiased; }
+            .glass-card { padding: 30px; background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); }
             @media only screen and (max-width: 600px) { .glass-card { padding: 25px 20px !important; } }
           </style>
         </head>
-        <body style="margin:0; padding:0; background-color:#050505;">
-          <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #050505;">
+        <body style="margin:0; padding:0; background-color:#f9fafb;">
+          <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #f9fafb;">
             <tr>
-              <td align="center" style="padding: 30px 15px;">
+              <td align="center" style="padding: 40px 15px;">
                 <table border="0" cellspacing="0" cellpadding="0" style="max-width: 520px; width: 100%;">
                   <tr>
-                    <td class="glass-card" style="padding: 30px; background-color: #121214; border: 1px solid #27272a; border-radius: 16px;">
+                    <td class="glass-card" style="padding: 30px; background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px;">
                       
                       <!-- Logo -->
-                      <div style="font-family: 'Inter', sans-serif; font-size: 26px; font-weight: 800; color: #ffffff; text-align: center; margin-bottom: 20px;">
-                        Assign<span style="color: #e11d48;">AI</span>
+                      <div style="font-family: 'Inter', sans-serif; font-size: 24px; font-weight: 800; color: #111827; text-align: center; margin-bottom: 20px;">
+                        Assign<span style="color: #2563eb;">AI</span>
                       </div>
                       
                       <!-- Header -->
                       <div style="text-align: center; margin-bottom: 25px;">
-                        <h2 style="font-family: 'Inter', sans-serif; font-size: 18px; font-weight: 600; color: #ffffff; margin: 0 0 6px 0;">Transmission Ready</h2>
-                        <p style="font-family: 'Inter', sans-serif; font-size: 14px; color: #a1a1aa; margin: 0; line-height: 1.5;">Your requested documents have been successfully synthesized and formatted for review.</p>
+                        <h2 style="font-family: 'Inter', sans-serif; font-size: 20px; font-weight: 600; color: #111827; margin: 0 0 8px 0;">Your Document is Ready</h2>
+                        <p style="font-family: 'Inter', sans-serif; font-size: 15px; color: #4b5563; margin: 0; line-height: 1.5;">We have successfully generated your requested document. Please find it attached to this email.</p>
                       </div>
 
                       <!-- Action Badge -->
                       <div style="text-align: center; margin-bottom: 25px;">
-                        <span style="font-family: 'Inter', sans-serif; display: inline-block; background-color: #e11d48; color: #ffffff; padding: 10px 22px; border-radius: 50px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; border: 1px solid #f43f5e;">
-                          Secure Transmission Attached
+                        <span style="font-family: 'Inter', sans-serif; display: inline-block; background-color: #eff6ff; color: #1d4ed8; padding: 8px 16px; border-radius: 50px; font-size: 13px; font-weight: 600; border: 1px solid #bfdbfe;">
+                          Document Attached
                         </span>
                       </div>
 
                       <!-- Content Box -->
-                      <div style="background-color: #09090b; border: 1px solid #27272a; border-radius: 12px; padding: 20px; margin-bottom: 25px;">
-                        <div style="font-family: 'Inter', sans-serif; font-size: 14px; color: #d4d4d8; line-height: 1.6; margin: 0;">
+                      ${message.trim() ? `
+                      <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; margin-bottom: 25px;">
+                        <div style="font-family: 'Inter', sans-serif; font-size: 14px; color: #334155; line-height: 1.6; margin: 0;">
                           ${message.trim().startsWith('<') ? message : `<p style="margin: 0;">${message.replace(/\n/g, '<br>')}</p>`}
                         </div>
                       </div>
+                      ` : ''}
 
                       <!-- Footer -->
-                      <div style="font-family: 'Inter', sans-serif; font-size: 11px; color: #52525b; text-align: center; border-top: 1px solid #27272a; padding-top: 20px;">
-                        <p style="margin: 0 0 4px 0;"><strong>System Notice:</strong> Synthesized by AssignAI and verified for integrity.</p>
+                      <div style="font-family: 'Inter', sans-serif; font-size: 12px; color: #94a3b8; text-align: center; border-top: 1px solid #f1f5f9; padding-top: 20px;">
+                        <p style="margin: 0 0 4px 0;">This document was generated automatically by AssignAI.</p>
                         <p style="margin: 0;">&copy; ${new Date().getFullYear()} AssignAI. All rights reserved.</p>
                       </div>
 
