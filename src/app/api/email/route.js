@@ -172,7 +172,8 @@ export async function POST(request) {
 
                       <!-- Footer -->
                       <div style="font-family: 'Inter', sans-serif; font-size: 12px; color: #94a3b8; text-align: center; border-top: 1px solid #f1f5f9; padding-top: 20px;">
-                        <p style="margin: 0 0 4px 0;">This document was generated automatically by AssignAI.</p>
+                        <p style="margin: 0 0 4px 0;">This is a transactional email regarding your document request from AssignAI.</p>
+                        <p style="margin: 0 0 4px 0;">If you did not request this, please ignore this email.</p>
                         <p style="margin: 0;">&copy; ${new Date().getFullYear()} AssignAI. All rights reserved.</p>
                       </div>
 
@@ -185,7 +186,12 @@ export async function POST(request) {
         </body>
         </html>
       `,
-      attachments: attachments
+      attachments: attachments,
+      headers: {
+        'X-Entity-Ref-ID': Date.now().toString(),
+        'X-Mailer': 'AssignAI Transactional Mailer',
+        'X-Auto-Response-Suppress': 'OOF, AutoReply',
+      }
     };
 
     if (process.env.NODE_ENV === 'development') {
