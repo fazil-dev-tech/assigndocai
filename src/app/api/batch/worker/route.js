@@ -1,7 +1,19 @@
 import { NextResponse } from 'next/server';
+
+// Prevent Next.js static build phase from crashing if Vercel doesn't expose these env vars during build
+if (!process.env.UPSTASH_REDIS_REST_TOKEN) {
+  process.env.UPSTASH_REDIS_REST_TOKEN = 'dummy_token';
+  process.env.UPSTASH_REDIS_REST_URL = 'https://dummy.upstash.io';
+}
+if (!process.env.QSTASH_CURRENT_SIGNING_KEY) {
+  process.env.QSTASH_CURRENT_SIGNING_KEY = 'dummy_key';
+  process.env.QSTASH_NEXT_SIGNING_KEY = 'dummy_key';
+}
+
 import { Redis } from '@upstash/redis';
 import { verifySignatureAppRouter } from '@upstash/qstash/nextjs';
 
+export const dynamic = 'force-dynamic';
 export const maxDuration = 300; // Allow maximum serverless execution time for AI operations
 
 const redis = Redis.fromEnv();

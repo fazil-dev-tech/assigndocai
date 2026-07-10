@@ -1,4 +1,11 @@
 import { NextResponse } from 'next/server';
+
+// Prevent Next.js static build phase from crashing if Vercel doesn't expose these env vars during build
+if (!process.env.UPSTASH_REDIS_REST_TOKEN) {
+  process.env.UPSTASH_REDIS_REST_TOKEN = 'dummy_token';
+  process.env.UPSTASH_REDIS_REST_URL = 'https://dummy.upstash.io';
+}
+
 import { requireAuth } from '@/utils/authMiddleware';
 import { generateToken } from '@/utils/token';
 import { Redis } from '@upstash/redis';
