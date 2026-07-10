@@ -503,23 +503,31 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
       {headerTarget && createPortal(
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', flexWrap: 'wrap', gap: '8px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <button className="premium-btn premium-btn-pdf" onClick={onDownloadPdf}>
-              <span>📕</span> <span className="hide-on-mobile">PDF</span>
-            </button>
-            <button className="premium-btn premium-btn-docx" onClick={() => onDownloadDocx(localReport, { textAlign, paragraphIndent, paragraphSpacingBefore, paragraphSpacingAfter })}>
-              <span>📝</span> <span className="hide-on-mobile">DOCX</span>
-            </button>
-            <button className="premium-btn premium-btn-preview" onClick={handlePrintPreview} disabled={isPreviewLoading}>
-              {isPreviewLoading ? '⏳' : '🖨️'} <span className="hide-on-mobile">Preview</span>
-            </button>
+            {onDownloadPdf && (
+              <button className="premium-btn premium-btn-pdf" onClick={onDownloadPdf}>
+                <span>📕</span> <span className="hide-on-mobile">PDF</span>
+              </button>
+            )}
+            {onDownloadDocx && (
+              <button className="premium-btn premium-btn-docx" onClick={() => onDownloadDocx(localReport, { textAlign, paragraphIndent, paragraphSpacingBefore, paragraphSpacingAfter })}>
+                <span>📝</span> <span className="hide-on-mobile">DOCX</span>
+              </button>
+            )}
+            {onPrintPreview && (
+              <button className="premium-btn premium-btn-preview" onClick={handlePrintPreview} disabled={isPreviewLoading}>
+                {isPreviewLoading ? '⏳' : '🖨️'} <span className="hide-on-mobile">Preview</span>
+              </button>
+            )}
           </div>
           
-          <div className="premium-email-container" style={{ flexWrap: 'wrap' }}>
-            <input className="premium-email-input" type="email" placeholder="Email..." value={emailTo || ''} onChange={(e) => setEmailTo(e.target.value)} />
-            <button className="premium-btn-send" onClick={() => onSendEmail(localReport, docConfig)} disabled={emailSending}>
-              {emailSending ? '...' : '📧 Send'}
-            </button>
-          </div>
+          {onSendEmail && (
+            <div className="premium-email-container" style={{ flexWrap: 'wrap' }}>
+              <input className="premium-email-input" type="email" placeholder="Email..." value={emailTo || ''} onChange={(e) => setEmailTo(e.target.value)} />
+              <button className="premium-btn-send" onClick={() => onSendEmail(localReport, docConfig)} disabled={emailSending}>
+                {emailSending ? '...' : '📧 Send'}
+              </button>
+            </div>
+          )}
         </div>,
         headerTarget
       )}
@@ -1068,6 +1076,21 @@ export default function DocumentEditor({ form, setForm, docConfig, setDocConfig,
                 overflow-wrap: break-word !important;
                 white-space: pre-wrap !important;
                 max-width: 100%;
+              }
+              
+              @media (max-width: 768px) {
+                #export-content {
+                  min-width: unset !important;
+                  max-width: 100% !important;
+                  padding: 15px !important;
+                  transform: none !important;
+                  height: auto !important;
+                  min-height: unset !important;
+                }
+                .dark-wrapper {
+                  border-radius: 0px !important;
+                  border: none !important;
+                }
               }
             `}</style>
 

@@ -3723,3 +3723,19 @@ select:focus-visible {
 .editor-sidebar .premium-input {
   color: #fff !important;
 }
+
+/* --- Mobile Fixes for Editor --- */
+@media screen and (max-width: 768px) {
+  .topbar {
+    flex-wrap: wrap !important;
+    height: auto !important;
+  }
+  #editor-header-actions {
+    margin-left: 0 !important;
+    padding-right: 0 !important;
+    width: 100% !important;
+    order: 3 !important;
+    justify-content: center !important;
+    margin-top: 0.5rem !important;
+  }
+}
