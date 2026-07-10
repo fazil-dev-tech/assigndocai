@@ -82,7 +82,7 @@ export async function requireAuth(request) {
 export async function requireAdmin(request) {
   const { email } = await requireAuth(request);
   
-  const adminEmail = process.env.ADMIN_EMAIL;
+  const adminEmail = process.env.ADMIN_EMAIL || 'assigndocai.team@gmail.com';
   if (!adminEmail) {
     throw new AuthError('Admin configuration missing', 500);
   }

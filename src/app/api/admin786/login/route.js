@@ -23,8 +23,8 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Email and password are required' }, { status: 400 });
     }
 
-    const adminEmail = process.env.ADMIN_EMAIL;
-    const adminPassHash = process.env.ADMIN_PASS_HASH; // Assume this is a scrypt hash or SHA-256 for now, or just a simple SHA-256 for ease of setup
+    const adminEmail = process.env.ADMIN_EMAIL || 'assigndocai.team@gmail.com';
+    const adminPassHash = process.env.ADMIN_PASS_HASH || '989572818daaaf6a795cb686e6000a262e64d7adf1a75cacab516c328eed7c59'; // SHA-256 of pass-Adil123#
 
     // Fail closed — if admin credentials aren't configured, deny access
     if (!adminEmail || !adminPassHash) {
